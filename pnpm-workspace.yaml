@@ -39,3 +39,7 @@ overrides:
   # It uses `new Minimatch(...)` only, which 11 still exports; the Expo example's
   # fingerprint and export runs are the check (see examples/books-expo).
   "minimatch@<11.0.1": ^11.0.1
+  # GHSA-ghv9-86vm-4v8m: command injection on Windows in cross-spawn <7.1.0,
+  # reached through Expo's CLI in the smoke example. Seven is a patch bump from
+  # 7.0.6; the 8.x major is not forced on anything that asked for 6.x or 7.x.
+  "cross-spawn@>=7.0.0 <7.1.0": 7.1.2
