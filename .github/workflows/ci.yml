@@ -112,6 +112,9 @@ jobs:
           pnpm api:docs
           git diff --exit-code -- docs/reference/api.md
 
+      - name: API reference generator regression tests
+        run: pnpm api:docs:test
+
       - name: Docs internal links resolve
         run: pnpm docs:links
 

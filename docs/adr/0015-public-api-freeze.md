@@ -12,7 +12,7 @@ dispatcher or the scaffolder's data — may change in any release without notice
 Without the split, a symbol that leaked into `export` is as public as
 `createEngine`, and the 1.0 freeze either freezes everything or nothing. With it,
 [the surface page](/reference/api-surface) can state the promise for each of the
-262 exports, and a new export has to be classified in the PR that adds it rather
+263 exports, and a new export has to be classified in the PR that adds it rather
 than inheriting the strongest promise by accident.
 
 ## What the freeze settled
@@ -23,7 +23,7 @@ the same change that froze the surface:
 | Symbol | Decision |
 |---|---|
 | Everything exported by `@swipeline/cli` | Internal. The CLI is a program; programmatic use is `@swipeline/server`. |
-| `compareEvents` re-exported from `@swipeline/store-indexeddb` | Removed. Event ordering belongs to `@swipeline/core`, which keeps it supported. The bare re-export was never in the generated reference, which is how it went unnoticed. |
+| `compareEvents` re-exported from `@swipeline/store-indexeddb` | Removed. Event ordering belongs to `@swipeline/core`, which keeps it supported. The bare re-export was never in the generated reference, which is how it went unnoticed; that blind spot is now fixed and tested, and closing it recovered `normalizeVector` in `@swipeline/vector`. |
 | `runBenchmark` in `@swipeline/bench` | Internal. CI and `swipeline bench` call it; an app does not. |
 | `parseArxivFeed` in `@swipeline/adapter-arxiv` | Internal, kept in place. A test-only entry point would cost more than the leak. |
 | `createUlid`, `isUlid`, `ULID_PATTERN`, `compareEvents` in `core` | Supported. They are the vocabulary of a store author, not part of `DeckStore`. |

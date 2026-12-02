@@ -29,7 +29,7 @@ prevent.
 
 ## Classification
 
-Thirty packages, 262 exports. Each row gives the default level for the package and
+Thirty packages, 263 exports. Each row gives the default level for the package and
 the symbols that differ from it.
 
 | Package | Default | Exceptions |
@@ -74,8 +74,11 @@ the symbols that differ from it.
   which is a compiled default export. It also documented `deck` for
   `create-swipeline`, a symbol that exists only inside a template literal in that
   package's source. All three are fixed in `scripts/api-reference.mjs`, and the
-  reference gained eight symbols while losing the phantom one.
-- **The classification itself.** This page is the result: 262 exports, one level
+  reference gained eight symbols while losing the phantom one. A fourth gap —
+  `export { local as name }` with no specifier — was closed after the freeze and
+  recovered `normalizeVector` from `@swipeline/vector` (see
+  [Recorded decisions](#recorded-decisions)).
+- **The classification itself.** This page is the result: 263 exports, one level
   each, with the 77 that are not the package default listed above.
 
 ## Recorded decisions
@@ -95,11 +98,12 @@ same pull request.
   `@swipeline/store-indexeddb` — removed.** It is a `@swipeline/core` helper with
   nothing to do with IndexedDB, and no package or example imported it from the
   store. It stays supported in `core`, where event ordering belongs. Removing it
-  changed no row in the generated reference, because a bare `export { x }` is
-  invisible to the generator — the only `export` form it scans is
-  `export … from './x.js'`. That is how the symbol reached the counts without
-  reaching the reference, and it is the one gap this review leaves open: `pnpm
-  api:docs` cannot notice a removal of that shape, so the changeset is the record.
+  changed no row in the generated reference at the time, because a bare
+  `export { x }` was invisible to the generator. That gap is closed: the
+  generator now resolves bare exports against the file's own declarations and
+  imports, with regression tests, and closing it immediately surfaced a second
+  symbol nobody had looked up — `normalizeVector` from `@swipeline/vector`,
+  supported like the rest of that package.
 - **`runBenchmark` is internal.** `@swipeline/bench` exists so CI and
   `swipeline bench` can measure the default pipeline; the types are supported
   because a report is data a consumer may type, but an app calling the benchmark

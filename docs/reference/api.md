@@ -461,6 +461,7 @@ Brute-force and SQLite-vec vector indexes behind one small interface.
 | --- | --- | --- |
 | `memoryVectorIndex` | function | Exact cosine search over a Map. For a per-user pool of a few thousand cards |
 | `MemoryVectorIndexOptions` | interface |  |
+| `normalizeVector` | function |  |
 | `SqliteVecDriver` | interface | The small surface a `sqlite-vec` binding must provide. Keeping it injected |
 | `sqliteVecIndex` | function | Adapter over a SQLite vector extension. The driver owns persistence and the |
 | `SqliteVecIndexOptions` | interface |  |
