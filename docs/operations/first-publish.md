@@ -56,7 +56,11 @@ gh secret list --env npm-publish --repo JoeyHammoth/Swipeline
 A repository secret works too (`gh secret set NPM_TOKEN`), and then any workflow
 can read it. Prefer the environment.
 
-## 4. Publish
+## 4. Tag the release
+
+Publish first, then tag the version that shipped (`git tag -a v0.5.0 -m "0.5.0" && git push --tags`). The tag is what the docs archive reads: the next Docs run builds that tree under `/v0/` and puts an "Older versions" link in the current site's nav. No tag, no archive — the step is a no-op and nothing breaks.
+
+## 5. Publish
 
 The Release workflow runs on every push to `main`. With no changesets pending it
 only builds and opens nothing. To publish `0.4.1`:

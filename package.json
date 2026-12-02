@@ -38,6 +38,8 @@
     "schemas:export": "pnpm --filter @swipeline/core run schemas:export",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
+    "docs:archive": "node scripts/docs-archive.mjs",
+    "docs:archive:test": "node --test scripts/docs-archive.test.mjs",
     "docs:preview": "vitepress preview docs",
     "changeset": "changeset",
     "changeset:status": "changeset status --since=origin/main",

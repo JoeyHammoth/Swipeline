@@ -110,7 +110,9 @@ deck, no framework imports outside binding packages, playground v0 live.
 - [x] Complete docs: guides, recipes, benchmarks, landscape
   ([migration notes](/guides/upgrading), [stores](/guides/write-a-store),
   [server rendering](/guides/server-rendering), [#75](https://github.com/JoeyHammoth/Swipeline/issues/75))
-- [ ] At least three community adapters; versioned docs
+- [x] Versioned docs: the newest `v0.*` tag is archived at `/v0/`
+  ([ADR-0016](/adr/0016-versioned-docs-archive), [#77](https://github.com/JoeyHammoth/Swipeline/issues/77))
+- [ ] At least three community adapters ([#76](https://github.com/JoeyHammoth/Swipeline/issues/76))
 - Acceptance: no open `breaking` issues; stability policy published
 
 ## Post-1.0

@@ -1,0 +1,61 @@
+# 0016: Versioned docs as a tag-built archive under `/v0/`
+
+**Status:** accepted
+
+The docs site is one VitePress build with one URL. Once 1.0 ships, someone
+pinned to `0.4.x` needs the 0.x pages to keep existing, and a reader on the
+current site should not land in them by accident. This records how that works
+before there is anything to archive.
+
+## Decision
+
+**The archive is generated from a git tag and published under `/v0/`.**
+
+- `scripts/docs-archive.mjs` finds the newest `v0.*` tag, checks it out in a
+  temporary worktree, builds and installs that tree, then builds its docs with
+  `DOCS_BASE=<base>/v0/` and `DOCS_ARCHIVE_LABEL=<tag>` and copies the output
+  into the current site's `dist/v0/`.
+- The archive is therefore the *site as it was at that tag*, with that tag's
+  packages, config and pages — not a copy of today's markdown with the version
+  number changed.
+- `DOCS_ARCHIVE_LABEL` adds one banner to the top of every archived page:
+  "Archived docs for vX — read the current docs". The link points at the site
+  root, not at the same page, because the page may no longer exist.
+- `DOCS_ARCHIVE_LINK` makes the current site's nav say "Older versions" and link
+  to `/v0/`. The Docs workflow sets it only when a `v0.*` tag exists, so the link
+  is never dead.
+- No `v0.*` tag means no archive: the script prints a notice and exits 0. The
+  first release tag switches the feature on without a code change.
+- `/v0/` is deliberately not versioned further. `v0.4.1` → `v0.5.0` is a minor
+  inside the same major, and the point of the archive is the major line a reader
+  is pinned to.
+
+## What this costs, and what it does not solve
+
+- **A second install and build, once per deploy, only when a tag exists.** That
+  is minutes on a release-shaped push and nothing on a normal docs change.
+- **The archive's own sitemap and search index are discarded.** Local search only
+  searches the site you are on, so archived pages are findable by URL and by the
+  selector, not by searching from the current docs. Accepted: a version switcher
+  over a shared index is a different product.
+- **The old Pages URL does not change.** The site keeps its project-pages base
+  until the organisation transfer; the archive lives under the same base and needs
+  no redirect. When the custom domain lands, `DOCS_BASE` and `SITE_URL` move
+  together and the archive follows.
+- **`pnpm docs:links` does not check the archive.** It reads the repository's
+  Markdown, and the archive is a build output. The tagged tree's own links were
+  checked by the checks of that release.
+
+## Alternatives rejected
+
+- **A version switcher that swaps the docs tree in place.** VitePress has no
+  first-class multi-version support, so this means either a plugin that rewrites
+  every link or a fork of the theme; both are more machinery than one archived
+  build, and both make the current site responsible for content it no longer has.
+- **Copying the markdown into `docs/archive/` and building it as part of the main
+  site.** Cheaper, but the copy rots: it drifts from the tag, and its links to
+  `/reference/...` would resolve against the *current* pages, which is exactly the
+  confusion the archive is meant to avoid.
+- **A separate repository or branch per major.** Permanent maintenance for a
+  handful of files, and it splits issue history away from the code that produced
+  the docs.

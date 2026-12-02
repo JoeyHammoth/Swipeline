@@ -90,3 +90,18 @@
     margin: 0 auto;
   }
 }
+
+/* Archive banner: one per page in a /v0/ build, so a reader knows it is frozen. */
+.version-banner {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--vp-c-warning-1);
+  border-radius: 8px;
+  background: var(--vp-c-warning-soft);
+  color: var(--vp-c-text-1);
+  font-size: 0.9rem;
+}
+
+.version-banner a {
+  font-weight: 600;
+}

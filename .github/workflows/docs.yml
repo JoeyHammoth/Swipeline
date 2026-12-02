@@ -42,8 +42,20 @@ jobs:
       - name: Build package schemas used by the site
         run: pnpm build && pnpm schemas:export
 
+      # Once a v0.* tag exists the current site advertises the archive, and the
+      # archive step below fills in /v0/. Before the first release tag both are
+      # no-ops, so a normal docs change pays nothing for them. See ADR-0016.
+      - name: Note the archive in the current site
+        run: |
+          if git tag --list 'v0.*' | grep -q .; then
+            echo "DOCS_ARCHIVE_LINK=v0" >> "$GITHUB_ENV"
+          fi
+
       - name: Build the site
         run: pnpm docs:build
+
+      - name: Archive the newest v0.x docs under /v0/
+        run: pnpm docs:archive
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

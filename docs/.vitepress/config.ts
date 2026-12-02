@@ -3,8 +3,14 @@ import { defineConfig } from 'vitepress'
 // Project Pages URL until the organisation transfer: https://joeyhammoth.github.io/Swipeline/
 // `base` must keep that trailing slash or every asset 404s. Update SITE_URL, base
 // and the sitemap hostname together when moving to a custom domain or org-level Pages.
-const BASE = '/Swipeline/'
+//
+// `DOCS_BASE` lets the archive build in `scripts/docs-archive.mjs` emit the same
+// site under `/v0/` without a second config; `DOCS_ARCHIVE_LABEL` marks that
+// build as archived and adds the banner. See ADR-0016.
+const BASE = process.env.DOCS_BASE ?? '/Swipeline/'
 const SITE_URL = 'https://joeyhammoth.github.io/Swipeline/'
+const ARCHIVE_LABEL = process.env.DOCS_ARCHIVE_LABEL
+const ARCHIVE_LINK = process.env.DOCS_ARCHIVE_LINK
 
 export default defineConfig({
   lang: 'en-US',
@@ -38,6 +44,11 @@ export default defineConfig({
       { text: 'Adapters', link: '/adapters/' },
       { text: 'Playground', link: '/playground' },
       { text: 'Roadmap', link: '/roadmap' },
+      ...(ARCHIVE_LABEL
+        ? [{ text: `Archived ${ARCHIVE_LABEL}`, link: '/' }]
+        : ARCHIVE_LINK
+          ? [{ text: 'Older versions', link: `/${ARCHIVE_LINK}/` }]
+          : []),
       {
         text: 'Project',
         items: [
@@ -154,6 +165,21 @@ export default defineConfig({
     footer: {
       message: 'Code Apache-2.0 · Docs prose CC BY 4.0',
       copyright: '© 2026 Swipeline contributors',
+    },
+  },
+
+  // The archive build prepends one note to every page, so a reader who lands
+  // there from a search result knows it is frozen. Links stay inside the
+  // archive except the one that leads back to the current docs.
+  markdown: {
+    config: (md) => {
+      if (!ARCHIVE_LABEL) return
+      md.core.ruler.push('archive-banner', (state) => {
+        const token = new state.Token('html_block', '', 0)
+        token.content = `<div class="version-banner" role="note">Archived docs for <strong>${ARCHIVE_LABEL}</strong>. <a href="${BASE}">Read the current docs</a>.</div>\n`
+        state.tokens.unshift(token)
+        return true
+      })
     },
   },
 
