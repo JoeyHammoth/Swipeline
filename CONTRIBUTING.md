@@ -21,7 +21,10 @@ By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
   expected on a release commit and nowhere else.
 - **Schema and API changes need an RFC.** Anything that changes `Card`,
   `SwipeEvent`, `Profile`, a published interface or the `DeckStore` contract
-  starts as a PR against `rfcs/`.
+  starts as a PR against `rfcs/`. What counts as breaking, and how a symbol is
+  retired, is in
+  [`docs/reference/stability.md`](docs/reference/stability.md); a change that
+  breaks compatibility carries the `breaking` label as well as a changeset.
 - **No framework imports outside binding packages.** `pnpm check:boundaries`
   fails if a non-binding package depends on React, Vue, Svelte or similar.
 

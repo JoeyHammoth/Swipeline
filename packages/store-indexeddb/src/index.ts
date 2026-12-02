@@ -1,12 +1,11 @@
-import {
-  type Card,
-  compareEvents,
-  type EventQuery,
-  type EventStore,
-  type ItemStore,
-  type Profile,
-  type ProfileStore,
-  type SwipeEvent,
+import type {
+  Card,
+  EventQuery,
+  EventStore,
+  ItemStore,
+  Profile,
+  ProfileStore,
+  SwipeEvent,
 } from '@swipeline/core'
 
 const ITEMS = 'items'
@@ -209,5 +208,3 @@ export async function createIndexedDbStores(options: IndexedDbOptions): Promise<
     },
   }
 }
-
-export { compareEvents }

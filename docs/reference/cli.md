@@ -2,8 +2,10 @@
 
 The `swipeline` command scaffolds a deck manifest, previews a deck, runs the
 optional server, works with a portable JSONL history and runs the benchmark.
-Everything it does is also a library call; the CLI exists to remove setup
-friction.
+Everything it does is a call into the published packages; the CLI exists to remove
+setup friction. Its own exports are internal — a program embedding the server uses
+`@swipeline/server`, not the command — as decided on
+[the surface page](/reference/api-surface#recorded-decisions).
 
 ## Implemented
 

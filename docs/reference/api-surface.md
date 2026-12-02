@@ -6,7 +6,7 @@ this page is the current classification, and the review that produced it.
 
 | Level | Promise |
 |---|---|
-| **Contract** | Named in [the contracts](/architecture/contracts) or taught by a guide as how to use the package. Covered by the deprecation policy from 1.0; a change needs an RFC and a `breaking` label. |
+| **Contract** | Named in [the contracts](/architecture/contracts) or taught by a guide as how to use the package. Covered by [the stability policy](/reference/stability); a change needs an RFC and a `breaking` label. |
 | **Supported** | Types, option objects, errors and helpers that make a contract usable. Same stability; a change needs a changeset and, if it breaks compatibility, a `breaking` label — not an RFC. |
 | **Internal** | Exported for tests, fixtures, the CLI's dispatcher or the scaffolder's data. May change in any release without notice. Not taught anywhere. |
 | **Decision** | Fits none of the above, or a consumer would plausibly reach for it. Listed under [Decisions](#decisions); it stays unresolved until one is recorded. |
@@ -47,7 +47,7 @@ the symbols that differ from it.
 | `@swipeline/store-remote` | supported | `createOutbox`, `httpEventStore`, `CursorStore`, `Outbox`: contract |
 | `@swipeline/store-memory` | supported | `createMemoryStores`: contract |
 | `@swipeline/store-sqlite` | supported | `createSqliteStores`: contract |
-| `@swipeline/store-indexeddb` | supported | `createIndexedDbStores`: contract; `compareEvents`: internal (see [Decisions](#decisions)) |
+| `@swipeline/store-indexeddb` | supported | `createIndexedDbStores`: contract |
 | `@swipeline/store-postgres` | supported | `createPostgresStores`, `PostgresClient`: contract |
 | `@swipeline/adapter-http-json` | supported | `createHttpJsonAdapter`, `httpJson`: contract |
 | `@swipeline/adapter-openlibrary` | supported | `createOpenLibraryAdapter`: contract |
@@ -61,7 +61,7 @@ the symbols that differ from it.
 | `@swipeline/element` | contract | — |
 | `@swipeline/vue` | contract | — |
 | `@swipeline/svelte` | contract | — |
-| `@swipeline/bench` | supported | — |
+| `@swipeline/bench` | supported | `runBenchmark`: internal |
 | `@swipeline/cli` | internal | — |
 | `create-swipeline` | supported | `TEMPLATES`: internal |
 
@@ -78,30 +78,51 @@ the symbols that differ from it.
 - **The classification itself.** This page is the result: 262 exports, one level
   each, with the 77 that are not the package default listed above.
 
-## Decisions
+## Recorded decisions
 
-Each of these is a real choice rather than a default, and remains open:
+The review left five choices that the three levels did not settle. Each is
+resolved here, as of 2026-12-03; the code or the docs were changed to match in the
+same pull request.
 
-- **`@swipeline/cli` is a program, not a library.** All ten exports are internal:
-  a consumer embedding the server should use `@swipeline/server`, and the CLI's
-  `run`, `CliDeps`, `parseServeOptions` and `USAGE` exist so the command can be
-  tested. If programmatic use should be supported, it needs a documented entry
-  point instead of the internals.
-- **`compareEvents` is re-exported from `@swipeline/store-indexeddb`.** It is a
-  `@swipeline/core` helper with nothing to do with IndexedDB; either justify the
-  convenience or drop it in the next minor.
-- **`@swipeline/bench` exports only types plus `runBenchmark`.** The benchmark is
-  documented as a CI gate and a CLI command; whether an app should call
-  `runBenchmark` is undecided.
-- **`parseArxivFeed` is documented as "exported for fixture tests".** It is the
-  clearest internal leak in a first-party adapter: keep it and call it internal,
-  or move it behind a test-only entry point.
-- **`@swipeline/core`'s ULID helpers.** `createUlid`, `isUlid`, `ULID_PATTERN`
-  and `compareEvents` are useful to anyone writing a store, and supported for
-  that reason — they are not part of the `DeckStore` contract.
+- **`@swipeline/cli` is a program, not a library — all ten exports stay
+  internal.** A consumer embedding the server uses `@swipeline/server`; the CLI's
+  `run`, `CliDeps`, `parseServeOptions`, `USAGE` and validators exist so the
+  command can be tested. There is no supported programmatic CLI entry point, and
+  the [CLI page](/reference/cli) now says so instead of claiming the opposite. If
+  embedding is ever wanted, it gets its own documented entry point — it does not
+  arrive by promoting these.
+- **`compareEvents` is no longer re-exported from
+  `@swipeline/store-indexeddb` — removed.** It is a `@swipeline/core` helper with
+  nothing to do with IndexedDB, and no package or example imported it from the
+  store. It stays supported in `core`, where event ordering belongs. Removing it
+  changed no row in the generated reference, because a bare `export { x }` is
+  invisible to the generator — the only `export` form it scans is
+  `export … from './x.js'`. That is how the symbol reached the counts without
+  reaching the reference, and it is the one gap this review leaves open: `pnpm
+  api:docs` cannot notice a removal of that shape, so the changeset is the record.
+- **`runBenchmark` is internal.** `@swipeline/bench` exists so CI and
+  `swipeline bench` can measure the default pipeline; the types are supported
+  because a report is data a consumer may type, but an app calling the benchmark
+  inside its own request path is not a use we support or would keep stable.
+- **`parseArxivFeed` stays where it is and is internal.** Moving it behind a
+  test-only entry point would buy a second package entry point and a build change
+  for a function whose only consumer is the adapter's own fixtures. Calling it
+  internal is the honest label; it is not taught anywhere and may change with the
+  feed format.
+- **`@swipeline/core`'s ULID helpers stay supported.** `createUlid`, `isUlid`,
+  `ULID_PATTERN` and `compareEvents` are the vocabulary of anyone writing a store,
+  which is a documented extension point. They are not the `DeckStore` contract,
+  so they do not need an RFC — a changeset, and the compatibility rules in the
+  table above, are the right weight.
 
 ## Freeze status
 
-Not frozen yet. The classification exists and the generator is correct; the five
-decisions above and the maintainer's sign-off on this table are what remain. Until
-then the roadmap's M5 "API review and freeze" line stays open.
+**Frozen on 2026-12-03.** The table above is the surface: a contract or supported
+symbol changes only under [the stability policy](/reference/stability), and
+anything absent from it is internal. The freeze is what makes the policy
+answerable — before it, any accidental export was as public as `createEngine`.
+
+Three things keep it from drifting: `pnpm api:docs` fails CI when the generated
+reference and the source disagree, a new export is classified in the pull request
+that adds it, and the removal of an internal shortcut is a changeset rather than a
+silent edit.

@@ -98,22 +98,45 @@ traces stay readable.
 ## Tests to bring in a PR
 
 ```ts
+import type { Card } from '@swipeline/core'
+import { mmr, mulberry32, type RankContext } from '@swipeline/rank'
 import { describe, expect, it } from 'vitest'
-import { makeRankContext } from '@swipeline/rank/testkit'
 
-it('never emits duplicates', () => {
-  const ctx = makeRankContext({ cards: [/* ... */] })
-  const once = mmr({ lambda: 0.75 }).run(ctx)
-  const ids = once.candidates.map((c) => c.card.id)
+const cards: Card[] = [/* ... */]
+
+/** A RankContext is data: build it the way the engine would, with a seeded rng. */
+function context(entries: Card[]): RankContext {
+  return {
+    actor: 'actor-1',
+    deckId: 'demo',
+    candidates: entries.map((card) => ({ card, score: 0 })),
+    profile: {
+      actor: 'actor-1',
+      deckId: 'demo',
+      tagStats: {},
+      counts: { seen: 0, liked: 0, disliked: 0 },
+      updatedAt: new Date().toISOString(),
+    },
+    limit: 10,
+    rng: mulberry32(7),
+  }
+}
+
+it('never emits duplicates', async () => {
+  const { candidates } = await mmr({ lambda: 0.75 }).run(context(cards))
+  const ids = candidates.map((candidate) => candidate.card.id)
   expect(new Set(ids).size).toBe(ids.length)
 })
 
-it('is deterministic for a seeded rng', () => {
-  const a = tagThompson.run(makeRankContext({ seed: 42 }))
-  const b = tagThompson.run(makeRankContext({ seed: 42 }))
+it('is deterministic for a seeded rng', async () => {
+  const a = await mmr({ lambda: 0.75 }).run(context(cards))
+  const b = await mmr({ lambda: 0.75 }).run(context(cards))
   expect(a.candidates.map((c) => c.score)).toEqual(b.candidates.map((c) => c.score))
 })
 ```
+
+`run` may return a context or a promise for one, so tests `await` it even when the
+stage is synchronous.
 
 Property-based tests (fast-check) are preferred for invariants: no seen card
 survives, MMR keeps the candidate set, scores are finite, ordering is total.
@@ -121,9 +144,16 @@ survives, MMR keeps the candidate set, scores are finite, ordering is total.
 ## Benchmark before claiming an improvement
 
 ```bash
-pnpm swipeline bench --pipeline ./my-pipeline.ts --users 200 --swipes 100
+pnpm bench:gate
+swipeline bench --users 200 --k 20
 ```
 
 A stage that "feels better" but loses to the previous pipeline on precision@20 and
-regret is not an improvement. PRs that change ranking semantics need a benchmark
-result in the description; CI also runs the harness for `rank/` changes.
+regret is not an improvement. `pnpm bench:gate` runs on every pull request and
+fails on a regression.
+
+The harness measures the four strategies compiled into `packages/bench` — the
+default pipeline plus the random, popularity and tag-only baselines. There is no
+flag for a pipeline file yet, so a new stage is compared by adding the case to
+that package and putting the numbers in the pull request rather than by pointing
+the CLI at a file.

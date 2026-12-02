@@ -18,16 +18,12 @@ and published with each GitHub Release and npm version.
 Each entry names the package, the version bump and the user-visible effect:
 
 ```md
-## @swipeline/react
+## @swipeline/store-indexeddb
 
 ### Minor Changes
 
-- Add `renderSkeleton` prop so a deck can render a stable placeholder during SSR
-  hydration instead of an empty frame.
-
-### Patch Changes
-
-- Fix focus being lost when a custom card unmounts the action row.
+- Breaking: `compareEvents` is no longer re-exported from this package. Import it
+  from `@swipeline/core` instead.
 ```
 
 ## Pre-1.0 policy
@@ -35,6 +31,9 @@ Each entry names the package, the version bump and the user-visible effect:
 Before 1.0, a minor version may include breaking changes. They are marked clearly
 in the changeset and the release note, with a migration note. After 1.0, breaking
 changes require a major and at least one minor release of deprecation warnings.
+The normative version of this, with the full list of what counts as breaking, is
+[Stability and deprecation policy](/reference/stability);
+[Upgrading](/guides/upgrading) is the per-version list of changes to make.
 
 ## Releases
 

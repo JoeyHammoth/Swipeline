@@ -10,9 +10,11 @@ treat the figure as the pessimistic case. The `quickstart` job that times this o
 every run over the published packages is not wired yet.
 
 ::: warning Not installable yet
-This is the v0.1 flow. Today `@swipeline/core` is an unpublished workspace
-package, so `npm create swipeline@latest` does not exist yet. What you *can* do
-today is the [contributor setup](#contributor-setup) below.
+The scaffolder and its five templates exist at `0.4.1`, but no package is in a
+registry, so `npm create swipeline@latest` cannot resolve. What you *can* do today
+is the [contributor setup](#contributor-setup) below, or scaffold from a checkout:
+`pnpm --filter create-swipeline build && node packages/create-swipeline/dist/cli.js
+my-deck --template books`.
 :::
 
 ## The v0.1 flow
@@ -37,16 +39,22 @@ product.
 ## Add it to an existing app
 
 ```bash
-npm install @swipeline/core @swipeline/react @swipeline/adapters @swipeline/store-indexeddb
+npm install @swipeline/core @swipeline/adapter-http-json @swipeline/react @swipeline/store-indexeddb
 ```
 
 ```tsx
+import { createEngine } from '@swipeline/core'
 import { SwipeDeck } from '@swipeline/react'
 import '@swipeline/react/styles.css'
+import { createIndexedDbStores } from '@swipeline/store-indexeddb'
 import { books } from './deck.config'
 
+const stores = await createIndexedDbStores({ name: 'swipeline-books' })
+const engine = createEngine({ ...books, events: stores.events })
+engine.dispatch({ type: 'refill' })
+
 export default function App() {
-  return <SwipeDeck deck={books} query="science fiction" />
+  return <SwipeDeck store={engine} label="Book deck" />
 }
 ```
 

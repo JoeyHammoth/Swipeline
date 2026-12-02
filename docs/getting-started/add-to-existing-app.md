@@ -9,19 +9,18 @@ deck: fetching, ranking, swipe semantics and history.
 |---|---|---|
 | Engine and schemas | `@swipeline/core` | Yes |
 | A UI binding | `@swipeline/react`, `@swipeline/element`, … | Yes, unless headless |
-| Something to read from | `@swipeline/adapters` or your own adapter | Yes |
+| Something to read from | an adapter package such as `@swipeline/adapter-http-json`, or your own | Yes |
 | Persistence | `@swipeline/store-indexeddb` (web) or a server store | No, memory works |
 
 ## 2. Define the deck
 
 ```ts
 // deck.config.ts
-import { defineDeck } from '@swipeline/core'
-import { httpJson } from '@swipeline/adapters'
-import { indexedDbStore } from '@swipeline/store-indexeddb'
+import { httpJson } from '@swipeline/adapter-http-json'
 
-export const deck = defineDeck({
-  id: 'my-things',
+export const deck = {
+  deckId: 'my-things',
+  actor: 'local',
   source: httpJson({
     id: 'my-api',
     url: 'https://api.example.com/things?page={page}',
@@ -38,13 +37,18 @@ export const deck = defineDeck({
       url: 'permalink',
     },
   }),
-  store: indexedDbStore({ name: 'my-app' }),
-})
+}
 ```
 
-Everything in `map` is serializable, which means this deck can be exported as a
-manifest and shared. Anything that needs code becomes a typed adapter or a rank
-stage instead (see [Deck configuration](/reference/config)).
+A `DeckManifest` is `{ id, source, … }` for the CLI's JSON path and `defineDeck`;
+an `EngineConfig` is `{ deckId, actor, source, … }` and is what `createEngine`
+takes. This file is the second: the store is not part of it, so the same config
+runs against memory, IndexedDB or a remote log by passing `events` to
+`createEngine`. See [Deck configuration](/reference/config).
+
+Everything in `map` is serializable, which is what lets the same mapping live in a
+`swipeline.deck.json` that the CLI reads without executing the file. Anything that
+needs code becomes a typed adapter or a rank stage instead.
 
 ## 3. Choose the identity model
 
@@ -53,7 +57,13 @@ uuid stored locally is enough. If you have real accounts, hash or map them
 server-side and pass the opaque id in — Swipeline never needs PII.
 
 ```ts
-createEngine({ deckId: deck.id, actor: () => getOrCreateLocalActorId(), source: deck.source })
+// The store is chosen here, not in the deck config.
+const stores = await createIndexedDbStores({ name: 'my-app' })
+const engine = createEngine({
+  ...deck,
+  actor: () => getOrCreateLocalActorId(),
+  events: stores.events,
+})
 ```
 
 ## 4. Gate what leaves the device

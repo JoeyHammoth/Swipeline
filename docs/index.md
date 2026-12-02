@@ -72,38 +72,44 @@ features:
 
 ## Status
 
-> **Pre-alpha (M0 foundation).** Schemas and repository infrastructure exist; the
-> deck engine lands in M1. Nothing is installable from npm yet. The
-> [roadmap](/roadmap) is the honest source of truth.
+> **Alpha: implemented, not published.** Thirty packages at `0.4.1` cover the
+> engine, five bindings, the server and the CLI, and the API surface is frozen for
+> 1.0. The versions exist in this repository and not in a registry yet, so there
+> is nothing to install from npm; the [roadmap](/roadmap) is the honest status and
+> the [first publish runbook](/operations/first-publish) is what changes that.
 
 ## What it looks like
 
 ```ts
 // deck.config.ts — the same file every framework consumes
-import { defineDeck } from '@swipeline/core'
-import { httpJson } from '@swipeline/adapters'
-import { indexedDbStore } from '@swipeline/store-indexeddb'
+import { httpJson } from '@swipeline/adapter-http-json'
 
-export const books = defineDeck({
-  id: 'books',
+export const books = {
+  deckId: 'books',
+  actor: 'local-reader',
   source: httpJson({
     id: 'openlibrary',
     url: 'https://openlibrary.org/search.json?q={query}&limit=50&page={page}',
-    pagination: { type: 'page', param: 'page' },
+    pagination: { mode: 'page', param: 'page' },
     itemsPath: 'docs',
     map: { id: 'key', title: 'title', subtitle: 'author_name[0]', tags: 'subject[:8]' },
     attribution: { text: 'Data from Open Library', url: 'https://openlibrary.org' },
   }),
-  store: indexedDbStore({ name: 'swipeline' }),
-})
+}
 ```
 
 The deck engine is headless; bindings are glue:
 
 ```ts
-const store = createEngine({ deckId: 'books', actor: 'local', source: books.source })
-store.subscribe(() => render(store.getSnapshot()))
-store.dispatch({ type: 'swipe', action: 'like', cardId: current.id })
+import { createEngine } from '@swipeline/core'
+import { createIndexedDbStores } from '@swipeline/store-indexeddb'
+
+const stores = await createIndexedDbStores({ name: 'swipeline' })
+const engine = createEngine({ ...books, events: stores.events })
+engine.subscribe(() => render(engine.getSnapshot()))
+
+const [current] = engine.getSnapshot().cards
+if (current) engine.dispatch({ type: 'swipe', action: 'like', cardId: current.id })
 ```
 
 <p align="center">
