@@ -168,6 +168,12 @@ what actually happened, because two items behaved differently from the plan.
    disabled and must be enabled in Settings → Code security if the plan's checklist
    is to be complete.
 
+**Re-checked 2026-12-03 during the security review (issue #74).** Private
+vulnerability reporting was disabled and is now enabled; the PATCH for
+non-provider patterns and validity checks is still accepted with no state change,
+so those two remain a manual step. The review itself, with the evidence and the
+open findings, is [the security review](../operations/security-review.md).
+
 ## Name similarity checks (updated 2026-11-26)
 
 First recorded on 2026-11-24; re-checked for #18. The exact-name registries are

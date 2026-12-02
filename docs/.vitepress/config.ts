@@ -115,6 +115,7 @@ export default defineConfig({
           { text: 'Roadmap', link: '/roadmap' },
           { text: 'Organisation transfer', link: '/operations/org-transfer' },
           { text: 'First publish', link: '/operations/first-publish' },
+          { text: 'Security review', link: '/operations/security-review' },
           { text: 'Changelog', link: '/changelog' },
         ],
       },

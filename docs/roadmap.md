@@ -101,12 +101,12 @@ deck, no framework imports outside binding packages, playground v0 live.
 
 ## M5 — v1.0: stabilization
 
-- [x] API review and freeze — 262 exports classified, five decisions recorded
+- [x] API review and freeze — 263 exports classified, five decisions recorded
   ([surface](/reference/api-surface), [ADR-0015](/adr/0015-public-api-freeze))
 - [x] Deprecation and stability policy published
   ([policy](/reference/stability), [#73](https://github.com/JoeyHammoth/Swipeline/issues/73))
-- [ ] Security review against design plan section 10.6
-  ([#74](https://github.com/JoeyHammoth/Swipeline/issues/74))
+- [x] Security review against design plan section 10.6
+  ([report](/operations/security-review), [#74](https://github.com/JoeyHammoth/Swipeline/issues/74))
 - [x] Complete docs: guides, recipes, benchmarks, landscape
   ([migration notes](/guides/upgrading), [stores](/guides/write-a-store),
   [server rendering](/guides/server-rendering), [#75](https://github.com/JoeyHammoth/Swipeline/issues/75))

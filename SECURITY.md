@@ -2,14 +2,15 @@
 
 ## Supported versions
 
-Swipeline is pre-alpha. Until `@swipeline/core` reaches 1.0, only the latest
-published version of each package receives security fixes. After 1.0, the
-latest minor of each major line is supported.
+Nothing is published to npm yet. Until `@swipeline/core` reaches 1.0, only the
+latest published version of each package receives security fixes — which is the
+latest release, because the whole workspace moves together. After 1.0, the latest
+minor of each major line is supported.
 
 | Version | Supported |
 |---|---|
 | `main` (unreleased) | Fixes land here first |
-| Latest published 0.x | Yes |
+| Latest published 0.x (once there is one) | Yes |
 | Older 0.x | No |
 
 ## Reporting a vulnerability
@@ -40,6 +41,11 @@ Please include:
 | Public advisory | After a patched release is available, coordinated with you |
 
 We will credit you in the advisory unless you ask us not to.
+
+This policy describes what the code and the repository settings actually do. The
+maintainer's review of both — every claim with its evidence, and what is still
+open — is in [Security review](docs/operations/security-review.md); last run
+2026-12-03.
 
 ## Scope
 
@@ -74,8 +80,12 @@ Out of scope:
 
 ## Supply chain
 
-- Releases use npm trusted publishing (OIDC) with provenance attestations; no
-  long-lived `NPM_TOKEN` is stored in the repository.
+- Releases carry provenance attestations. The **first** publish of a package
+  cannot use trusted publishing — npm only accepts a trusted publisher for a
+  package that already exists — so it uses a granular, short-lived `NPM_TOKEN`
+  held in the `npm-publish` environment, which is revoked once the trusted
+  publisher is configured. See the
+  [first publish runbook](docs/operations/first-publish.md).
 - GitHub Actions are pinned to commit SHAs and updated by Dependabot.
 - CI installs with `--frozen-lockfile`, and dependency review blocks PRs that
   introduce known vulnerabilities or disallowed licenses.

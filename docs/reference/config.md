@@ -48,6 +48,12 @@ ignored typo. `parseDeckManifest` throws a Zod error with the offending path.
 The manifest cannot express rank stages yet. The ranker is the default pipeline;
 a custom pipeline needs `deck.config.ts`.
 
+A manifest is configuration, not trusted data: its `source.url` is fetched by the
+adapter, so read a `swipeline.deck.json` from someone else before running it,
+the same way you would read a shell script. The
+[security review](/operations/security-review) records why this is accepted
+rather than blocked.
+
 ## `source`
 
 Declarative HTTP/JSON mapping:
