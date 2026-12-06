@@ -1,5 +1,5 @@
 /**
- * Checks internal links across docs/, rfcs/, root Markdown files,
+ * Checks internal links across docs/, rfcs/, examples/, root Markdown files,
  * adapters/README.md, and package READMEs, plus every sidebar/nav `link:` in
  * the VitePress config. External URLs and pure anchors are ignored. Exits 1 and
  * lists every broken target.
@@ -51,6 +51,10 @@ export function collectMarkdownFiles(root = ROOT) {
   // break exactly like a docs page's and are checked the same way.
   const rfcDir = join(root, 'rfcs')
   if (isDir(rfcDir)) files.push(...walk(rfcDir))
+  // An example README carries setup steps, key handling and the store it uses;
+  // its links rot like a docs page's, so they are checked the same way.
+  const examplesDir = join(root, 'examples')
+  if (isDir(examplesDir)) files.push(...walk(examplesDir))
   const adaptersReadme = join(root, 'adapters', 'README.md')
   if (isFile(adaptersReadme)) files.push(adaptersReadme)
   const packagesDir = join(root, 'packages')
@@ -90,6 +94,10 @@ export function resolves(fromFile, target) {
     if (isFile(`${base}.md`)) return true
     if (isFile(join(base, 'index.md'))) return true
     if (isFile(join(base, 'README.md'))) return true
+    // `examples/README.md` links to a sibling folder (`./papers-html`), which
+    // GitHub renders as a directory listing. Only relative targets may be a
+    // bare directory: a site-absolute nav link still has to be a real page.
+    if (!clean.startsWith('/') && isDir(base)) return true
   }
   return false
 }

@@ -43,6 +43,30 @@ test('checks every RFC page, because an RFC links into docs/', () => {
   assert.equal(resolves(rfc, '/no-such-page'), false)
 })
 
+test('checks example READMEs, whose table links sibling folders', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'swipeline-docs-links-'))
+  try {
+    execFileSync('git', ['init'], { cwd: dir, stdio: 'ignore' })
+    mkdirSync(join(dir, 'examples', 'papers-html'), { recursive: true })
+    const readme = join(dir, 'examples', 'README.md')
+    writeFileSync(readme, '| [`papers-html`](./papers-html) |\n')
+
+    assert.deepEqual(collectMarkdownFiles(dir), [readme])
+    // The folder exists and is the intended target, so the link resolves even
+    // though it has no README of its own.
+    assert.equal(resolves(readme, './papers-html'), true)
+    assert.equal(resolves(readme, './no-such-example'), false)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('does not treat a site-absolute directory as a page', () => {
+  // A nav link has to name a page: docs/architecture/ holds pages but no index,
+  // and the directory allowance above must not leak into site-absolute links.
+  assert.equal(resolves(join(ROOT, 'README.md'), '/architecture/'), false)
+})
+
 test('ignores untracked root Markdown files', () => {
   const dir = mkdtempSync(join(tmpdir(), 'swipeline-docs-links-'))
   try {
