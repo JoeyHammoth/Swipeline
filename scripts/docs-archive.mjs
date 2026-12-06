@@ -63,6 +63,16 @@ export function archiveRef(tags, requested, fallbackHead) {
 /** Label for a snapshot that is not a release: still `v0.x`, which the banner says. */
 export const UNRELEASED_LABEL = 'v0.0.0-unreleased'
 
+/**
+ * The banner label: an explicit one wins, a tag build names the tag, and the HEAD
+ * snapshot gets the placeholder rather than borrowing a version nobody published.
+ */
+export function archiveLabel(ref, requested) {
+  const explicit = requested?.trim()
+  if (explicit) return explicit
+  return ref === 'HEAD' ? UNRELEASED_LABEL : ref
+}
+
 /** `/Swipeline/` → `/Swipeline/v0/`; `/` → `/v0/`. */
 export function archiveBase(base) {
   const trimmed = base.endsWith('/') ? base.slice(0, -1) : base
@@ -96,7 +106,7 @@ function main() {
   const base = process.env.DOCS_BASE ?? '/Swipeline/'
   const requested = process.env.DOCS_ARCHIVE_REF
   const ref = archiveRef(gitTags(), requested, args.includes('--fallback-head'))
-  const label = process.env.DOCS_ARCHIVE_LABEL?.trim() || (ref === 'HEAD' ? UNRELEASED_LABEL : ref)
+  const label = archiveLabel(ref, process.env.DOCS_ARCHIVE_LABEL)
 
   if (args.includes('--check') || !ref) {
     console.log(
