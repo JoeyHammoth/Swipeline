@@ -7,11 +7,12 @@ on the registry — so the first publish needs one credential, created by a pers
 once.
 
 ::: tip Status
-Blocked. The repository has no `NPM_TOKEN`, so the Release workflow reaches the
-registry and fails per package with `E404 Not Found`. Everything below the token
-step is already in place: `pnpm publish:check` proves all thirty manifests are
-acceptable, the workflow verifies the result afterwards, and a local-registry
-rehearsal (below) proves the tarballs install.
+Blocked. The repository has no `NPM_TOKEN`, so the Release workflow stops at its
+preflight (`pnpm publish:preflight`), which names the versions npm does not have
+and links back here, rather than failing inside the publish a package at a time.
+Everything below the token step is already in place: `pnpm publish:check` proves
+all thirty manifests are acceptable, the workflow verifies the result afterwards,
+and a local-registry rehearsal (below) proves the tarballs install.
 :::
 
 ## 1. Before the token
@@ -117,9 +118,12 @@ only builds and opens nothing. To publish `0.4.1`:
 
 1. Merge the `chore: version packages` PR that `changesets/action` opened (or
    push one), which is the push that triggers publishing.
-2. Watch the **Create release PR or publish** step; it runs `pnpm release`, which
+2. Watch the **A missing first-publish token stops here** step. With the secret
+   from step 3 it passes and the next step publishes; without it, it fails before
+   anything is uploaded and lists the versions npm does not have.
+3. Watch the **Create release PR or publish** step; it runs `pnpm release`, which
    builds and calls `changeset publish`.
-3. The next step, **Every published package version resolves on npm**, asks the
+4. The next step, **Every published package version resolves on npm**, asks the
    registry for each manifest version and fails naming any package that did not
    arrive. A green job means all thirty are live.
 
@@ -152,8 +156,8 @@ Only after every package exists:
       Actions**, with repository `JoeyHammoth/Swipeline`, workflow `release.yml`
       and environment `npm-publish`.
 - [ ] Remove `NODE_AUTH_TOKEN` from the changesets step, drop the
-      **Check for a first-publish token** step, and delete both the `NPM_TOKEN`
-      secret and the token on npmjs.com.
+      **A missing first-publish token stops here** step, and delete both the
+      `NPM_TOKEN` secret and the token on npmjs.com.
 - [ ] Publish the next release and confirm the log has no token, the job still
       has `id-token: write`, and provenance is still attached.
 
@@ -161,6 +165,7 @@ Only after every package exists:
 
 | Symptom | Likely cause |
 |---|---|
+| **A missing first-publish token stops here** fails with a version list | No `NPM_TOKEN` in the `npm-publish` environment — step 3; the message links here |
 | `E404 Not Found` on publish | The scope is not owned by the token's account, or the token is scoped to other packages |
 | `E403 Forbidden` | Token lacks write permission, or 2FA is not bypassed for automation |
 | `E409 Conflict` | That version already exists — publish the fix as the next patch, do not reuse a version |

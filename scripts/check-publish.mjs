@@ -11,7 +11,12 @@
  * first publish, so this mode runs after a publish rather than on a pull
  * request, and a partially published release fails it.
  *
- * Usage: pnpm publish:check [--registry]
+ * `--preflight` is the release gate: with no credential configured and at least
+ * one version missing from npm, it fails before anything is uploaded, naming the
+ * versions and pointing at the runbook. Otherwise `changeset publish` discovers
+ * the same fact a package at a time, after the workspace has been built.
+ *
+ * Usage: pnpm publish:check [--registry | --preflight]
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -189,6 +194,41 @@ export function checkPublished(root, { lookup = registryLookup } = {}) {
   return { packagesChecked, versions: [...versions].sort(), problems }
 }
 
+/** Where a Release job that cannot publish sends the reader. */
+export const FIRST_PUBLISH = {
+  issue: 'https://github.com/JoeyHammoth/Swipeline/issues/91',
+  runbook: 'docs/operations/first-publish.md',
+}
+
+/**
+ * Whether this run has a credential to publish with.
+ *
+ * Before the first release nothing of ours is on npm, and only a credential can
+ * create a package there: OIDC trusted publishing applies to a package that
+ * already exists. So a missing token is not a warning — it is a hard stop, and
+ * the cheapest place to discover it is before the build uploads anything.
+ *
+ * `token` is passed in rather than read here so tests do not depend on the
+ * environment; `lookup` is injectable for the same reason. A lookup that failed
+ * counts as unpublished: the check may not claim a version is there.
+ */
+export function checkFirstPublish(root, { token = '', lookup = registryLookup } = {}) {
+  if (token) return { blocked: false, checked: 0, missing: [] }
+
+  const missing = []
+  let checked = 0
+
+  for (const [, pkg] of readManifests(root)) {
+    if (pkg.private) continue
+    if (!pkg.name || !pkg.version) continue
+    checked += 1
+    if (lookup(pkg.name, pkg.version) === 'published') continue
+    missing.push(`${pkg.name}@${pkg.version}`)
+  }
+
+  return { blocked: missing.length > 0, checked, missing }
+}
+
 /** What npm says about one package version: published, missing, or why it failed. */
 export function registryLookup(name, version) {
   const spec = `${name}@${version}`
@@ -216,11 +256,44 @@ export function registryLookup(name, version) {
 
 function main() {
   const args = process.argv.slice(2)
-  const unknown = args.filter((arg) => arg !== '--registry')
+  const modes = ['--registry', '--preflight']
+  const unknown = args.filter((arg) => !modes.includes(arg))
   if (unknown.length > 0) {
     console.error(`Unknown argument${unknown.length === 1 ? '' : 's'}: ${unknown.join(' ')}`)
-    console.error('Usage: pnpm publish:check [--registry]')
+    console.error('Usage: pnpm publish:check [--registry | --preflight]')
     process.exit(2)
+  }
+  if (modes.every((mode) => args.includes(mode))) {
+    console.error('Pass one mode at a time: --registry or --preflight')
+    process.exit(2)
+  }
+
+  if (args.includes('--preflight')) {
+    const token = process.env.NODE_AUTH_TOKEN ?? ''
+    const { blocked, checked, missing } = checkFirstPublish(process.cwd(), { token })
+
+    if (!blocked) {
+      console.log(
+        token
+          ? 'Preflight passed: an npm credential is configured.'
+          : `Preflight passed: no credential, but all ${checked} package version${checked === 1 ? '' : 's'} already resolve on npm.`,
+      )
+      return
+    }
+
+    console.error(
+      `Publishing is blocked: no npm credential is configured, and ${missing.length} of ${checked} package version${checked === 1 ? '' : 's'} are not on the registry yet.\n`,
+    )
+    const shown = missing.slice(0, 5)
+    for (const version of shown) console.error(`  ✗ ${version}`)
+    if (missing.length > shown.length)
+      console.error(`  … and ${missing.length - shown.length} more`)
+    console.error(
+      '\nOIDC cannot create a package that does not exist: the first publish needs a\ngranular npm token for the @swipeline scope, stored as the NPM_TOKEN secret.',
+    )
+    console.error(`Runbook: ${FIRST_PUBLISH.runbook}`)
+    console.error(`Tracking issue: ${FIRST_PUBLISH.issue}`)
+    process.exit(1)
   }
 
   if (args.includes('--registry')) {

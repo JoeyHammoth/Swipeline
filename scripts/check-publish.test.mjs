@@ -3,7 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { advertisedPaths, checkPublished, checkPublishReadiness } from './check-publish.mjs'
+import {
+  advertisedPaths,
+  checkFirstPublish,
+  checkPublished,
+  checkPublishReadiness,
+} from './check-publish.mjs'
 
 /** A throwaway repository root holding one empty `packages` directory. */
 function fixture() {
@@ -237,6 +242,47 @@ test('registry check reports a lookup that failed for another reason', () => {
     assert.deepEqual(problems, [
       '@swipeline/a@1.0.0: registry lookup failed (npm error E500 registry unavailable)',
     ])
+  })
+})
+
+test('preflight passes without asking the registry when a credential exists', () => {
+  withFixture((root) => {
+    addPackage(root, 'a', { name: '@swipeline/a' })
+
+    const result = checkFirstPublish(root, {
+      token: 'npm-first-publish-token',
+      lookup: () => assert.fail('the registry is not asked when a token exists'),
+    })
+
+    assert.deepEqual(result, { blocked: false, checked: 0, missing: [] })
+  })
+})
+
+test('preflight blocks and names every version missing from the registry', () => {
+  withFixture((root) => {
+    addPackage(root, 'a', { name: '@swipeline/a' })
+    addPackage(root, 'b', { name: '@swipeline/b' })
+    addPackage(root, 'private', { name: '@swipeline/private', private: true })
+
+    const { blocked, checked, missing } = checkFirstPublish(root, {
+      lookup: (name) => (name === '@swipeline/a' ? 'published' : { error: 'E404' }),
+    })
+
+    assert.equal(blocked, true)
+    assert.equal(checked, 2, 'private packages are not published')
+    assert.deepEqual(missing, ['@swipeline/b@1.0.0'])
+  })
+})
+
+test('preflight passes without a credential when the version is already live', () => {
+  withFixture((root) => {
+    addPackage(root, 'a', { name: '@swipeline/a' })
+
+    const { blocked, checked, missing } = checkFirstPublish(root, { lookup: () => 'published' })
+
+    assert.equal(blocked, false)
+    assert.equal(checked, 1)
+    assert.deepEqual(missing, [])
   })
 })
 

@@ -31,6 +31,7 @@
     "package:licenses:test": "node --test scripts/check-package-licenses.test.mjs",
     "publish:check": "node scripts/check-publish.mjs",
     "publish:check:registry": "node scripts/check-publish.mjs --registry",
+    "publish:preflight": "node scripts/check-publish.mjs --preflight",
     "publish:check:test": "node --test scripts/check-publish.test.mjs",
     "registry:check": "node scripts/check-registry.mjs",
     "registry:catalog": "node scripts/check-registry.mjs --write",
