@@ -37,7 +37,8 @@ work starts.
 - [x] `check:boundaries` green: 19 packages, no framework imports outside bindings
 - [ ] First manual npm publish — blocked on the organisation transfer (#1) and on
   creating the npm organisation; the steps are in the
-  [first publish runbook](operations/first-publish.md)
+  [first publish runbook](operations/first-publish.md) and tracked in
+  [#91](https://github.com/JoeyHammoth/Swipeline/issues/91)
 
 Acceptance met apart from the first publish: quickstart under ten minutes on a
 clean machine, unit and component tests pass, a11y checks pass for the default
@@ -66,7 +67,8 @@ deck, no framework imports outside binding packages, playground v0 live.
 - [x] `create-swipeline` templates: blank, books, papers, recipes and products,
   scaffolded and built by `quickstart.yml`
 - [ ] trusted publishing wired up — blocked on the npm organisation and the
-  repository transfer (#1)
+  repository transfer (#1), after the first publish
+  ([#91](https://github.com/JoeyHammoth/Swipeline/issues/91))
 - Acceptance: offline-then-online sync passes; webhook delivery is idempotent;
   scaffold-and-build nightly job is green
 - Offline-then-online sync is covered by `store-remote` tests against a real

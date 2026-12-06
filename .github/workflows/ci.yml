@@ -169,27 +169,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       # The unit tests import source, so they cannot catch a build that emits an
-      # unresolvable specifier (tsup once rewrote node:sqlite to bare `sqlite`).
-      # This starts the built CLI and checks what an operator actually sees.
-      - name: Start the built CLI and check its startup output
-        run: |
-          set -euo pipefail
-          out="$RUNNER_TEMP/cli.out"
-          err="$RUNNER_TEMP/cli.err"
-          node packages/cli/dist/cli.js serve --host 0.0.0.0 --port 0 >"$out" 2>"$err" &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          for _ in $(seq 1 50); do
-            grep -q 'swipeline server listening on' "$out" && break
-            kill -0 "$pid" 2>/dev/null || { cat "$out" "$err"; exit 1; }
-            sleep 0.2
-          done
-          grep -q 'swipeline server listening on http://0.0.0.0:' "$out"
-          grep -q 'Request budget: 120 requests at once, then 2/s per client address; /health is exempt.' "$out"
-          grep -q 'warning: serving without an authenticate hook on 0.0.0.0; anyone who can reach this port can read and erase any actor' "$err"
-          kill -TERM "$pid"
-          wait "$pid"
-          grep -q 'Server stopped.' "$out"
+      # unresolvable specifier (tsup once rewrote node:sqlite to bare `sqlite`)
+      # or prove the budget refuses a real request. The script boots the built
+      # CLI, spends the budget and asserts 429 with Retry-After.
+      - name: Start the built CLI, spend its budget and check the output
+        run: pnpm cli:smoke
 
   docs:
     name: Docs build

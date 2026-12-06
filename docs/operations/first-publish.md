@@ -10,7 +10,8 @@ once.
 Blocked. The repository has no `NPM_TOKEN`, so the Release workflow reaches the
 registry and fails per package with `E404 Not Found`. Everything below the token
 step is already in place: `pnpm publish:check` proves all thirty manifests are
-acceptable, and the workflow verifies the result afterwards.
+acceptable, the workflow verifies the result afterwards, and a local-registry
+rehearsal (below) proves the tarballs install.
 :::
 
 ## 1. Before the token
@@ -24,6 +25,55 @@ acceptable, and the workflow verifies the result afterwards.
 - [ ] That account has 2FA, and at least one other maintainer can publish.
 - [ ] `pnpm publish:check` passes locally: thirty packages accepted by
       `npm publish --dry-run`, every advertised entry point in the tarball.
+
+## Rehearse against a local registry
+
+Run on 2026-12-06, before any credential existed, to separate "the packages are
+wrong" from "the registry will not accept us". It publishes the built workspace
+to a throwaway [Verdaccio](https://verdaccio.org/) and installs from it in a clean
+directory.
+
+```bash
+d=$(mktemp -d)
+cat >"$d/config.yaml" <<YAML
+storage: $d/storage
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+packages:
+  "@swipeline/*":
+    access: $all
+    publish: $all
+  "create-swipeline":
+    access: $all
+    publish: $all
+  "**":
+    access: $all
+    proxy: npmjs
+YAML
+npx verdaccio@7 --config "$d/config.yaml" --listen 127.0.0.1:4873 &
+pnpm install --frozen-lockfile && pnpm build
+pnpm -r publish --no-git-checks --registry http://127.0.0.1:4873 --provenance=false
+
+cd "$(mktemp -d)" && npm init -y >/dev/null
+npm install @swipeline/core@0.4.1 @swipeline/server@0.4.1 @swipeline/store-sqlite@0.4.1 \
+  --registry http://127.0.0.1:4873
+```
+
+`--provenance=false` is required because a local registry signs nothing;
+provenance returns with the real one.
+
+**Result:** thirty packages published; the clean project installed `core`,
+`server`, `cli` and `store-sqlite`; `createUlid`, `createServer` and an in-memory
+SQLite store all worked; the `swipeline` binary printed its usage; `LICENSE` and
+`NOTICE` were in the tarball; and the published `store-sqlite` still imports
+`node:sqlite` rather than a bare specifier.
+
+**What it proves:** the tarballs, the rewritten `workspace:*` dependencies and the
+entry points are publishable, and no package needs a file outside its own tarball.
+
+**What it does not prove:** the npm account's ownership of the scope, the token's
+permissions, the Release workflow, or provenance. Those stay in the steps below.
 
 ## 2. Create the automation token
 
