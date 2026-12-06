@@ -58,6 +58,8 @@
     "release": "pnpm build && changeset publish",
     "api:docs": "node scripts/api-reference.mjs",
     "api:docs:test": "node --test scripts/api-reference.test.mjs",
+    "api:surface": "node scripts/check-api-surface.mjs",
+    "api:surface:test": "node --test scripts/check-api-surface.test.mjs",
     "docs:links": "node scripts/check-docs-links.mjs",
     "docs:specs": "node scripts/check-docs-specs.mjs",
     "docs:specs:test": "node --test scripts/check-docs-specs.test.mjs",

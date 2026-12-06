@@ -142,6 +142,12 @@ jobs:
       - name: API reference generator regression tests
         run: pnpm api:docs:test
 
+      # The freeze table is prose, so regenerating the reference cannot see it. A
+      # package that never got a row still had a reference section, which is how
+      # one shipped unclassified and the page's count went stale.
+      - name: Every package is classified in the API surface
+        run: pnpm api:surface && pnpm api:surface:test
+
       - name: Docs internal links resolve
         run: pnpm docs:links
 

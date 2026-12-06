@@ -129,7 +129,8 @@ symbol changes only under [the stability policy](/reference/stability), and
 anything absent from it is internal. The freeze is what makes the policy
 answerable — before it, any accidental export was as public as `createEngine`.
 
-Three things keep it from drifting: `pnpm api:docs` fails CI when the generated
-reference and the source disagree, a new export is classified in the pull request
-that adds it, and the removal of an internal shortcut is a changeset rather than a
-silent edit.
+Four things keep it from drifting: `pnpm api:docs` fails CI when the generated
+reference and the source disagree, `pnpm api:surface` fails it when a package has
+no row here or the counts above disagree with the tree, a new export is classified
+in the pull request that adds it, and the removal of an internal shortcut is a
+changeset rather than a silent edit.
