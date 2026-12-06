@@ -17,6 +17,10 @@ import { accessibilityViolations } from '../axe'
  * `nested-interactive` and `label-content-name-mismatch` until the theme patched
  * its markup — what each patch corrects, and why, is in
  * `docs/.vitepress/theme/index.ts`.
+ *
+ * Forced colours and reduced motion get their own scans at the end: the first
+ * owns the palette and so only checks structure and names, the second makes sure
+ * the dialog and the phone menu still open when motion is reduced.
  */
 const PAGES = [
   { name: 'home', path: './' },
@@ -86,6 +90,56 @@ for (const mode of MODES) {
     })
   })
 }
+
+test.describe('with forced colours', () => {
+  test.use({ forcedColors: 'active' })
+
+  test('a guide page passes the WCAG A/AA rules', async ({ page }) => {
+    await page.goto('./guides/write-an-adapter')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    expect(await accessibilityViolations(page)).toEqual([])
+  })
+
+  test('the search dialog passes every rule but contrast', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('.DocSearch-Button').click()
+    await page.locator('#localsearch-input').fill('adapter')
+    await expect(page.locator('.result').first()).toBeVisible({ timeout: 15_000 })
+
+    // Forced colours hands the palette to the operating system, and contrast is
+    // then not the page's to decide: Chromium paints the highlighted match black
+    // on yellow, while axe resolves the page's own white highlight text against
+    // the forced yellow background and reports 1.07:1. The light and dark scans
+    // above measure contrast; this scan checks the structure and names that
+    // forced colours cannot mask.
+    expect(await accessibilityViolations(page, { disabledRules: ['color-contrast'] })).toEqual([])
+  })
+})
+
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('the search dialog still opens and searches', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('.DocSearch-Button').click()
+    await page.locator('#localsearch-input').fill('adapter')
+    await expect(page.locator('.result').first()).toBeVisible({ timeout: 15_000 })
+
+    expect(await accessibilityViolations(page)).toEqual([])
+  })
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 } })
+
+    test('the menu still opens', async ({ page }) => {
+      await page.goto('./')
+      await page.locator('.VPNavBarHamburger').click()
+      await expect(page.locator('.VPNavScreen')).toBeVisible()
+      await expect(page.locator('.VPNavScreen').getByRole('link', { name: 'Guide' })).toBeVisible()
+    })
+  })
+})
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
