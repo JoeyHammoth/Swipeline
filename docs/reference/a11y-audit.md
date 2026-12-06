@@ -79,7 +79,8 @@ suite is 39 tests in the docs suite and none of them skip: `docs:archive` copies
 from the last commit while there is no tag — and the archive specs check that the
 archived pages say they are frozen, name the branch they were built from, load the
 archive's own assets, pass the rules, and hold the banner at 320 CSS px and under
-forced colours, while the current site's nav links to the copy it ships. Each page
+forced colours, that the current site's nav reaches the copy it ships, and that the
+archive's own nav entry points back at its root. Each page
 is also laid out at 320 CSS px and the
 document must not scroll sideways there — a code block or a table scrolls inside
 itself, the page around it does not. Forced colours

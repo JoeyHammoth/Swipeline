@@ -79,6 +79,13 @@ test.describe(`the archived docs (${branch})`, () => {
     const sheet = await page.locator('link[href$=".css"]').first().getAttribute('href')
     expect(sheet).toContain('/v0/')
 
+    // The archive's own nav entry points back at its root, and that root is a page
+    // this build has, so the router owns the click legitimately. The current
+    // site's link to the archive is the opposite case — a separate build — which is
+    // why that one carries a `target`; before it did, the router rendered its 404.
+    const archiveEntry = page.locator('.VPNav').getByRole('link', { name: /^Archived / })
+    await expect(archiveEntry).toHaveAttribute('href', /\/v0\/$/i)
+
     expect(await accessibilityViolations(page)).toEqual([])
   })
 
