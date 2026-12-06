@@ -83,7 +83,11 @@ export const adapter: SourceAdapter<Row> = {
       sourceId: 'my-source',
       title: row.name,
       body: row.summary || undefined,
-      tags: row.categories.map((tag) => tag.trim().toLowerCase()).slice(0, 12),
+      // Lower-cased and deduplicated, as the rules below require.
+      tags: row.categories
+        .map((tag) => tag.trim().toLowerCase())
+        .filter((tag, index, all) => tag !== '' && all.indexOf(tag) === index)
+        .slice(0, 12),
       media: row.image ? [{ kind: 'image', url: row.image.url, alt: row.image.alt }] : undefined,
       url: row.permalink,
       attribution: { text: 'Data from My Source', url: 'https://my-source.example', required: true },
@@ -137,6 +141,17 @@ The workspace package `@swipeline/adapter-testkit` provides shared conformance
 assertions for pagination termination, required attribution and schema validity
 for every fixture row.
 
+Until the first publish, run the suite with the clone's runner rather than one
+you installed yourself, because the clone already has its native dependencies
+settled:
+
+```bash
+./node_modules/.bin/vitest run --root ../my-adapter
+```
+
+A fresh install occasionally cannot resolve the test runner's native binding and
+fails before your first test; that is toolchain noise, not your adapter.
+
 ## Publish and register
 
 1. Publish as `swipeline-adapter-<name>` with the `swipeline-adapter` keyword and
@@ -155,6 +170,29 @@ Until the first npm publish lands, `@swipeline/core` is not installable from the
 registry. Build it from a clone (`pnpm install && pnpm build`) and point your
 adapter's workspace at `packages/core` and `packages/adapter-testkit`; those are
 the two packages an adapter needs, and nothing in the testkit calls a network.
+
+The smallest workspace that works, both files at the root of your own repository:
+
+```yaml
+# pnpm-workspace.yaml
+packages:
+  - packages/*
+```
+
+```json
+// package.json
+{ "name": "my-adapters", "private": true }
+```
+
+and in your adapter's manifest, a link instead of a version:
+
+```json
+{ "dependencies": { "@swipeline/core": "link:../Swipeline/packages/core" } }
+```
+
+A directory with a package's `package.json` and no workspace file is the trap here:
+`pnpm install` does nothing and still exits `0`, so the first thing you notice is a
+missing import.
 This is the pre-publish gap [#1](https://github.com/JoeyHammoth/Swipeline/issues/1)
 closes, not a step you are doing wrong. If the path is unclear, say so on the
 [adapter request](https://github.com/JoeyHammoth/Swipeline/issues/new?template=adapter_request.yml)
