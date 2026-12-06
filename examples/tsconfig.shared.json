@@ -6,6 +6,7 @@
     "declarationMap": false,
     "paths": {
       "@swipeline/adapter-arxiv": ["../packages/adapter-arxiv/src/index.ts"],
+      "@swipeline/adapter-http-json": ["../packages/adapter-http-json/src/index.ts"],
       "@swipeline/adapter-openlibrary": ["../packages/adapter-openlibrary/src/index.ts"],
       "@swipeline/adapter-themealdb": ["../packages/adapter-themealdb/src/index.ts"],
       "@swipeline/adapter-tmdb": ["../packages/adapter-tmdb/src/index.ts"],

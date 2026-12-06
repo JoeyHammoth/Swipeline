@@ -4,6 +4,18 @@ An adapter turns one source into [`Card`s](/concepts/cards-and-adapters). It is 
 most useful contribution to the project and usually a day's work, most of it
 reading the source's terms.
 
+## Try the declarative route first
+
+If the source is a JSON API with a stable field map, `@swipeline/adapter-http-json`
+covers it with no package of your own: a URL template, an items path and a field map,
+all serializable. [`examples/shared/breweries.ts`](https://github.com/JoeyHammoth/Swipeline/blob/main/examples/shared/breweries.ts)
+is a worked example against Open Brewery DB — it pages with `page`/`per_page` through
+the URL template so page mode does not additionally append `limit`, and it drops only
+rows with no id or name. Its test replays a recorded page rather than calling out.
+
+Write an adapter package when the source needs something a mapping cannot express: a
+second endpoint for search, a request signature, or a field that has to be derived.
+
 ## Start manually
 
 There is no adapter generator. `create-swipeline` scaffolds decks, not adapters,
