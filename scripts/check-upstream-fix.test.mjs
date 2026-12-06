@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { compareReleases, reportLines } from './check-upstream-fix.mjs'
+import {
+  compareReleases,
+  releasesBehind,
+  reportLines,
+  STALE_PIN_AFTER,
+} from './check-upstream-fix.mjs'
 
 const probe = (violations = []) => ({ version: '1.7.0', violations })
 
@@ -53,6 +58,25 @@ test('names an explicitly probed version as one asked for, not as the latest', (
   assert.equal(
     reportLines({ ...result, requested: true })[0],
     'vitepress@1.6.4 is pinned; this run probed 1.6.3.',
+  )
+})
+
+test('counts the stable releases newer than the pin', () => {
+  const versions = ['1.5.0', '1.6.0', '1.6.4', '1.7.0-beta.1', '1.7.0', '1.8.0']
+  assert.equal(releasesBehind('1.6.4', versions), 2)
+  assert.equal(releasesBehind('1.8.0', versions), 0)
+  // Absent from the list still counts every newer stable, which is the safe read.
+  assert.equal(releasesBehind('1.6.1', versions), 3)
+})
+
+test('warns once the pin is a few releases behind, and not before', () => {
+  const violations = [{ id: 'nested-interactive', targets: ['.VPLocalSearchBox'] }]
+  const at = (behind) =>
+    reportLines({ ...compareReleases('1.6.4', '1.9.0', probe(violations)), behind })
+  assert.equal(at(STALE_PIN_AFTER - 1).length, 3)
+  assert.match(
+    at(STALE_PIN_AFTER).at(-1),
+    new RegExp(`the pin is ${STALE_PIN_AFTER} releases behind; bump and rebase`),
   )
 })
 

@@ -61,18 +61,14 @@ jobs:
           set -o pipefail
           node scripts/check-upstream-fix.mjs | tee "$RUNNER_TEMP/report.txt"
 
+      # Not the scheduled run: a manual probe leaves a report, not an issue. The
+      # duplicate rule and a --dry-run live in the script, so both are testable
+      # without waiting for a release that carries the fix.
       - name: File the reminder once
         if: steps.compare.outcome == 'failure' && inputs.version == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          title="VitePress fixed the search markup: drop the patch"
-          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq 'length')
-          if [ "$open" != "0" ]; then
-            echo "An open issue already tracks this."
-            exit 0
-          fi
-          gh issue create --title "$title" --body-file "$RUNNER_TEMP/report.txt"
+        run: node scripts/file-upstream-reminder.mjs --body-file "$RUNNER_TEMP/report.txt"
 
       - name: Fail while the patch can go
         if: steps.compare.outcome == 'failure'

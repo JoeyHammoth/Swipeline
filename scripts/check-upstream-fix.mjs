@@ -20,6 +20,30 @@ import { patchedEntry } from './check-vitepress-patch.mjs'
 import { probeRelease } from './probe-vitepress-release.mjs'
 
 /**
+ * How far behind the pin has fallen. A patch is a copy of three components, so
+ * every release between the pin and the latest is one the patch has never been
+ * rebased across; the reminder is about the far end of that drift, and this is
+ * about noticing it early enough to rebase on purpose.
+ */
+export const STALE_PIN_AFTER = 3
+
+function compareVersions(a, b) {
+  const left = a.split('.').map(Number)
+  const right = b.split('.').map(Number)
+  for (let i = 0; i < 3; i += 1) {
+    if (left[i] !== right[i]) return left[i] - right[i]
+  }
+  return 0
+}
+
+/** Stable releases in `versions` that are newer than `pinned`. */
+export function releasesBehind(pinned, versions) {
+  return versions.filter(
+    (version) => /^\d+\.\d+\.\d+$/.test(version) && compareVersions(version, pinned) > 0,
+  ).length
+}
+
+/**
  * The comparison, from a probe result: a release that produces no violation in the
  * corrected surfaces carries the fix.
  */
@@ -33,7 +57,7 @@ export function compareReleases(pinned, latest, probe) {
  * `requested` says the version was named by the caller rather than looked up, so
  * the header does not claim a week-old release is the latest one.
  */
-export function reportLines({ pinned, latest, violations, fixed, requested = false }) {
+export function reportLines({ pinned, latest, violations, fixed, requested = false, behind = 0 }) {
   const lines = [
     requested
       ? `vitepress@${pinned} is pinned; this run probed ${latest}.`
@@ -49,11 +73,24 @@ export function reportLines({ pinned, latest, violations, fixed, requested = fal
   for (const violation of violations) {
     lines.push(`  - ${violation.id} at ${violation.targets.join(', ')}`)
   }
+  if (behind >= STALE_PIN_AFTER) {
+    lines.push(
+      `→ the pin is ${behind} releases behind; bump and rebase the patch in the same change, rather than letting the next bump rebase it by accident.`,
+    )
+  }
   return lines
 }
 
 function latestVersion() {
   return execFileSync('npm', ['view', 'vitepress', 'version'], { encoding: 'utf8' }).trim()
+}
+
+/** Every version the registry serves, newest last, for counting the drift. */
+function registryVersions() {
+  const raw = JSON.parse(
+    execFileSync('npm', ['view', 'vitepress', 'versions', '--json'], { encoding: 'utf8' }),
+  )
+  return Array.isArray(raw) ? raw : [raw]
 }
 
 async function main() {
@@ -75,7 +112,13 @@ async function main() {
   }
 
   const result = compareReleases(entry.version, latest, await probeRelease(latest))
-  for (const line of reportLines({ ...result, requested: Boolean(requested) })) console.log(line)
+  const behind = releasesBehind(entry.version, registryVersions())
+  for (const line of reportLines({ ...result, requested: Boolean(requested), behind })) {
+    console.log(line)
+  }
+  if (behind >= STALE_PIN_AFTER && process.env.GITHUB_ACTIONS) {
+    console.log(`::warning::vitepress@${entry.version} is ${behind} releases behind ${latest}.`)
+  }
   if (result.fixed) process.exitCode = 1
 }
 

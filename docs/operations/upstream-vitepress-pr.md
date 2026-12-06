@@ -157,3 +157,8 @@ can go: the run files one issue in this repository and fails, so this page is no
 the only thing that remembers. A manual run of that workflow takes a `version`
 input and probes that release instead of the latest, which is how a candidate can be
 checked before the schedule reaches it.
+
+The same run counts how many stable releases have shipped since the pin and says so
+once there are three, because a patched copy of three components is only as good as
+the version it was rebased on: at that distance the next bump rebases it by
+accident, in a change that was not about accessibility.

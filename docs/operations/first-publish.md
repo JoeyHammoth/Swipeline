@@ -7,9 +7,11 @@ on the registry — so the first publish needs one credential, created by a pers
 once.
 
 ::: tip Status
-Blocked. The repository has no `NPM_TOKEN`, so the Release workflow stops at its
-preflight (`pnpm publish:preflight`), which names the versions npm does not have
-and links back here, rather than failing inside the publish a package at a time.
+Blocked on two things, both of them one person once: the `@swipeline` scope does
+not exist on npm (step 2) and the repository has no `NPM_TOKEN` (steps 3–4). The
+Release workflow stops at its preflight (`pnpm publish:preflight`), which names the
+versions npm does not have and links back here, rather than failing inside the
+publish a package at a time.
 Everything below the token step is already in place: `pnpm publish:check` proves
 all thirty manifests are acceptable, the workflow verifies the result afterwards,
 and a local-registry rehearsal (below) proves the tarballs install.
@@ -82,7 +84,41 @@ entry points are publishable, and no package needs a file outside its own tarbal
 **What it does not prove:** the npm account's ownership of the scope, the token's
 permissions, the Release workflow, or provenance. Those stay in the steps below.
 
-## 2. Create the automation token
+## 2. Create the `@swipeline` organisation
+
+npm will not publish a scope nobody owns, and a token cannot create one: the
+organisation is made on the website, by a signed-in account. Ask first whether the
+name is even available — the preflight does the same check, and `404` is the
+answer this project wants today:
+
+```bash
+npm org ls swipeline            # 404 = no such organisation yet
+```
+
+Then, signed in as the account that will hold the release credential:
+
+1. npmjs.com → avatar → **Organizations** → **Create organization**.
+2. Name: `swipeline`. That name is the scope, so packages become
+   `@swipeline/core` and `create-swipeline` stays unscoped and owned by the same
+   account.
+3. Plan: the free tier. It covers public packages, which is every package here; a
+   paid plan only buys private ones.
+4. Add a second maintainer as an owner, so one lost account does not take the
+   release process with it.
+5. Confirm the scope exists and the account is in it:
+
+```bash
+npm org ls swipeline --json | jq
+```
+
+Two things this step cannot fix, both worth settling before anyone clicks create:
+if another account already holds the name, the scope is unavailable and every
+package name, the `release.yml` repository guard and the published docs would have
+to change together; and a personal scope (`@<username>`) is not a substitute, since
+the [organisation transfer](/operations/org-transfer) is planned around the
+`swipeline` name.
+
+## 3. Create the automation token
 
 On npmjs.com → **Access Tokens** → **Generate New Token** → **Granular Access
 Token**:
@@ -100,7 +136,7 @@ reach; the granular token is the narrower choice. Note the expiration date
 somewhere a calendar will see it: an expired token fails the release the same way
 a missing one does.
 
-## 3. Store it where the job runs
+## 4. Store it where the job runs
 
 The `release` job declares `environment: npm-publish`, so the narrowest place is
 a secret on that environment:
@@ -113,11 +149,14 @@ gh secret list --env npm-publish --repo JoeyHammoth/Swipeline
 A repository secret works too (`gh secret set NPM_TOKEN`), and then any workflow
 can read it. Prefer the environment.
 
-## 4. Tag the release
+A secret whose name is right but whose value expired fails exactly like a missing
+one, so re-read the expiration from step 3 now and put it on a calendar.
+
+## 5. Tag the release
 
 Publish first, then tag the version that shipped (`git tag -a v0.5.0 -m "0.5.0" && git push --tags`). The tag is what the docs archive reads: the next Docs run builds that tree under `/v0/` and puts an "Older versions" link in the current site's nav. No tag, no archive — the step is a no-op and nothing breaks.
 
-## 5. Publish
+## 6. Publish
 
 The Release workflow runs on every push to `main`. With no changesets pending it
 only builds and opens nothing. To publish `0.4.1`:
@@ -125,7 +164,7 @@ only builds and opens nothing. To publish `0.4.1`:
 1. Merge the `chore: version packages` PR that `changesets/action` opened (or
    push one), which is the push that triggers publishing.
 2. Watch the **A missing first-publish token stops here** step. With the secret
-   from step 3 it passes and the next step publishes; without it, it fails before
+   from step 4 it passes and the next step publishes; without it, it fails before
    anything is uploaded and lists the versions npm does not have.
 3. Watch the **Create release PR or publish** step; it runs `pnpm release`, which
    builds and calls `changeset publish`.
@@ -136,7 +175,7 @@ only builds and opens nothing. To publish `0.4.1`:
 To retry, re-run the Release workflow; a package that already published at that
 version is skipped by changesets, and the verification step checks it again.
 
-## 5. Verify by hand, once
+## 7. Verify by hand, once
 
 ```bash
 npm view @swipeline/core version                       # 0.4.1
@@ -154,7 +193,7 @@ node -e "import('@swipeline/core').then((m) => console.log(Object.keys(m).length
 On npmjs.com the package should read "Built and signed on GitHub Actions", and
 its repository link should be the URL the packages advertise.
 
-## 6. Switch to trusted publishing
+## 8. Switch to trusted publishing
 
 Only after every package exists:
 
@@ -167,11 +206,12 @@ Only after every package exists:
 - [ ] Publish the next release and confirm the log has no token, the job still
       has `id-token: write`, and provenance is still attached.
 
-## 7. Failure modes
+## 9. Failure modes
 
 | Symptom | Likely cause |
 |---|---|
-| **A missing first-publish token stops here** fails with a version list | No `NPM_TOKEN` in the `npm-publish` environment — step 3; the message links here |
+| **A missing first-publish token stops here** fails with a version list | No `NPM_TOKEN` in the `npm-publish` environment — step 4; the message links here |
+| The same step fails with "the @swipeline npm scope does not exist" | The organisation was never created — step 2; a token cannot create it |
 | A Release run sits at `pending` with no jobs, and later pushes do not start either | An earlier Release run is `waiting` on the `npm-publish` environment approval and holds the `release` concurrency group, which does not cancel in progress. Approve it, or cancel it with `gh run cancel <id> --repo JoeyHammoth/Swipeline` |
 | `E404 Not Found` on publish | The scope is not owned by the token's account, or the token is scoped to other packages |
 | `E403 Forbidden` | Token lacks write permission, or 2FA is not bypassed for automation |
@@ -179,7 +219,7 @@ Only after every package exists:
 | Some packages resolve, others do not | The verification step names them; fix the cause and re-run Release |
 | Published but no provenance | `NPM_CONFIG_PROVENANCE` unset, or `id-token: write` removed from the job |
 
-## 8. Rollback
+## 10. Rollback
 
 Within 72 hours, and with no dependents, `npm unpublish <package>@<version>` is
 allowed; after that, patch forward or `npm deprecate`. The version number is

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { duplicates, plan, REMINDER_TITLE } from './file-upstream-reminder.mjs'
+
+const open = (number, title = REMINDER_TITLE) => ({ number, title })
+
+test('files when no open issue carries the reminder', () => {
+  const decision = plan({ issues: [{ number: 12, title: 'Something else entirely' }] })
+  assert.deepEqual(decision, { action: 'file', title: REMINDER_TITLE, dryRun: false })
+})
+
+test('skips when the reminder is already open, and names it', () => {
+  const decision = plan({ issues: [open(98)] })
+  assert.equal(decision.action, 'skip')
+  assert.equal(decision.reason, '#98 is already open')
+})
+
+test('matches the whole title, not a shared prefix', () => {
+  const nearMiss = { number: 5, title: `${REMINDER_TITLE} (again)` }
+  assert.deepEqual(duplicates([nearMiss]), [])
+  assert.equal(plan({ issues: [nearMiss] }).action, 'file')
+})
+
+test('reports every duplicate, so a stray pair is visible', () => {
+  assert.deepEqual(duplicates([open(3), open(9), { number: 4, title: 'unrelated' }]), [3, 9])
+  assert.equal(plan({ issues: [open(3), open(9)] }).reason, '#3 is already open')
+})
+
+test('a dry run keeps the decision but never asks to write', () => {
+  const decision = plan({ issues: [], dryRun: true })
+  assert.equal(decision.action, 'file')
+  assert.equal(decision.dryRun, true)
+  assert.equal(plan({ dryRun: true, issues: [open(1)] }).action, 'skip')
+})
