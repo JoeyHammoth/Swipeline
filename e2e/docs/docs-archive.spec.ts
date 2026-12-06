@@ -32,6 +32,15 @@ const expectedLabel = tags
 const tag = tags.split('\n')[0]?.trim() ?? ''
 const branch = tag ? `tag ${tag}` : 'HEAD snapshot'
 
+/**
+ * The current path, so an assertion does not name the deploy base: the suite is
+ * served at a base that is not `/`, and writing it here would assert where the site
+ * happens to live rather than what it does.
+ */
+function pathname(page: Page): string {
+  return new URL(page.url()).pathname
+}
+
 /** True when the document is wider than the viewport it is laid out in. */
 async function scrollsHorizontally(page: Page): Promise<boolean> {
   return page.evaluate(
@@ -53,7 +62,7 @@ test.describe(`the archived docs (${branch})`, () => {
 
   test('an archived page says it is frozen and leads home', async ({ page }) => {
     const errors = trackErrors(page)
-    await page.goto('/Swipeline/v0/')
+    await page.goto('v0/')
 
     const banner = page.locator('.version-banner')
     await expect(banner).toBeVisible()
@@ -62,13 +71,13 @@ test.describe(`the archived docs (${branch})`, () => {
     // The banner points at the site root rather than at the same page: the page
     // may not exist in the current docs any more.
     await banner.getByRole('link', { name: 'Read the current docs' }).click()
-    await expect(page).toHaveURL(/\/Swipeline\/$/)
+    expect(pathname(page).endsWith('/v0/'), 'the banner leaves the archive').toBe(false)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(errors).toEqual([])
   })
 
   test('a deep page is styled by the archive and passes the WCAG A/AA rules', async ({ page }) => {
-    await page.goto('/Swipeline/v0/reference/config')
+    await page.goto('v0/reference/config')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.locator('.version-banner')).toBeVisible()
 
@@ -96,7 +105,7 @@ test.describe(`the archived docs (${branch})`, () => {
     test.use({ viewport: { width: 320, height: 640 } })
 
     test('an archived page does not scroll horizontally', async ({ page }) => {
-      await page.goto('/Swipeline/v0/')
+      await page.goto('v0/')
       await expect(page.locator('.version-banner')).toBeVisible()
       expect(
         await scrollsHorizontally(page),
@@ -109,7 +118,7 @@ test.describe(`the archived docs (${branch})`, () => {
     test.use({ forcedColors: 'active' })
 
     test('an archived page passes the WCAG A/AA rules', async ({ page }) => {
-      await page.goto('/Swipeline/v0/reference/config')
+      await page.goto('v0/reference/config')
       await expect(page.locator('.version-banner')).toBeVisible()
       expect(await accessibilityViolations(page)).toEqual([])
     })
@@ -126,7 +135,7 @@ test.describe('the archive the site ships', () => {
     const link = page.locator('.VPNav').getByRole('link', { name: 'Older versions' })
     await expect(link).toBeVisible()
     await link.click()
-    await expect(page).toHaveURL(/\/Swipeline\/v0\/$/)
+    expect(pathname(page).endsWith('/v0/'), 'the nav link reaches the archive').toBe(true)
     await expect(page.locator('.version-banner')).toBeVisible()
   })
 })

@@ -59,6 +59,8 @@
     "api:docs": "node scripts/api-reference.mjs",
     "api:docs:test": "node --test scripts/api-reference.test.mjs",
     "docs:links": "node scripts/check-docs-links.mjs",
+    "docs:specs": "node scripts/check-docs-specs.mjs",
+    "docs:specs:test": "node --test scripts/check-docs-specs.test.mjs",
     "docs:links:test": "node --test scripts/check-docs-links.test.mjs",
     "audit:docs": "node scripts/check-audit-docs.mjs",
     "audit:docs:test": "node --test scripts/check-audit-docs.test.mjs",

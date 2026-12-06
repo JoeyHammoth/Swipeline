@@ -112,6 +112,12 @@ jobs:
       - name: Audit docs checker regression tests
         run: pnpm audit:docs:test
 
+      # The docs suite is served at a base that is not `/`. A spec that writes that
+      # base into a URL passes on a case-insensitive checkout and 404s on the
+      # runner, so the rule is checked rather than remembered.
+      - name: Docs specs navigate relative to their base
+        run: pnpm docs:specs && pnpm docs:specs:test
+
       - name: Adapter registry is valid and the catalog matches it
         run: pnpm registry:check
 
