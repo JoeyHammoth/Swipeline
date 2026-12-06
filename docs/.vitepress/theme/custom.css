@@ -70,11 +70,32 @@
   height: auto;
 }
 
+/* `--vp-c-brand-3` is a solid fill with white text. #5672cd measures 4.48:1,
+   which is under the 4.5:1 axe requires, so the shade is nudged to 5.03:1. */
+:root,
+.dark {
+  --vp-c-brand-3: #4f6ac2;
+}
+
 .icons8-credit {
   margin: 1rem 0 0;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
   font-size: 0.8125rem;
   text-align: center;
+}
+
+/* The code fence's language label and the credit line were painted with the
+   muted `--vp-c-text-3`, which is below AA on the surfaces they sit on. The
+   selector repeats the theme's own `.vp-doc [class*="language-"] > span.lang`
+   so it wins on source order instead of losing on specificity. */
+.vp-doc [class*="language-"] > span.lang {
+  color: var(--vp-c-text-2);
+}
+
+/* On the dark code surface `--vp-c-text-2` measures 4.48:1, so the label there
+   takes the primary text colour (11:1) instead. */
+.dark .vp-doc [class*="language-"] > span.lang {
+  color: var(--vp-c-text-1);
 }
 
 @media (max-width: 640px) {

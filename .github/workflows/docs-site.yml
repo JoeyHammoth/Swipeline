@@ -1,0 +1,68 @@
+name: Docs site
+
+# The docs site in a real browser: navigation, client routing, search, the phone
+# menu, console errors, and an axe scan of the pages a reader actually opens.
+#
+# `docs:build` exiting 0 is not evidence for any of that — VitePress can emit
+# pages whose router never hydrates, and only a browser sees it. This is a
+# separate workflow because it has nothing in common with the deck conformance
+# suite except Playwright: it builds the site and starts its own preview.
+on:
+  push:
+    branches: [main]
+    paths: &site-paths
+      - "docs/**"
+      - "e2e/docs/**"
+      - "playwright.docs.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/docs-site.yml"
+  pull_request:
+    paths: *site-paths
+  schedule:
+    - cron: "47 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Navigation, search and accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Builds the site, serves it at its deploy base, and tears both down.
+      - name: Docs site in a real browser
+        run: pnpm e2e:docs
+
+      - name: Keep the report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site-report
+          path: |
+            playwright-report/docs
+            test-results
+          retention-days: 7

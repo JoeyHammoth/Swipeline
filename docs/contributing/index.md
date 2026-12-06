@@ -52,8 +52,14 @@ and easy to undo by accident:
   Node resolves it to the server build, which has no `mount()`. That alias is gone
   on purpose: it fixed one half of the pair and broke the other.
 
-A workspace that resolves two copies of Svelte breaks the same way, so
-`pnpm deps:copies` fails CI when `svelte` or `vite` splits across projects.
+A workspace that resolves two copies of Svelte breaks the same way, and two
+copies of React make every hook call invalid in the tree that did not render the
+component, so `pnpm deps:copies` fails CI when `svelte`, `react` or `vite` splits
+across projects.
+
+The docs site has its own browser suite (`pnpm e2e:docs`): navigation, search,
+the appearance switch, the phone menu, console errors and an axe scan of the home
+page, a guide, the reference and an ADR.
 
 ## Good first issues
 

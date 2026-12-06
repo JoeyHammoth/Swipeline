@@ -172,6 +172,11 @@ export default defineConfig({
   // there from a search result knows it is frozen. Links stay inside the
   // archive except the one that leads back to the current docs.
   markdown: {
+    // The default palette paints code with one theme in both modes, and several
+    // of its token colours are below the 4.5:1 axe requires on the code block
+    // background. The high-contrast variants are the same two themes tuned for
+    // WCAG AA, so the site keeps its look and the audit passes.
+    theme: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
     config: (md) => {
       if (!ARCHIVE_LABEL) return
       md.core.ruler.push('archive-banner', (state) => {
