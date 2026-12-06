@@ -10,12 +10,13 @@ import { accessibilityViolations } from '../axe'
  * is the only thing that differs between them for contrast, and it has failed in
  * exactly one mode before.
  *
- * The search dialog is not scanned. VitePress 1.6 marks the dialog's root as
- * `role="button"` around the whole form and gives each result an `aria-label`
- * that drops the visible breadcrumb separators, which axe reports as
- * `nested-interactive` and `label-content-name-mismatch`. Those are structure and
- * labels inside the vendored component: passing would mean replacing the search
- * UI, not restyling it, so the limitation is recorded rather than hidden.
+ * Three states are scanned as well as pages, because a page can pass while the
+ * thing a reader opens on it fails: the search dialog with results in it, the
+ * playground after a swipe (the taste bars and the "why this card" line only
+ * exist then), and the phone menu while it is open. VitePress's dialog failed
+ * `nested-interactive` and `label-content-name-mismatch` until the theme patched
+ * its markup — what each patch corrects, and why, is in
+ * `docs/.vitepress/theme/index.ts`.
  */
 const PAGES = [
   { name: 'home', path: './' },
@@ -48,5 +49,60 @@ for (const mode of MODES) {
         expect(await accessibilityViolations(page)).toEqual([])
       })
     }
+
+    test('the search dialog passes the WCAG A/AA rules', async ({ page }) => {
+      await page.goto('./')
+      await page.locator('.DocSearch-Button').click()
+      const input = page.locator('#localsearch-input')
+
+      await input.fill('adapt')
+      // The index is fetched on first use, so the first result is slower than
+      // typing; an empty dialog would pass every rule.
+      await expect(page.locator('.result').first()).toBeVisible({ timeout: 15_000 })
+      expect(await page.locator('.result').count()).toBeGreaterThan(3)
+      expect(await accessibilityViolations(page)).toEqual([])
+
+      // Moving the selection rewrites `aria-selected` on the results, and typing
+      // replaces the result elements, so the theme's patch has to survive both.
+      await page.keyboard.press('ArrowDown')
+      expect(await accessibilityViolations(page)).toEqual([])
+
+      await input.fill('adapter')
+      await expect(page.locator('.result').first()).toBeVisible({ timeout: 15_000 })
+      expect(await accessibilityViolations(page)).toEqual([])
+    })
+
+    test('the playground deck passes the WCAG A/AA rules after a swipe', async ({ page }) => {
+      await page.goto('./playground')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+      await page.getByRole('button', { name: 'Like', exact: true }).click()
+      // The taste bars, the next-card line and the live region only render once
+      // something is in the history, and those are the tightest text on the page.
+      await expect(page.locator('.swl-taste li').first()).toBeVisible()
+      await expect(page.locator('.swl-live')).toContainText('Liked:')
+
+      expect(await accessibilityViolations(page)).toEqual([])
+    })
   })
 }
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  for (const mode of MODES) {
+    test(`the open menu passes the WCAG A/AA rules in ${mode.name} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: mode.name })
+      await page.goto('./')
+
+      await page.locator('.VPNavBarHamburger').click()
+      await expect(page.locator('.VPNavScreen')).toBeVisible()
+      // The menu fades in over 250 ms. A half-transparent menu fails contrast for
+      // a reason that has nothing to do with the colours chosen for it.
+      await expect(page.locator('.VPNavScreen')).toHaveCSS('opacity', '1')
+      await expect(page.locator('.VPNavScreen').getByRole('link', { name: 'Guide' })).toBeVisible()
+
+      expect(await accessibilityViolations(page)).toEqual([])
+    })
+  }
+})

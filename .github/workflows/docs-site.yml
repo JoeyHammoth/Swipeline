@@ -38,6 +38,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The archive under /v0/ is built from a tag, so tags and the history
+          # behind them have to be here; `docs:archive` no-ops without one.
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -53,7 +56,8 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      # Builds the site, serves it at its deploy base, and tears both down.
+      # Builds the site, serves it at its deploy base, and tears both down. The
+      # archived /v0/ build joins that server when a v0.* tag exists.
       - name: Docs site in a real browser
         run: pnpm e2e:docs
 

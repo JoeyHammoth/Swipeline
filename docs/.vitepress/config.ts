@@ -11,6 +11,9 @@ const BASE = process.env.DOCS_BASE ?? '/Swipeline/'
 const SITE_URL = 'https://joeyhammoth.github.io/Swipeline/'
 const ARCHIVE_LABEL = process.env.DOCS_ARCHIVE_LABEL
 const ARCHIVE_LINK = process.env.DOCS_ARCHIVE_LINK
+// An archive build's base is `<site>/v0/`. The banner has to lead out of the
+// archive to the current docs, so the archive segment is stripped off again.
+const SITE_ROOT = BASE.replace(/v0\/$/, '')
 
 export default defineConfig({
   lang: 'en-US',
@@ -181,7 +184,10 @@ export default defineConfig({
       if (!ARCHIVE_LABEL) return
       md.core.ruler.push('archive-banner', (state) => {
         const token = new state.Token('html_block', '', 0)
-        token.content = `<div class="version-banner" role="note">Archived docs for <strong>${ARCHIVE_LABEL}</strong>. <a href="${BASE}">Read the current docs</a>.</div>\n`
+        // `target="_top"` is what keeps VitePress's client router from
+        // intercepting this link: it intercepts every same-origin link that looks
+        // like a page, and inside the archive app the current docs are not one.
+        token.content = `<div class="version-banner" role="note">Archived docs for <strong>${ARCHIVE_LABEL}</strong>. <a href="${SITE_ROOT}" target="_top">Read the current docs</a>.</div>\n`
         state.tokens.unshift(token)
         return true
       })

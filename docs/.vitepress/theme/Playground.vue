@@ -765,7 +765,7 @@ onUnmounted(() => {
 .swl-next {
   margin: 0;
   font-size: 12px;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
 }
 
 .swl-actions {
@@ -797,14 +797,27 @@ onUnmounted(() => {
   color: var(--vp-c-brand-1);
 }
 
+/* These two carry 13 px text on the card, so each is darkened on the light card
+   and lightened on the dark one: #b58900 measured 3.21:1 on white and #c2410c
+   3.32:1 on the dark card, both under the 4.5:1 the audit requires. */
 .swl-actions .swl-superlike {
-  border-color: #b58900;
-  color: #b58900;
+  border-color: #7a5c00;
+  color: #7a5c00;
+}
+
+.dark .swl-actions .swl-superlike {
+  border-color: #d9b44a;
+  color: #d9b44a;
 }
 
 .swl-actions .swl-dislike {
   border-color: #c2410c;
   color: #c2410c;
+}
+
+.dark .swl-actions .swl-dislike {
+  border-color: #f97316;
+  color: #f97316;
 }
 
 .swl-hint,

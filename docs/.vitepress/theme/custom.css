@@ -77,6 +77,30 @@
   --vp-c-brand-3: #4f6ac2;
 }
 
+/* The search button shows the shortcut it answers to beside its label, so its
+   visible text is "Search K" while the label is "Search" — a WCAG 2.5.3
+   mismatch. The key glyphs are decoration, so the theme drops their text from
+   the DOM (see `theme/index.ts`) and the second key is drawn here, the way the
+   first one already was. */
+.DocSearch-Button .DocSearch-Button-Key:last-child::after {
+  content: "K";
+  font-size: 12px;
+}
+
+/* Text a screen reader needs and the layout has no room for: the name of a key
+   glyph in the search dialog's footer. */
+.swl-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .icons8-credit {
   margin: 1rem 0 0;
   color: var(--vp-c-text-2);

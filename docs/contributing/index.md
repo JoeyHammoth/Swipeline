@@ -59,7 +59,10 @@ across projects.
 
 The docs site has its own browser suite (`pnpm e2e:docs`): navigation, search,
 the appearance switch, the phone menu, console errors and an axe scan of the home
-page, a guide, the reference and an ADR.
+page, a guide, the reference and an ADR, plus the search dialog with results, an
+open phone menu and the playground after a swipe. When a `v0.*` tag exists the
+same run also checks the archived build under `/v0/`; before the first tag that
+spec skips, because there is no archive to check.
 
 ## Good first issues
 
