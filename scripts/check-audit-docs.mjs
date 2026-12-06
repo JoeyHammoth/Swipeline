@@ -15,11 +15,10 @@
  *   pnpm audit:docs --docs       # after `pnpm e2e:docs`
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const DOC = 'docs/reference/a11y-audit.md'
-const ARCHIVE_SPEC = 'docs-archive.spec.ts'
 const AXE = 'e2e/axe.ts'
 const CONFORMANCE = 'e2e/binding-conformance.spec.ts'
 const EXAMPLES = 'e2e/examples/example-apps.spec.ts'
@@ -140,18 +139,12 @@ export function checkAuditDocs(root, { report, examples = false, docs = false } 
   }
 
   // The docs site has its own suite and its own report; it records a size rather
-  // than fixture counts, and the archive specs are expected to skip until there
-  // is a tag to build them from.
+  // than fixture counts, and it builds its own archive, so no test in it has a
+  // reason to skip.
   if (docs) {
     const claimed = number(markdown, /(\d+) tests in the docs suite/)
-    const allowedSkips = number(markdown, /(\d+) skip until a `v0\.\*` tag exists/)
     if (claimed === undefined) {
       problems.push(`${DOC}: no "N tests in the docs suite" result to compare the docs run against`)
-    }
-    if (allowedSkips === undefined) {
-      problems.push(
-        `${DOC}: no "N skip until a v0.* tag exists" result to compare the docs run against`,
-      )
     }
     if (!report) {
       problems.push('no docs run report to compare; run pnpm e2e:docs first')
@@ -162,19 +155,16 @@ export function checkAuditDocs(root, { report, examples = false, docs = false } 
     if (stats.unexpected > 0) {
       problems.push(`docs run: ${stats.unexpected} test${stats.unexpected === 1 ? '' : 's'} failed`)
     }
-    if (allowedSkips !== undefined && stats.skipped > allowedSkips) {
-      problems.push(
-        `docs run: ${stats.skipped} tests skipped; the page allows ${allowedSkips} (the archive specs)`,
-      )
+    // A skip is named rather than counted: the count says nothing about which
+    // test sat the run out, and the archive the suite needs is built every run.
+    const skipped = skippedTests(report)
+    if (stats.skipped > skipped.length) {
+      problems.push(`docs run: ${stats.skipped} tests skipped; nothing in the docs suite skips`)
     }
-    // A count inside the allowance says nothing about *which* tests skipped, so
-    // the report's own list is checked too: only the archive specs may skip.
-    for (const test of skippedTests(report)) {
-      if (basename(test.file ?? '') !== ARCHIVE_SPEC) {
-        problems.push(
-          `docs run: "${test.title}" (${test.file}) skipped; only ${ARCHIVE_SPEC} may skip`,
-        )
-      }
+    for (const test of skipped) {
+      problems.push(
+        `docs run: "${test.title}" (${test.file}) skipped; nothing in the docs suite skips`,
+      )
     }
     if (claimed !== undefined && stats.expected + stats.skipped !== claimed) {
       problems.push(
@@ -253,7 +243,7 @@ function main() {
 
   if (docs) {
     console.log(
-      'Audit docs match the docs suite: the run executed the tests the page records, and skipped no more than the archive specs.',
+      'Audit docs match the docs suite: the run executed the tests the page records, and skipped none.',
     )
     return
   }

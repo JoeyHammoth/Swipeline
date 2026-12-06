@@ -16,7 +16,7 @@ passing.
 
 Last run 2026-11-27: 4/4 pages, 0 violations.
 
-The suite is 37 tests in the docs suite; 2 skip until a \`v0.*\` tag exists.
+The suite is 36 tests in the docs suite, and none of them skip.
 `
 
 const AXE = `export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] as const`
@@ -61,25 +61,9 @@ function withFixture(run, overrides) {
 
 const report = (stats) => ({ stats: { expected: 24, unexpected: 0, skipped: 0, ...stats } })
 
-const archiveSpec = (title) => ({
-  title,
-  file: 'docs-archive.spec.ts',
-  tests: [{ status: 'skipped' }],
-})
-
-const docsReport = ({ expected = 35, unexpected = 0, skipped = 2, specs } = {}) => ({
+const docsReport = ({ expected = 36, unexpected = 0, skipped = 0, specs = [] } = {}) => ({
   stats: { expected, unexpected, skipped },
-  suites: [
-    {
-      title: 'the archived docs',
-      file: 'docs-archive.spec.ts',
-      specs: specs ?? [
-        archiveSpec('an archived page says it is frozen'),
-        archiveSpec('a deep page'),
-      ],
-      suites: [],
-    },
-  ],
+  suites: [{ title: 'the docs suite', file: 'docs-site.spec.ts', specs, suites: [] }],
 })
 
 test('accepts an audit page that matches the suite and the run', () => {
@@ -168,30 +152,21 @@ test('fails when the docs run executed a different number of tests', () => {
       docs: true,
     })
     assert.deepEqual(problems, [
-      'docs/reference/a11y-audit.md records 37 tests in the docs suite; the docs run executed 40',
+      'docs/reference/a11y-audit.md records 36 tests in the docs suite; the docs run executed 38',
     ])
   })
 })
 
-test('fails when the docs run skipped more than the archive specs', () => {
-  withFixture((root) => {
-    const { problems } = checkAuditDocs(root, {
-      report: docsReport({ expected: 34, skipped: 3 }),
-      docs: true,
-    })
-    assert.deepEqual(problems, ['docs run: 3 tests skipped; the page allows 2 (the archive specs)'])
-  })
-})
-
-test('names a skip that is not an archive spec', () => {
+test('names a skipped test, since nothing in the docs suite skips', () => {
   withFixture((root) => {
     const { problems } = checkAuditDocs(root, {
       report: docsReport({
+        expected: 35,
+        skipped: 1,
         specs: [
-          archiveSpec('an archived page says it is frozen'),
           {
-            title: 'local search finds pages and opens the chosen heading',
-            file: 'docs-site.spec.ts',
+            title: 'the search dialog passes the WCAG A/AA rules',
+            file: 'docs-accessibility.spec.ts',
             tests: [{ status: 'skipped' }],
           },
         ],
@@ -199,8 +174,18 @@ test('names a skip that is not an archive spec', () => {
       docs: true,
     })
     assert.deepEqual(problems, [
-      'docs run: "local search finds pages and opens the chosen heading" (docs-site.spec.ts) skipped; only docs-archive.spec.ts may skip',
+      'docs run: "the search dialog passes the WCAG A/AA rules" (docs-accessibility.spec.ts) skipped; nothing in the docs suite skips',
     ])
+  })
+})
+
+test('counts a skip the report does not name', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({ expected: 35, skipped: 1 }),
+      docs: true,
+    })
+    assert.deepEqual(problems, ['docs run: 1 tests skipped; nothing in the docs suite skips'])
   })
 })
 
@@ -228,12 +213,11 @@ test('fails when the page records no docs counts', () => {
       const { problems } = checkAuditDocs(root, { report: docsReport(), docs: true })
       assert.deepEqual(problems, [
         'docs/reference/a11y-audit.md: no "N tests in the docs suite" result to compare the docs run against',
-        'docs/reference/a11y-audit.md: no "N skip until a v0.* tag exists" result to compare the docs run against',
       ])
     },
     {
       'docs/reference/a11y-audit.md': DOC.replace(
-        'The suite is 37 tests in the docs suite; 2 skip until a `v0.*` tag exists.',
+        'The suite is 36 tests in the docs suite, and none of them skip.',
         '',
       ),
     },

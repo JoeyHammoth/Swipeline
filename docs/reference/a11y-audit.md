@@ -68,13 +68,17 @@ fixes recorded below.
 ## Docs site (every push)
 
 `pnpm e2e:docs` builds the site, serves it at its deploy base and drives it in a
-browser. It scans the home page, a guide, a reference page and an ADR in light
+browser, and builds the archived `/v0/` copy the way a deploy does. It scans the
+home page, a guide, a reference page and an ADR in light
 and dark; the search dialog with results, before and after the selection moves
 and after the query changes; the playground after a swipe, where the taste bars
 and the "why this card" line first exist, and again with every card swiped, where
 only the empty card and disabled exports are left; and the open phone menu. The
-suite is 36 tests in the docs suite; 2 skip until a `v0.*` tag exists, because
-there is no archive to check. Each page is also laid out at 320 CSS px and the
+suite is 36 tests in the docs suite and none of them skip: `docs:archive` copies a
+`/v0/` build into the site before it is served — from the newest `v0.*` tag, or
+from the working tree while there is no tag — and two of the specs check that the
+archived pages say they are frozen, load the archive's own assets and pass the
+rules. Each page is also laid out at 320 CSS px and the
 document must not scroll sideways there — a code block or a table scrolls inside
 itself, the page around it does not. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the
@@ -93,7 +97,11 @@ correction.
 
 A patch is installed with the package, so `pnpm install` fails when a VitePress
 release stops matching it; that failure is the signal to redo the patch against
-the new markup. The defects are written up for upstream in [issue
+the new markup. `pnpm patch:check` covers the other direction, where the patch is
+registered but no longer changes the installed components: it asserts every
+correction is present in the components that are installed, so a patch regenerated
+empty against a release that fixed the markup fails instead of passing quietly.
+The defects are written up for upstream in [issue
 #98](https://github.com/JoeyHammoth/Swipeline/issues/98).
 
 ## Native decks (weekly)

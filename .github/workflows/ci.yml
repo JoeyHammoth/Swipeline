@@ -76,6 +76,14 @@ jobs:
       - name: Dependency copy checker regression tests
         run: pnpm deps:copies:test
 
+      # The docs site's accessibility fixes are a patch of the vendored VitePress
+      # theme, which no browser test reads: this is what says they are in effect.
+      - name: VitePress corrections are installed
+        run: pnpm patch:check
+
+      - name: VitePress patch checker regression tests
+        run: pnpm patch:check:test
+
       - name: Dependency license policy
         run: pnpm licenses:check
 

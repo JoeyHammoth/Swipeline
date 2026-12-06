@@ -4,9 +4,9 @@ import { accessibilityViolations } from '../axe'
 
 /**
  * The archived docs under `/v0/`, which `pnpm docs:archive` copies into the build
- * from the newest `v0.*` tag (ADR-0016). Before the first release tag there is
- * nothing to check and the spec skips; `docs-site.yml` still runs it on every
- * push so the day a tag lands the archive is checked instead of assumed.
+ * from the newest `v0.*` tag, or from the working tree while there is no tag —
+ * the docs server passes `--fallback-head` for exactly that, so these checks run
+ * on every push rather than skipping until a release (ADR-0016, amendment).
  *
  * `docs:build` exiting 0 proves nothing about the archive: a wrong `DOCS_BASE`
  * still builds, and the pages it emits then load the current site's assets or
@@ -25,7 +25,7 @@ function trackErrors(page: Page): string[] {
 }
 
 test.describe('the archived docs', () => {
-  test.skip(!built, 'No /v0/ build: pnpm docs:archive needs a v0.* tag.')
+  test.skip(!built, 'No /v0/ build: run the suite through playwright.docs.config.ts.')
 
   test('an archived page says it is frozen and leads home', async ({ page }) => {
     const errors = trackErrors(page)

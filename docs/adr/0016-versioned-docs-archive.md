@@ -59,3 +59,17 @@ before there is anything to archive.
 - **A separate repository or branch per major.** Permanent maintenance for a
   handful of files, and it splits issue history away from the code that produced
   the docs.
+
+## Amendment, 2026-12-06
+
+The docs suite shipped two archive specs that never ran: the archive exists only
+when a `v0.*` tag does, and there is none yet, so both skipped on every push and
+none of their assertions had ever been executed. `scripts/docs-archive.mjs` now
+takes `--fallback-head`, which builds the working tree at the archive base when no
+tag exists, and `playwright.docs.config.ts` passes it so those specs run on every
+run.
+
+A deploy does not pass the flag, so this decision stands for the published site:
+no tag means no archive, and the first release tag switches it on unchanged. Only
+the test run gains the snapshot, and the tag takes precedence over it whenever
+one exists.
