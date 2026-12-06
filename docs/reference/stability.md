@@ -121,5 +121,7 @@ intentions. Raising either floor is a major.
 
 `pnpm api:docs` must be up to date — CI fails a pull request whose reference
 differs from the generated one — and a new export arrives with its
-classification. Those two checks are what keep this policy from drifting away
-from the code.
+classification. `pnpm api:surface` closes the other direction: CI also fails when
+a package has no row in the [surface table](/reference/api-surface) or when its
+stated counts disagree with the tree, so a new package cannot ship unclassified.
+Those three checks are what keep this policy from drifting away from the code.
