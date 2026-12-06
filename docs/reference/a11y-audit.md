@@ -10,6 +10,7 @@ This page records results from a run, not intentions.
 | Binding fixture pages (`/react.html`, `/element.html`, `/vue.html`, `/svelte.html`) | Yes | axe + the audit suite + binding conformance | Not done |
 | Card templates (`text`, `media`, `facts`) as rendered by the bindings | Yes, through the fixtures | axe + conformance | Not done |
 | Example apps (`books-react`, `recipes-react`, `movies-tmdb`, `papers-html`) | Yes, nightly | axe via `pnpm e2e:examples` | Not done |
+| Docs site (`pnpm e2e:docs`) | Yes, on every push that touches it | axe + the docs suite: pages, the search dialog with results, the playground after a swipe, the phone menu, forced colours and reduced motion | Not done |
 | React Native (`examples/books-expo`) | Android and iOS, weekly | launches, reports its like, and labelled controls in the accessibility tree on both platforms (`android.yml`, `ios.yml`); no axe | Not done |
 
 ## Automated results
@@ -63,6 +64,30 @@ and that state must still pass.
 
 Last run 2026-11-27: 4/4 pages, 0 violations. Getting there required the three
 fixes recorded below.
+
+## Docs site (every push)
+
+`pnpm e2e:docs` builds the site, serves it at its deploy base and drives it in a
+browser. It scans the home page, a guide, a reference page and an ADR in light
+and dark; the search dialog with results, before and after the selection moves
+and after the query changes; the playground after a swipe, where the taste bars
+and the "why this card" line first exist; and the open phone menu. Forced colours
+and reduced motion get their own passes: the reduced-motion tests check that the
+dialog and the phone menu still work, and the forced-colours scan leaves out
+`color-contrast`, because the system owns the palette and axe then compares the
+page's own text colour with the forced background — it reports the search
+highlight as white on yellow, which is not what Chromium paints (see
+[Known gaps](#known-gaps)).
+
+VitePress 1.6's search markup fails five of the rules, so the theme corrects it
+in the DOM: the dialog root becomes a named modal dialog, the results become
+links in a list, the footer glyphs carry hidden text, and the shortcut keycaps
+are drawn by CSS so the button keeps the label a reader sees. Each correction is
+recorded in `docs/.vitepress/theme/index.ts`.
+`e2e/docs/vitepress-patches.spec.ts` fails when a VitePress release stops
+emitting that markup, which is the signal to delete the patches; the defects are
+written up for upstream in [issue
+#98](https://github.com/JoeyHammoth/Swipeline/issues/98).
 
 ## Native decks (weekly)
 
@@ -164,6 +189,11 @@ a result.
   unless at least three controls expose labels. That is what a screen reader is
   offered, not how it reads it — no TalkBack or VoiceOver pass exists, and no
   axe-equivalent rule set runs against native.
+- **Docs site contrast under forced colours.** The forced-colours scan disables
+  `color-contrast`, because axe compares the page's own text colour with the
+  system's forced background rather than what the browser paints. Contrast on
+  the docs site is measured in the light and dark scans instead, so a palette
+  that only fails for a reader using forced colours would not be caught.
 - **Hydration.** Server-rendered markup is not compared against the hydrated tree,
   so a mismatch that reorders focusable elements would not be caught.
 - **Assistive technology.** Everything in the manual checklist above is still
