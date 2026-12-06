@@ -13,6 +13,7 @@ drifts.
 | [`@swipeline/adapter-themealdb`](https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-themealdb) | themealdb.com | Apache-2.0 | Required | passing |
 | [`@swipeline/adapter-arxiv`](https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-arxiv) | info.arxiv.org | Apache-2.0 | Required | passing |
 | [`@swipeline/adapter-tmdb`](https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-tmdb) | developer.themoviedb.org | Apache-2.0 | Required | passing |
+| [`@swipeline/adapter-hackernews`](https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-hackernews) | hn.algolia.com | Apache-2.0 | Required | passing |
 <!-- registry:end -->
 
 The first-party adapters live in this repository. They are chosen because they

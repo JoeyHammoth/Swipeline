@@ -18,6 +18,16 @@ arXiv source adapter for Swipeline: Atom entries to paper Cards.
 | `createArxivAdapter` | function | arXiv Atom API as paper Cards. Queries are passed through as an arXiv search |
 | `parseArxivFeed` | function | Parses the subset of Atom that arXiv returns; exported for fixture tests. |
 
+## `@swipeline/adapter-hackernews`
+
+Hacker News search adapter for Swipeline: stories from the Algolia API as Cards.
+
+| Symbol | Kind | Summary |
+| --- | --- | --- |
+| `createHackerNewsAdapter` | function | Hacker News stories as Cards, through the Algolia search API. |
+| `HackerNewsHit` | interface |  |
+| `HackerNewsOptions` | interface |  |
+
 ## `@swipeline/adapter-http-json`
 
 Declarative HTTP/JSON source adapter for Swipeline: mapping, pagination, retries.

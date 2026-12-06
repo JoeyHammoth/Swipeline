@@ -1,0 +1,32 @@
+{
+  "hits": [
+    {
+      "objectID": "41234567",
+      "title": "Show HN: A local-first recommendation deck",
+      "url": "https://example.com/show-hn-swipeline",
+      "author": "alice",
+      "points": 128,
+      "num_comments": 42,
+      "created_at": "2026-11-24T09:00:00.000Z",
+      "story_text": null,
+      "_tags": ["story", "author_alice", "story_41234567"]
+    },
+    {
+      "objectID": "41234568",
+      "title": "Ask HN: How do you rank a feed you cannot log?",
+      "url": null,
+      "author": "bob",
+      "points": 7,
+      "num_comments": 0,
+      "created_at": "2026-11-25T11:30:00.000Z",
+      "story_text": "<p>Deck ranking without server-side logs&hellip;</p>",
+      "_tags": ["story", "author_bob", "ask_hn", "story_41234568"]
+    }
+  ],
+  "nbHits": 73,
+  "page": 0,
+  "nbPages": 3,
+  "hitsPerPage": 2,
+  "query": "swipeline",
+  "params": "query=swipeline&tags=story&page=0&hitsPerPage=2"
+}

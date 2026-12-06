@@ -34,6 +34,7 @@ An accepted RFC is the record of *why*. Code and docs remain the record of *what
 | RFC | Title | Status |
 |---|---|---|
 | [0001](https://github.com/JoeyHammoth/Swipeline/blob/main/rfcs/0001-card-and-swipe-event-schemas.md) | Card, SwipeEvent and Profile schemas | Proposed |
+| [0002](https://github.com/JoeyHammoth/Swipeline/blob/main/rfcs/0002-optional-llm-rerank-stage.md) | An optional LLM re-rank stage | Proposed |
 
 ## Schema changes additionally need
 
