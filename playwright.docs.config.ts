@@ -45,12 +45,13 @@ export default defineConfig({
   webServer: {
     // Build then serve, so the suite always tests what `docs:build` produces
     // rather than a stale `dist` left in the working tree. `docs:archive` copies
-    // a `/v0/` build beside it: the newest `v0.*` tag, or the working tree while
+    // a `/v0/` build beside it: the newest `v0.*` tag, or the last commit while
     // there is no tag, which is what lets `docs-archive.spec.ts` check the
     // archived pages on every run instead of skipping until a release.
     command: `pnpm docs:build && pnpm docs:archive --fallback-head && pnpm docs:preview --host ${HOST} --port ${PORT}`,
     url: `http://${HOST}:${PORT}${BASE}`,
     reuseExistingServer: !process.env.CI,
-    timeout: 300_000,
+    // Enough for the site build plus the worktree install and build behind it.
+    timeout: 480_000,
   },
 })

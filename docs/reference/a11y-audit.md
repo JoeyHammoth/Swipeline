@@ -76,7 +76,7 @@ and the "why this card" line first exist, and again with every card swiped, wher
 only the empty card and disabled exports are left; and the open phone menu. The
 suite is 36 tests in the docs suite and none of them skip: `docs:archive` copies a
 `/v0/` build into the site before it is served — from the newest `v0.*` tag, or
-from the working tree while there is no tag — and two of the specs check that the
+from the last commit while there is no tag — and two of the specs check that the
 archived pages say they are frozen, load the archive's own assets and pass the
 rules. Each page is also laid out at 320 CSS px and the
 document must not scroll sideways there — a code block or a table scrolls inside
@@ -102,7 +102,10 @@ registered but no longer changes the installed components: it asserts every
 correction is present in the components that are installed, so a patch regenerated
 empty against a release that fixed the markup fails instead of passing quietly.
 The defects are written up for upstream in [issue
-#98](https://github.com/JoeyHammoth/Swipeline/issues/98).
+#98](https://github.com/JoeyHammoth/Swipeline/issues/98), and the change itself is
+drafted in [Upstream: the search markup
+patch](/operations/upstream-vitepress-pr). `scripts/check-upstream-fix.mjs` asks
+the registry every week whether a release has made the patch unnecessary.
 
 ## Native decks (weekly)
 

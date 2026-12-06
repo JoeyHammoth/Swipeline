@@ -4,7 +4,7 @@ import { accessibilityViolations } from '../axe'
 
 /**
  * The archived docs under `/v0/`, which `pnpm docs:archive` copies into the build
- * from the newest `v0.*` tag, or from the working tree while there is no tag —
+ * from the newest `v0.*` tag, or from the last commit while there is no tag —
  * the docs server passes `--fallback-head` for exactly that, so these checks run
  * on every push rather than skipping until a release (ADR-0016, amendment).
  *

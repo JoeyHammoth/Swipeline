@@ -2,11 +2,12 @@
  * Builds the archived docs for the newest `v0.*` tag and copies them into the
  * current site at `/v0/`. See ADR-0016.
  *
- * The archive is generated from a tag, never hand-copied: a second VitePress
- * build of the tagged tree with `DOCS_BASE=<base>/v0/` and
+ * The archive is generated from a commit, never hand-copied: a worktree of the
+ * tag and a second VitePress build of it with `DOCS_BASE=<base>/v0/` and
  * `DOCS_ARCHIVE_LABEL=<tag>`. Until a `v0.*` tag exists the script prints a
- * notice and exits 0, so the normal site build pays nothing for a feature that
- * has no content yet.
+ * notice and exits 0, so a deploy pays nothing for a feature that has no content
+ * yet. `--fallback-head` archives the last commit instead, which is what the docs
+ * suite uses so its archive specs run before the first tag.
  */
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
@@ -48,7 +49,7 @@ function compareParts(left, right) {
 
 /**
  * The ref to archive: an explicit one, else the newest `v0.*` tag, else (with
- * `--fallback-head`) the working tree, which is what the docs suite uses so its
+ * `--fallback-head`) the last commit, which is what the docs suite uses so its
  * archive specs run before the first tag exists.
  */
 export function archiveRef(tags, requested, fallbackHead) {
@@ -74,24 +75,6 @@ function run(command, args, cwd, env = {}) {
     stdio: 'inherit',
     env: { ...process.env, ...env },
   })
-}
-
-/** Builds the working tree at the archive base and copies it into `into`. */
-function snapshot(into, base, label) {
-  const out = join(ROOT, 'docs/.vitepress/archive-dist')
-  rmSync(out, { recursive: true, force: true })
-  console.log(`Archiving the working tree as ${label}`)
-  try {
-    run('pnpm', ['docs:build'], ROOT, {
-      DOCS_BASE: archiveBase(base),
-      DOCS_ARCHIVE_LABEL: label,
-      DOCS_OUT_DIR: out,
-    })
-    cpSync(out, into, { recursive: true })
-    console.log(`Archived ${label} into ${into}`)
-  } finally {
-    rmSync(out, { recursive: true, force: true })
-  }
 }
 
 function gitTags() {
@@ -131,12 +114,9 @@ function main() {
   }
 
   // A deploy archives a tag or nothing; the docs suite passes --fallback-head so
-  // its archive specs run before the first tag (ADR-0016, amended).
-  if (ref === 'HEAD') {
-    snapshot(into, base, label)
-    return
-  }
-
+  // its archive specs run before the first tag (ADR-0016, amended). Both go
+  // through the worktree, so a snapshot is always a committed tree and the run
+  // exercises the same build a release does.
   const worktree = mkdtempSync(join(tmpdir(), 'swipeline-archive-'))
   console.log(`Archiving ${ref} from a worktree at ${worktree}`)
   try {

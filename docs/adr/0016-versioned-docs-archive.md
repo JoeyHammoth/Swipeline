@@ -65,9 +65,10 @@ before there is anything to archive.
 The docs suite shipped two archive specs that never ran: the archive exists only
 when a `v0.*` tag does, and there is none yet, so both skipped on every push and
 none of their assertions had ever been executed. `scripts/docs-archive.mjs` now
-takes `--fallback-head`, which builds the working tree at the archive base when no
-tag exists, and `playwright.docs.config.ts` passes it so those specs run on every
-run.
+takes `--fallback-head`, which archives the last commit when no tag exists, and
+`playwright.docs.config.ts` passes it so those specs run on every run. A snapshot
+is always a committed tree built in a worktree, so the run exercises the same
+install-and-build path a release does, not a cheaper second build in place.
 
 A deploy does not pass the flag, so this decision stands for the published site:
 no tag means no archive, and the first release tag switches it on unchanged. Only

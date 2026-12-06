@@ -17,9 +17,6 @@ const SITE_ROOT = BASE.replace(/v0\/$/, '')
 
 export default defineConfig({
   lang: 'en-US',
-  // The docs suite's fallback archive build writes beside `dist/` so it does not
-  // overwrite the site it is then copied into. See `scripts/docs-archive.mjs`.
-  outDir: process.env.DOCS_OUT_DIR,
   title: 'Swipeline',
   description:
     'Swipe-first discovery toolkit: connect any source, get a ranked deck, keep a portable history.',
@@ -133,6 +130,7 @@ export default defineConfig({
           { text: 'Organisation transfer', link: '/operations/org-transfer' },
           { text: 'First publish', link: '/operations/first-publish' },
           { text: 'Security review', link: '/operations/security-review' },
+          { text: 'Upstream VitePress PR', link: '/operations/upstream-vitepress-pr' },
           { text: 'Changelog', link: '/changelog' },
         ],
       },

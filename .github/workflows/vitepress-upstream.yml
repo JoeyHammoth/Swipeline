@@ -1,0 +1,38 @@
+name: VitePress upstream
+
+# The docs site's accessibility corrections are a patch of the vendored theme, so
+# nothing in this repository learns when VitePress fixes that markup itself: the
+# patch keeps applying to a release that no longer needs it, or stops applying and
+# gets rewritten by hand, and the upstream work goes unseen either way. This asks
+# the registry once a week and fails when the latest release carries every
+# correction, because that is the week the patch should go.
+on:
+  schedule:
+    - cron: "13 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vitepress-upstream
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Does the latest release still need the patch?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # No install: the script reads the pinned version from the repository and the
+      # release's own files from its tarball, so it works before anything is built.
+      - name: Compare the pinned release with the latest
+        run: node scripts/check-upstream-fix.mjs

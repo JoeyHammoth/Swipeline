@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url'
 
 const WORKSPACE = 'pnpm-workspace.yaml'
 const INSTALLED = 'node_modules/vitepress'
-const COMPONENTS = 'dist/client/theme-default/components'
+export const COMPONENTS_DIR = 'dist/client/theme-default/components'
 const DOC = 'docs/reference/a11y-audit.md'
 
 /**
@@ -30,7 +30,7 @@ const DOC = 'docs/reference/a11y-audit.md'
  * are the patch's own edits, so a component that lost them is either unpatched or
  * was never patched.
  */
-const CORRECTIONS = [
+export const CORRECTIONS = [
   {
     component: 'VPLocalSearchBox.vue',
     includes: [
@@ -58,6 +58,18 @@ const CORRECTIONS = [
 ]
 
 /** The `patchedDependencies` entry for vitepress, if the workspace declares one. */
+/** What one component's source still gets wrong, as sentences. */
+export function correctionProblems(correction, source) {
+  const problems = []
+  for (const [marker, what] of correction.includes) {
+    if (!source.includes(marker)) problems.push(`${what} is missing`)
+  }
+  for (const [marker, what] of correction.excludes) {
+    if (source.includes(marker)) problems.push(`${what} is back`)
+  }
+  return problems
+}
+
 export function patchedEntry(workspace) {
   const lines = workspace.split('\n')
   const start = lines.findIndex((line) => line.trim() === 'patchedDependencies:')
@@ -87,18 +99,14 @@ export function checkVitepressPatch(root) {
     version = JSON.parse(readFileSync(manifest, 'utf8')).version
   }
 
-  for (const { component, includes, excludes } of CORRECTIONS) {
-    const path = join(installed, COMPONENTS, component)
+  for (const correction of CORRECTIONS) {
+    const path = join(installed, COMPONENTS_DIR, correction.component)
     if (!existsSync(path)) {
-      problems.push(`vitepress/${component}: the component is not installed`)
+      problems.push(`vitepress/${correction.component}: the component is not installed`)
       continue
     }
-    const source = readFileSync(path, 'utf8')
-    for (const [marker, what] of includes) {
-      if (!source.includes(marker)) problems.push(`vitepress/${component}: ${what} is missing`)
-    }
-    for (const [marker, what] of excludes) {
-      if (source.includes(marker)) problems.push(`vitepress/${component}: ${what} is back`)
+    for (const problem of correctionProblems(correction, readFileSync(path, 'utf8'))) {
+      problems.push(`vitepress/${correction.component}: ${problem}`)
     }
   }
 

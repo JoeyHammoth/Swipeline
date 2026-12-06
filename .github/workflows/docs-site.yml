@@ -43,8 +43,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The archive under /v0/ is built from a tag, so tags and the history
-          # behind them have to be here; without one the suite's own server builds
-          # the working tree at the archive base instead.
+          # behind them have to be here; without one the suite's own server archives
+          # the last commit instead.
           fetch-depth: 0
           persist-credentials: false
 
@@ -62,8 +62,8 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       # Builds the site, serves it at its deploy base, and tears both down. The
-      # archived /v0/ build joins that server: the newest v0.* tag, or the working
-      # tree while there is no tag, so the archive specs run instead of skipping.
+      # archived /v0/ build joins that server: the newest v0.* tag, or the last
+      # commit while there is no tag, so the archive specs run instead of skipping.
       - name: Docs site in a real browser
         run: pnpm e2e:docs
 
