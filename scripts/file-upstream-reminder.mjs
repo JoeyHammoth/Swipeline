@@ -39,6 +39,17 @@ export function summaryLines(decision, url = null) {
   return [`Filed "${decision.title}": ${url}`]
 }
 
+/**
+ * Append to the run page when the runner provided one, and say whether it did. A
+ * laptop run has no summary file, which is not an error: the caller still reports
+ * to its own stdout.
+ */
+export function recordSummary(lines, target = process.env.GITHUB_STEP_SUMMARY) {
+  if (!target) return false
+  appendFileSync(target, `${lines.join('\n')}\n`)
+  return true
+}
+
 /** What a run should do, from the issues that are already open. */
 export function plan({ issues = [], dryRun = false } = {}) {
   const found = duplicates(issues)
@@ -78,24 +89,18 @@ function main() {
   const decision = plan({ issues: openIssues(), dryRun })
   if (decision.action === 'skip') {
     console.log(`Nothing to file: ${decision.reason}.`)
-    writeSummary([`Nothing filed: ${decision.reason}.`])
+    recordSummary(summaryLines(decision))
     return
   }
   if (dryRun) {
     console.log(`Would file: ${decision.title}`)
     console.log(body.split('\n')[0])
-    writeSummary(summaryLines(decision))
+    recordSummary(summaryLines(decision))
     return
   }
   const url = gh(['issue', 'create', '--title', decision.title, '--body', body])
   console.log(`Filed ${url}`)
-  writeSummary(summaryLines(decision, url))
-}
-
-/** Append to the run page when there is one; do nothing on a laptop. */
-function writeSummary(lines) {
-  const target = process.env.GITHUB_STEP_SUMMARY
-  if (target) appendFileSync(target, `${lines.join('\n')}\n`)
+  recordSummary(summaryLines(decision, url))
 }
 
 if (

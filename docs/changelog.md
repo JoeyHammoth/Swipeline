@@ -43,6 +43,6 @@ The normative version of this, with the full list of what counts as breaking, is
 | 0.4.0 | [Vue, Svelte and React Native bindings](/releases/0.4.0) |
 | 0.3.0 | [Server, CLI and the M3 surface](/releases/0.3.0) |
 
-Nothing is on npm yet: trusted publishing is blocked on the npm organisation and
-the repository transfer, so these versions exist in the repository and not in a
-registry.
+Nothing is on npm yet: the first publish is blocked on the npm `@swipeline`
+organisation and an `NPM_TOKEN` secret — the release preflight names whichever is
+missing — so these versions exist in the repository and not in a registry.

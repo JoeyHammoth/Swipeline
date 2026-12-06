@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { accessibilityViolations } from '../axe'
@@ -14,6 +15,18 @@ import { accessibilityViolations } from '../axe'
  */
 const ARCHIVE_ROOT = 'docs/.vitepress/dist/v0/index.html'
 const built = existsSync(ARCHIVE_ROOT)
+
+/**
+ * The banner is labelled from the ref the archive was built from: the tag on a
+ * release build, and `v0.0.0-unreleased` for the HEAD snapshot the docs server
+ * asks for. The expectation is derived from the same tag list `docs:archive` read,
+ * so the placeholder is asserted rather than matched loosely and a change to it
+ * fails here instead of passing under a `v0.` prefix.
+ */
+const tags = execFileSync('git', ['tag', '--list', 'v0.*'], { encoding: 'utf8' }).trim()
+const expectedLabel = tags
+  ? /Archived docs for v0\.\d+\.\d+/
+  : 'Archived docs for v0.0.0-unreleased'
 
 function trackErrors(page: Page): string[] {
   const errors: string[] = []
@@ -33,7 +46,7 @@ test.describe('the archived docs', () => {
 
     const banner = page.locator('.version-banner')
     await expect(banner).toBeVisible()
-    await expect(banner).toContainText(/Archived docs for v0\./)
+    await expect(banner).toContainText(expectedLabel)
 
     // The banner points at the site root rather than at the same page: the page
     // may not exist in the current docs any more.

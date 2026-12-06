@@ -35,10 +35,11 @@ work starts.
 - [x] a11y: axe `wcag2a`/`wcag2aa` passes on both binding fixtures in Chromium
   (local run 2026-11-26; CI run `45602865428`, 2026-11-25)
 - [x] `check:boundaries` green: 19 packages, no framework imports outside bindings
-- [ ] First manual npm publish — blocked on the organisation transfer (#1) and on
-  creating the npm organisation; the steps are in the
-  [first publish runbook](operations/first-publish.md) and tracked in
-  [#91](https://github.com/JoeyHammoth/Swipeline/issues/91)
+- [ ] First manual npm publish — the release preflight names whichever runbook
+  step is unmet: creating the npm `@swipeline` organisation, or storing an
+  `NPM_TOKEN` secret. The organisation transfer (#1) is planned for before it. The
+  steps are in the [first publish runbook](operations/first-publish.md) and
+  tracked in [#91](https://github.com/JoeyHammoth/Swipeline/issues/91)
 
 Acceptance met apart from the first publish: quickstart under ten minutes on a
 clean machine, unit and component tests pass, a11y checks pass for the default

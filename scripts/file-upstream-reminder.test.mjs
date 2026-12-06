@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
-import { duplicates, plan, REMINDER_TITLE, summaryLines } from './file-upstream-reminder.mjs'
+import {
+  duplicates,
+  plan,
+  REMINDER_TITLE,
+  recordSummary,
+  summaryLines,
+} from './file-upstream-reminder.mjs'
 
 const open = (number, title = REMINDER_TITLE) => ({ number, title })
 
@@ -37,6 +46,23 @@ test('the run summary carries the filed issue link', () => {
   assert.deepEqual(summaryLines(plan({ issues: [open(4)] })), [
     'Nothing filed: #4 is already open.',
   ])
+})
+
+test('a run without a summary file writes nothing and says so', () => {
+  assert.equal(recordSummary(['anything'], undefined), false)
+  assert.equal(recordSummary([], ''), false)
+})
+
+test('a run with a summary file appends one line per call', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'reminder-summary-'))
+  const target = join(dir, 'summary.md')
+  try {
+    assert.equal(recordSummary(summaryLines(plan({ issues: [open(11)] })), target), true)
+    assert.equal(recordSummary(['second'], target), true)
+    assert.equal(readFileSync(target, 'utf8'), 'Nothing filed: #11 is already open.\nsecond\n')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('a dry run keeps the decision but never asks to write', () => {
