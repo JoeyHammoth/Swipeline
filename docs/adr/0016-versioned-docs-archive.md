@@ -23,7 +23,12 @@ before there is anything to archive.
   root, not at the same page, because the page may no longer exist.
 - `DOCS_ARCHIVE_LINK` makes the current site's nav say "Older versions" and link
   to `/v0/`. The Docs workflow sets it only when a `v0.*` tag exists, so the link
-  is never dead.
+  is never dead. That entry carries `target="_self"` on purpose: the archive is a
+  separate build, not a page of this site, and VitePress's router claims any
+  same-origin link without a `target` — it then fetches a page neither build has
+  and renders its own 404 in place of the archive. The docs suite clicks the link
+  and lands on the banner, because that failure is invisible to a check that only
+  compares an `href`.
 - No `v0.*` tag means no archive: the script prints a notice and exits 0. The
   first release tag switches the feature on without a code change.
 - `/v0/` is deliberately not versioned further. `v0.4.1` → `v0.5.0` is a minor

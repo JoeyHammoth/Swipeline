@@ -49,6 +49,10 @@ export default defineConfig({
     // there is no tag, which is what lets `docs-archive.spec.ts` check the
     // archived pages on every run instead of skipping until a release.
     command: `pnpm docs:build && pnpm docs:archive --fallback-head && pnpm docs:preview --host ${HOST} --port ${PORT}`,
+    // A deploy sets this when a tag exists, and the fallback archive means `/v0/`
+    // exists on every run here, so the current site advertises it on every run too
+    // rather than the nav link being tested only after a release.
+    env: { DOCS_ARCHIVE_LINK: 'v0' },
     url: `http://${HOST}:${PORT}${BASE}`,
     reuseExistingServer: !process.env.CI,
     // Enough for the site build plus the worktree install and build behind it.

@@ -50,7 +50,17 @@ export default defineConfig({
       ...(ARCHIVE_LABEL
         ? [{ text: `Archived ${ARCHIVE_LABEL}`, link: '/' }]
         : ARCHIVE_LINK
-          ? [{ text: 'Older versions', link: `/${ARCHIVE_LINK}/` }]
+          ? [
+              {
+                text: 'Older versions',
+                link: `/${ARCHIVE_LINK}/`,
+                // The archive is a separate build, not a page of this one. VitePress's
+                // router handles any same-origin link that has no `target`, fetches a
+                // page neither build contains, and renders its 404 in place; a `target`
+                // makes the click a normal navigation instead.
+                target: '_self',
+              },
+            ]
           : []),
       {
         text: 'Project',

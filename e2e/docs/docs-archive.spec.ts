@@ -28,6 +28,17 @@ const expectedLabel = tags
   ? /Archived docs for v0\.\d+\.\d+/
   : 'Archived docs for v0.0.0-unreleased'
 
+/** Which branch this run took, so a report says it instead of leaving it to be guessed. */
+const tag = tags.split('\n')[0]?.trim() ?? ''
+const branch = tag ? `tag ${tag}` : 'HEAD snapshot'
+
+/** True when the document is wider than the viewport it is laid out in. */
+async function scrollsHorizontally(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  )
+}
+
 function trackErrors(page: Page): string[] {
   const errors: string[] = []
   page.on('console', (message) => {
@@ -37,7 +48,7 @@ function trackErrors(page: Page): string[] {
   return errors
 }
 
-test.describe('the archived docs', () => {
+test.describe(`the archived docs (${branch})`, () => {
   test.skip(!built, 'No /v0/ build: run the suite through playwright.docs.config.ts.')
 
   test('an archived page says it is frozen and leads home', async ({ page }) => {
@@ -69,5 +80,46 @@ test.describe('the archived docs', () => {
     expect(sheet).toContain('/v0/')
 
     expect(await accessibilityViolations(page)).toEqual([])
+  })
+
+  // The banner is injected into every archived page, so it is the one surface a
+  // reader cannot avoid: a long label that pushes the page sideways at 320px, or a
+  // note that fails a rule, would fail on all of them.
+  test.describe('at 320 CSS px', () => {
+    test.use({ viewport: { width: 320, height: 640 } })
+
+    test('an archived page does not scroll horizontally', async ({ page }) => {
+      await page.goto('/Swipeline/v0/')
+      await expect(page.locator('.version-banner')).toBeVisible()
+      expect(
+        await scrollsHorizontally(page),
+        'the archived page scrolls horizontally at 320px',
+      ).toBe(false)
+    })
+  })
+
+  test.describe('with forced colours', () => {
+    test.use({ forcedColors: 'active' })
+
+    test('an archived page passes the WCAG A/AA rules', async ({ page }) => {
+      await page.goto('/Swipeline/v0/reference/config')
+      await expect(page.locator('.version-banner')).toBeVisible()
+      expect(await accessibilityViolations(page)).toEqual([])
+    })
+  })
+})
+
+test.describe('the archive the site ships', () => {
+  test.skip(!built, 'No /v0/ build: run the suite through playwright.docs.config.ts.')
+
+  // The suite always has a `/v0/` build, so the current site always advertises it:
+  // the same condition a deploy meets once a tag exists, without waiting for one.
+  test('the current site links to it from the nav', async ({ page }) => {
+    await page.goto('./')
+    const link = page.locator('.VPNav').getByRole('link', { name: 'Older versions' })
+    await expect(link).toBeVisible()
+    await link.click()
+    await expect(page).toHaveURL(/\/Swipeline\/v0\/$/)
+    await expect(page.locator('.version-banner')).toBeVisible()
   })
 })

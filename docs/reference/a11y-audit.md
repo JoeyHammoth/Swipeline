@@ -74,11 +74,13 @@ and dark; the search dialog with results, before and after the selection moves
 and after the query changes; the playground after a swipe, where the taste bars
 and the "why this card" line first exist, and again with every card swiped, where
 only the empty card and disabled exports are left; and the open phone menu. The
-suite is 36 tests in the docs suite and none of them skip: `docs:archive` copies a
+suite is 39 tests in the docs suite and none of them skip: `docs:archive` copies a
 `/v0/` build into the site before it is served — from the newest `v0.*` tag, or
-from the last commit while there is no tag — and two of the specs check that the
-archived pages say they are frozen, load the archive's own assets and pass the
-rules. Each page is also laid out at 320 CSS px and the
+from the last commit while there is no tag — and the archive specs check that the
+archived pages say they are frozen, name the branch they were built from, load the
+archive's own assets, pass the rules, and hold the banner at 320 CSS px and under
+forced colours, while the current site's nav links to the copy it ships. Each page
+is also laid out at 320 CSS px and the
 document must not scroll sideways there — a code block or a table scrolls inside
 itself, the page around it does not. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the
