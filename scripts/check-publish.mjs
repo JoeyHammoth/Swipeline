@@ -201,6 +201,42 @@ export const FIRST_PUBLISH = {
 }
 
 /**
+ * Whether the npm organisation that owns a scope exists.
+ *
+ * A token cannot create the scope it publishes into, so "no `@swipeline`
+ * organisation" is a different blocker from "no credential" and the preflight
+ * reports both. `npm org ls` answers 404 for an organisation that has never
+ * been created — the current state — and anything else is reported as unknown
+ * rather than guessed at. npm takes the name without the `@`.
+ */
+export function scopeReport(scope, { lookup = orgLookup } = {}) {
+  const name = scope.replace(/^@/, '')
+  return { scope, name, state: lookup(name) }
+}
+
+/** Ask npm whether an organisation exists: 'exists', 'missing', or { error }. */
+export function orgLookup(name) {
+  try {
+    execFileSync('npm', ['org', 'ls', name, '--loglevel=error'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    return 'exists'
+  } catch (error) {
+    const stderr = String(error?.stderr ?? '')
+    // npm answers E404 for an organisation that does not exist, which is the
+    // expected state before the account work in the runbook.
+    if (/\bE404\b/.test(stderr) || /\bScope not found\b/.test(stderr)) return 'missing'
+    const reason =
+      stderr
+        .split('\n')
+        .map((line) => line.trim())
+        .find((line) => /^npm (error|ERR!)/.test(line)) ?? error.message
+    return { error: reason }
+  }
+}
+
+/**
  * Whether this run has a credential to publish with.
  *
  * Before the first release nothing of ours is on npm, and only a credential can
@@ -288,6 +324,22 @@ function main() {
     for (const version of shown) console.error(`  ✗ ${version}`)
     if (missing.length > shown.length)
       console.error(`  … and ${missing.length - shown.length} more`)
+    // Only scoped names have an organisation to check; `create-swipeline` does not.
+    const scopes = [
+      ...new Set(missing.map((spec) => spec.split('/')[0]).filter((name) => name.startsWith('@'))),
+    ]
+    for (const scope of scopes) {
+      const report = scopeReport(scope)
+      if (report.state === 'missing') {
+        console.error(
+          `\nThe ${scope} npm scope does not exist yet (npm org ls ${report.name} → 404).\nA token cannot create it: the organisation must exist first.`,
+        )
+      } else if (report.state === 'exists') {
+        console.error(`\nThe ${scope} npm scope exists; only the credential is missing.`)
+      } else {
+        console.error(`\nCould not tell whether the ${scope} scope exists: ${report.state.error}`)
+      }
+    }
     console.error(
       '\nOIDC cannot create a package that does not exist: the first publish needs a\ngranular npm token for the @swipeline scope, stored as the NPM_TOKEN secret.',
     )

@@ -86,6 +86,9 @@ jobs:
       - name: Publish checker regression tests
         run: pnpm publish:check:test
 
+      - name: npm readiness checker regression tests
+        run: pnpm npm:readiness:test
+
       # The checker itself runs after the browser suite in e2e.yml; its tests can
       # run anywhere.
       - name: Audit docs checker regression tests

@@ -1,0 +1,33 @@
+name: npm readiness
+
+# The first publish waits on account work no workflow can do: the npm
+# organisation, its token, the trusted-publisher registrations (#91). This asks
+# the registry and the npm scope once a week and comments on #91 only when one
+# of those answers changes, so the issue stays a current statement of fact.
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # No install: the check reads package manifests and asks npm and GitHub.
+      - name: Ask npm whether anything is published and the scope exists
+        run: node scripts/check-npm-readiness.mjs --comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          READINESS_ISSUE: "91"

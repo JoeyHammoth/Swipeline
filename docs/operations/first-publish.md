@@ -27,6 +27,12 @@ and a local-registry rehearsal (below) proves the tarballs install.
 - [ ] `pnpm publish:check` passes locally: thirty packages accepted by
       `npm publish --dry-run`, every advertised entry point in the tarball.
 
+A weekly workflow (`.github/workflows/npm-readiness.yml`) asks the registry for
+every manifest version and `npm org ls` for the scope, then comments on
+[#91](https://github.com/JoeyHammoth/Swipeline/issues/91) only when one of those
+answers changes — so that issue is a current statement rather than a stale one,
+and an unchanged week is silent.
+
 ## Rehearse against a local registry
 
 Run on 2026-12-06, before any credential existed, to separate "the packages are

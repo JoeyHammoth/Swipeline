@@ -8,6 +8,7 @@ import {
   checkFirstPublish,
   checkPublished,
   checkPublishReadiness,
+  scopeReport,
 } from './check-publish.mjs'
 
 /** A throwaway repository root holding one empty `packages` directory. */
@@ -284,6 +285,24 @@ test('preflight passes without a credential when the version is already live', (
     assert.equal(checked, 1)
     assert.deepEqual(missing, [])
   })
+})
+
+test('scope report asks npm for the name without the @', () => {
+  const asked = []
+  const report = scopeReport('@swipeline', {
+    lookup: (name) => {
+      asked.push(name)
+      return 'missing'
+    },
+  })
+
+  assert.deepEqual(asked, ['swipeline'])
+  assert.deepEqual(report, { scope: '@swipeline', name: 'swipeline', state: 'missing' })
+})
+
+test('scope report passes an unknown npm answer through', () => {
+  const report = scopeReport('@swipeline', { lookup: () => ({ error: 'npm error E500' }) })
+  assert.equal(report.state.error, 'npm error E500')
 })
 
 test('collects nested export targets and bin maps', () => {
