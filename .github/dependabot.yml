@@ -18,6 +18,13 @@ updates:
         update-types: [minor, patch]
       major-updates:
         update-types: [major]
+    ignore:
+      # 5.60's compiler prepends `import 'svelte/internal/init-operations'`, and
+      # that side-effect import does not run in this test pipeline, so every
+      # Svelte binding test fails with invalid_bundler_config. Held at 5.59.x
+      # until #94 upgrades the toolchain and re-tests it.
+      - dependency-name: svelte
+        versions: [">=5.60.0 <6"]
 
   - package-ecosystem: github-actions
     directory: /
