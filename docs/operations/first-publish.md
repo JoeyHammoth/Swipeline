@@ -1,6 +1,6 @@
 # First publish runbook
 
-`docs/releases/0.4.1.md` records the situation: thirty packages are versioned,
+`docs/releases/0.4.1.md` records the situation: thirty-one packages are versioned,
 built and dry-run clean, and none of them exist on npm. OIDC cannot change that
 on its own — npm only accepts a trusted publisher for a package that is already
 on the registry — so the first publish needs one credential, created by a person,
@@ -26,7 +26,7 @@ and a local-registry rehearsal (below) proves the tarballs install.
       (an npm organisation, not a personal scope) and can publish
       `create-swipeline`.
 - [ ] That account has 2FA, and at least one other maintainer can publish.
-- [ ] `pnpm publish:check` passes locally: thirty packages accepted by
+- [ ] `pnpm publish:check` passes locally: thirty-one packages accepted by
       `npm publish --dry-run`, every advertised entry point in the tarball.
 
 A weekly workflow (`.github/workflows/npm-readiness.yml`) asks the registry for
@@ -72,7 +72,7 @@ npm install @swipeline/core@0.4.1 @swipeline/server@0.4.1 @swipeline/store-sqlit
 `--provenance=false` is required because a local registry signs nothing;
 provenance returns with the real one.
 
-**Result:** thirty packages published; the clean project installed `core`,
+**Result:** thirty-one packages published; the clean project installed `core`,
 `server`, `cli` and `store-sqlite`; `createUlid`, `createServer` and an in-memory
 SQLite store all worked; the `swipeline` binary printed its usage; `LICENSE` and
 `NOTICE` were in the tarball; and the published `store-sqlite` still imports
@@ -197,7 +197,7 @@ its repository link should be the URL the packages advertise.
 
 Only after every package exists:
 
-- [ ] For each of the thirty packages: **Settings → Trusted publishing → GitHub
+- [ ] For each of the thirty-one packages: **Settings → Trusted publishing → GitHub
       Actions**, with repository `JoeyHammoth/Swipeline`, workflow `release.yml`
       and environment `npm-publish`.
 - [ ] Remove `NODE_AUTH_TOKEN` from the changesets step, drop the

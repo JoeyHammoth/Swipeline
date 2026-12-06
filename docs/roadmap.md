@@ -104,7 +104,7 @@ deck, no framework imports outside binding packages, playground v0 live.
 
 ## M5 — v1.0: stabilization
 
-- [x] API review and freeze — 271 exports classified, five decisions recorded
+- [x] API review and freeze — 274 exports classified, five decisions recorded
   ([surface](/reference/api-surface), [ADR-0015](/adr/0015-public-api-freeze))
 - [x] Deprecation and stability policy published
   ([policy](/reference/stability), [#73](https://github.com/JoeyHammoth/Swipeline/issues/73))

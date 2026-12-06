@@ -72,7 +72,7 @@ features:
 
 ## Status
 
-> **Alpha: implemented, not published.** Thirty packages at `0.4.1` cover the
+> **Alpha: implemented, not published.** Thirty-one packages at `0.4.1` cover the
 > engine, five bindings, the server and the CLI, and the API surface is frozen for
 > 1.0. The versions exist in this repository and not in a registry yet, so there
 > is nothing to install from npm; the [roadmap](/roadmap) is the honest status and
