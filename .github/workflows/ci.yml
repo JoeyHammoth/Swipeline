@@ -81,8 +81,10 @@ jobs:
       - name: VitePress corrections are installed
         run: pnpm patch:check
 
+      # Both checkers: the one that reads what is installed, and the comparison
+      # with the latest release that the weekly workflow runs.
       - name: VitePress patch checker regression tests
-        run: pnpm patch:check:test
+        run: pnpm patch:check:test && pnpm patch:upstream:test
 
       - name: Dependency license policy
         run: pnpm licenses:check
