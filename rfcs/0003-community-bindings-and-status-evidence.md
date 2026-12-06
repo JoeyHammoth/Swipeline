@@ -9,10 +9,10 @@
 
 The post-1.0 backlog names Solid, Angular, Flutter and native-via-OpenAPI as
 community bindings, and the docs already publish a
-[binding status matrix](/reference/binding-status) "from passing runs" — runs that
-happen in this repository's CI, for the five bindings here. A binding written
-outside this repository has no way to appear in that table, and no way to say what
-it was tested against.
+[binding status matrix](/reference/binding-status) that "records test results in this
+repository, not intentions" — runs that happen in this repository's CI, for the five
+bindings here. A binding written outside this repository has no way to appear in that
+table, and no way to say what it was tested against.
 
 That leaves two bad outcomes. Either such a binding is invisible, so a reader
 cannot tell whether it exists or is untested; or someone adds a row by hand, and
@@ -28,8 +28,8 @@ a useful thing to write in a table.
 Reuse the pattern the adapter registry already proved, rather than invent a new
 one:
 
-1. `@swipeline/binding-testkit` is published with the first release, as the
-   adapters' testkit already is, so a binding outside this repository can run the
+1. `@swipeline/binding-testkit` ships in the same first release as
+   `@swipeline/adapter-testkit`, so a binding outside this repository can run the
    same assertions.
 2. A new `registry/bindings.json`, validated by `registry/bindings.schema.json`,
    records outside bindings: name, package, framework and version range, repo,
@@ -75,8 +75,9 @@ type Level =
   and does not touch `adapters.json`.
 - Package semver impact: `@swipeline/binding-testkit` becomes a published package
   (it already exists, so patch); no runtime package changes.
-- Breaking changes: none. If the level names ever need to change, the registry
-  version bumps and `pnpm registry:check` fails on the old shape rather than
+- Breaking changes: none. The precedent already exists — `registry/schema.json`
+  pins `version` to `1` with a `const` — so if the level names ever need to change,
+  the version bumps and `pnpm registry:check` fails on the old shape rather than
   rendering it wrong.
 
 ## Alternatives
