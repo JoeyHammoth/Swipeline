@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -11,6 +11,7 @@ import {
   markerFingerprint,
   shouldComment,
   summary,
+  writeStepSummary,
 } from './check-npm-readiness.mjs'
 
 /** A throwaway repository root holding one empty `packages` directory. */
@@ -107,6 +108,21 @@ test('comment carries the marker and the fingerprint it was judged by', () => {
   const body = comment(state())
   assert.ok(body.startsWith(MARKER))
   assert.equal(markerFingerprint(body), fingerprint(state()))
+})
+
+test('step summary appends the readable half, without the markers', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'swipeline-summary-'))
+  const file = join(dir, 'summary.md')
+  try {
+    writeStepSummary(file, state())
+    writeStepSummary(file, state({ published: 2, missing: [] }))
+    const written = readFileSync(file, 'utf8')
+    assert.match(written, /## npm readiness \(2026-12-06\)/)
+    assert.match(written, /Every manifest version resolves on npm/)
+    assert.doesNotMatch(written, /npm-readiness|fingerprint:/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('a comment is posted only when the answer changed', () => {

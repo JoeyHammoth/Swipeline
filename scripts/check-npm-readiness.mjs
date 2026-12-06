@@ -13,6 +13,7 @@
  * Usage: node scripts/check-npm-readiness.mjs [--comment]
  */
 import { execFileSync } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { readManifests, registryLookup, scopeReport } from './check-publish.mjs'
 
@@ -109,6 +110,14 @@ export function markerFingerprint(body) {
   return match ? match[1] : ''
 }
 
+/**
+ * Append the summary to the run's step summary, so a blocked run can be read on
+ * the run page without opening the issue it reports to.
+ */
+export function writeStepSummary(file, state) {
+  appendFileSync(file, `${summary(state)}\n`)
+}
+
 /** Whether a comment is worth posting: a change, or no previous comment. */
 export function shouldComment(previous, current) {
   return previous !== current
@@ -149,7 +158,9 @@ function main() {
 
   const state = collect(process.cwd())
   const today = new Date().toISOString().slice(0, 10)
-  console.log(summary({ ...state, date: today }))
+  const rendered = { ...state, date: today }
+  console.log(summary(rendered))
+  if (process.env.GITHUB_STEP_SUMMARY) writeStepSummary(process.env.GITHUB_STEP_SUMMARY, rendered)
 
   if (!args.includes('--comment')) return
 
