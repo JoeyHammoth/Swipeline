@@ -44,14 +44,18 @@ export default defineConfig({
   // the framework compiler. The plugin only transforms `.svelte` files.
   plugins: [svelte()],
   resolve: {
-    // Array form because one entry is a regex. Vitest externalises dependencies
-    // through Node, where the bare `svelte` specifier resolves to the server build
-    // that has no `mount()`. Pinning that exact specifier to the client entry fixes
-    // it; `svelte/internal/*` keeps resolving through the package exports.
+    // Array form because one entry is a regex.
     alias: [
       ...Object.entries(workspaceAliases).map(([find, replacement]) => ({ find, replacement })),
-      { find: /^svelte$/, replacement: source('./node_modules/svelte/src/index-client.js') },
     ],
+    // Svelte 5.60 compiles a side-effect-only `import 'svelte/internal/init-operations'`
+    // into every component, and that subpath has a `browser` entry (the real DOM
+    // operations) and a `default` one (a server no-op). Resolving with node
+    // conditions took the no-op while `mount` came from the client entry, so every
+    // render threw `invalid_bundler_config` and then `node.remove is not a
+    // function`. Resolving the tree with the browser condition keeps both halves
+    // on the client build, which is also what a browser test should get.
+    conditions: ['browser', 'module', 'import', 'default'],
   },
   test: {
     // The Expo example keeps its scripted-swipe smoke test with the app, because
