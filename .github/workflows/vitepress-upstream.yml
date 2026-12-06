@@ -3,9 +3,12 @@ name: VitePress upstream
 # The docs site's accessibility corrections are a patch of the vendored theme, so
 # nothing in this repository learns when VitePress fixes that markup itself: the
 # patch keeps applying to a release that no longer needs it, or stops applying and
-# gets rewritten by hand, and the upstream work goes unseen either way. This asks
-# the registry once a week and fails when the latest release carries every
-# correction, because that is the week the patch should go.
+# gets rewritten by hand, and the upstream work goes unseen either way.
+#
+# This builds the latest release into a throwaway site and asks axe in a browser,
+# so the answer is about rendered markup and not about whether a file still
+# contains a string. No violations in the corrected surfaces means the patch can
+# go: the run files one issue here and fails, which is the reminder.
 on:
   schedule:
     - cron: "13 6 * * 1"
@@ -13,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  issues: write # the reminder, filed once per release that carries the fix
 
 concurrency:
   group: vitepress-upstream
@@ -22,17 +26,47 @@ jobs:
   compare:
     name: Does the latest release still need the patch?
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          cache: pnpm
 
-      # No install: the script reads the pinned version from the repository and the
-      # release's own files from its tarball, so it works before anything is built.
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The probe builds the release and scans it in a browser, so it needs the same
+      # browser the docs suite uses.
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Compare the pinned release with the latest
-        run: node scripts/check-upstream-fix.mjs
+        id: compare
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/check-upstream-fix.mjs | tee "$RUNNER_TEMP/report.txt"
+
+      - name: File the reminder once
+        if: steps.compare.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="VitePress fixed the search markup: drop the patch"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "An open issue already tracks this."
+            exit 0
+          fi
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/report.txt"
+
+      - name: Fail while the patch can go
+        if: steps.compare.outcome == 'failure'
+        run: exit 1

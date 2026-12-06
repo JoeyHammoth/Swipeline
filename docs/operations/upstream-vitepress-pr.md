@@ -149,5 +149,9 @@ stay clickable.
 `patches/vitepress@1.6.4.patch` goes away, `docs/.vitepress/theme/index.ts` was
 already reduced to the default theme, and `pnpm patch:check` — which asserts the
 corrections are in the installed components — passes without a patch.
-`scripts/check-upstream-fix.mjs` runs weekly and fails the day a release carries
-every correction, so this page is not the only thing that remembers.
+
+The weekly `VitePress upstream` workflow builds the latest release into a
+throwaway site and scans the dialog, the button and a sidebar group with the same
+axe rule set this site uses. A release with no violations there means the patch
+can go: the run files one issue in this repository and fails, so this page is not
+the only thing that remembers.

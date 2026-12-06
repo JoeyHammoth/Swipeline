@@ -27,6 +27,7 @@
     "patch:check": "node scripts/check-vitepress-patch.mjs",
     "patch:check:test": "node --test scripts/check-vitepress-patch.test.mjs",
     "patch:upstream": "node scripts/check-upstream-fix.mjs",
+    "patch:probe": "node scripts/probe-vitepress-release.mjs",
     "patch:upstream:test": "node --test scripts/check-upstream-fix.test.mjs",
     "examples:typecheck": "pnpm --filter \"./examples/**\" -r run typecheck",
     "examples:build": "pnpm --filter \"./examples/**\" -r run build",

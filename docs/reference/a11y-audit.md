@@ -104,8 +104,10 @@ empty against a release that fixed the markup fails instead of passing quietly.
 The defects are written up for upstream in [issue
 #98](https://github.com/JoeyHammoth/Swipeline/issues/98), and the change itself is
 drafted in [Upstream: the search markup
-patch](/operations/upstream-vitepress-pr). `scripts/check-upstream-fix.mjs` asks
-the registry every week whether a release has made the patch unnecessary.
+patch](/operations/upstream-vitepress-pr). A weekly workflow builds the latest
+release into a throwaway site and scans the dialog, the button and a sidebar group;
+when a release produces no violation there it files one issue saying the patch can
+go, and fails, so the fix cannot land upstream unnoticed.
 
 ## Native decks (weekly)
 
