@@ -29,7 +29,7 @@
     "patch:upstream": "node scripts/check-upstream-fix.mjs",
     "patch:probe": "node scripts/probe-vitepress-release.mjs",
     "patch:reminder": "node scripts/file-upstream-reminder.mjs",
-    "patch:upstream:test": "node --test scripts/check-upstream-fix.test.mjs",
+    "patch:upstream:test": "node --test scripts/check-upstream-fix.test.mjs scripts/file-upstream-reminder.test.mjs",
     "examples:typecheck": "pnpm --filter \"./examples/**\" -r run typecheck",
     "examples:build": "pnpm --filter \"./examples/**\" -r run build",
     "e2e": "playwright test",
