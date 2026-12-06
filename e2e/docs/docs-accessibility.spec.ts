@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import { accessibilityViolations } from '../axe'
 
 /**
@@ -157,6 +157,36 @@ test.describe('with reduced motion', () => {
       await expect(page.locator('.VPNavScreen')).toBeVisible()
       await expect(page.locator('.VPNavScreen').getByRole('link', { name: 'Guide' })).toBeVisible()
     })
+  })
+})
+
+/** True when the document is wider than the viewport it is laid out in. */
+async function scrollsHorizontally(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  )
+}
+
+test.describe('at 320 CSS px', () => {
+  test.use({ viewport: { width: 320, height: 640 } })
+
+  // Code blocks and tables are allowed to scroll inside themselves — that is how
+  // a long line stays readable on a phone — but the page around them must not.
+  for (const { name, path } of PAGES) {
+    test(`${name} page does not scroll horizontally`, async ({ page }) => {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await scrollsHorizontally(page), 'the page scrolls horizontally at 320px').toBe(false)
+    })
+  }
+
+  test('the search dialog does not scroll horizontally', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('.DocSearch-Button').click()
+    await page.locator('#localsearch-input').fill('adapter')
+    await expect(page.locator('.result').first()).toBeVisible({ timeout: 15_000 })
+
+    expect(await scrollsHorizontally(page), 'the dialog scrolls horizontally at 320px').toBe(false)
   })
 })
 

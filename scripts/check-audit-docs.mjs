@@ -15,10 +15,11 @@
  *   pnpm audit:docs --docs       # after `pnpm e2e:docs`
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const DOC = 'docs/reference/a11y-audit.md'
+const ARCHIVE_SPEC = 'docs-archive.spec.ts'
 const AXE = 'e2e/axe.ts'
 const CONFORMANCE = 'e2e/binding-conformance.spec.ts'
 const EXAMPLES = 'e2e/examples/example-apps.spec.ts'
@@ -64,6 +65,25 @@ function codedConformanceChecks(source) {
 /** The example apps `e2e/examples/example-apps.spec.ts` scans. */
 function codedExampleApps(source) {
   return [...source.matchAll(/name:\s*'([^']+)'/g)].map((match) => match[1])
+}
+
+/** Tests the report says were skipped, with the file each one came from. */
+function skippedTests(report) {
+  const skipped = []
+  const walk = (suites = []) => {
+    for (const suite of suites) {
+      for (const spec of suite.specs ?? []) {
+        for (const test of spec.tests ?? []) {
+          if (test.status === 'skipped') {
+            skipped.push({ file: spec.file ?? suite.file, title: spec.title })
+          }
+        }
+      }
+      walk(suite.suites ?? [])
+    }
+  }
+  walk(report?.suites)
+  return skipped
 }
 
 /** What Playwright's JSON reporter says a run did. */
@@ -146,6 +166,15 @@ export function checkAuditDocs(root, { report, examples = false, docs = false } 
       problems.push(
         `docs run: ${stats.skipped} tests skipped; the page allows ${allowedSkips} (the archive specs)`,
       )
+    }
+    // A count inside the allowance says nothing about *which* tests skipped, so
+    // the report's own list is checked too: only the archive specs may skip.
+    for (const test of skippedTests(report)) {
+      if (basename(test.file ?? '') !== ARCHIVE_SPEC) {
+        problems.push(
+          `docs run: "${test.title}" (${test.file}) skipped; only ${ARCHIVE_SPEC} may skip`,
+        )
+      }
     }
     if (claimed !== undefined && stats.expected + stats.skipped !== claimed) {
       problems.push(

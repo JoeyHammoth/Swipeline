@@ -1,0 +1,106 @@
+diff --git a/dist/client/theme-default/components/VPLocalSearchBox.vue b/dist/client/theme-default/components/VPLocalSearchBox.vue
+index 951a7536c4206bf7c8d4b9473220bcb6bea230d4..649c70c645c22226a9f19d7d76fccf117ebfd664 100644
+--- a/dist/client/theme-default/components/VPLocalSearchBox.vue
++++ b/dist/client/theme-default/components/VPLocalSearchBox.vue
+@@ -414,13 +414,15 @@ function onMouseMove(e: MouseEvent) {
+ 
+ <template>
+   <Teleport to="body">
++    <!-- Patched by JoeyHammoth/Swipeline: a dialog is a dialog. The button
++         semantics wrapped the form and the results in a button, which axe
++         reports as nested-interactive and label-content-name-mismatch; the
++         backdrop and Escape already close it. -->
+     <div
+       ref="el"
+-      role="button"
+-      :aria-owns="results?.length ? 'localsearch-list' : undefined"
+-      aria-expanded="true"
+-      aria-haspopup="listbox"
+-      aria-labelledby="localsearch-label"
++      role="dialog"
++      aria-modal="true"
++      :aria-label="buttonText"
+       class="VPLocalSearchBox"
+     >
+       <div class="backdrop" @click="$emit('close')" />
+@@ -494,8 +496,6 @@ function onMouseMove(e: MouseEvent) {
+         <ul
+           ref="resultsEl"
+           :id="results?.length ? 'localsearch-list' : undefined"
+-          :role="results?.length ? 'listbox' : undefined"
+-          :aria-labelledby="results?.length ? 'localsearch-label' : undefined"
+           class="results"
+           @mousemove="onMouseMove"
+         >
+@@ -503,8 +503,6 @@ function onMouseMove(e: MouseEvent) {
+             v-for="(p, index) in results"
+             :key="p.id"
+             :id="'localsearch-item-' + index"
+-            :aria-selected="selectedIndex === index ? 'true' : 'false'"
+-            role="option"
+           >
+             <a
+               :href="p.id"
+@@ -512,7 +510,6 @@ function onMouseMove(e: MouseEvent) {
+               :class="{
+                 selected: selectedIndex === index
+               }"
+-              :aria-label="[...p.titles, p.title].join(' > ')"
+               @mouseenter="!disableMouseOver && (selectedIndex = index)"
+               @focusin="selectedIndex = index"
+               @click="$emit('close')"
+@@ -555,22 +552,25 @@ function onMouseMove(e: MouseEvent) {
+ 
+         <div class="search-keyboard-shortcuts">
+           <span>
+-            <kbd :aria-label="translate('modal.footer.navigateUpKeyAriaLabel')">
++            <kbd>
++              <span class="visually-hidden">up arrow</span>
+               <span class="vpi-arrow-up navigate-icon" />
+             </kbd>
+-            <kbd :aria-label="translate('modal.footer.navigateDownKeyAriaLabel')">
++            <kbd>
++              <span class="visually-hidden">down arrow</span>
+               <span class="vpi-arrow-down navigate-icon" />
+             </kbd>
+             {{ translate('modal.footer.navigateText') }}
+           </span>
+           <span>
+-            <kbd :aria-label="translate('modal.footer.selectKeyAriaLabel')">
++            <kbd>
++              <span class="visually-hidden">enter</span>
+               <span class="vpi-corner-down-left navigate-icon" />
+             </kbd>
+             {{ translate('modal.footer.selectText') }}
+           </span>
+           <span>
+-            <kbd :aria-label="translate('modal.footer.closeKeyAriaLabel')">esc</kbd>
++            <kbd>esc</kbd>
+             {{ translate('modal.footer.closeText') }}
+           </span>
+         </div>
+diff --git a/dist/client/theme-default/components/VPNavBarSearchButton.vue b/dist/client/theme-default/components/VPNavBarSearchButton.vue
+index 7a6e16f94975dfeb0b2dc58f7655627cdec072d7..2490e04d245a97d04629610c1a8f39cf6dd069d7 100644
+--- a/dist/client/theme-default/components/VPNavBarSearchButton.vue
++++ b/dist/client/theme-default/components/VPNavBarSearchButton.vue
+@@ -21,7 +21,7 @@ const translate = createSearchTranslate(defaultTranslations)
+     </span>
+     <span class="DocSearch-Button-Keys">
+       <kbd class="DocSearch-Button-Key"></kbd>
+-      <kbd class="DocSearch-Button-Key">K</kbd>
++      <kbd class="DocSearch-Button-Key" />
+     </span>
+   </button>
+ </template>
+@@ -210,4 +210,11 @@ const translate = createSearchTranslate(defaultTranslations)
+ .DocSearch-Search-Icon {
+   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' stroke-width='1.6' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' d='m14.386 14.386 4.088 4.088-4.088-4.088A7.533 7.533 0 1 1 3.733 3.733a7.533 7.533 0 0 1 10.653 10.653z'/%3E%3C/svg%3E");
+ }
++/* Patched by JoeyHammoth/Swipeline: the shortcut hint is decoration. Drawn here
++   rather than written in the DOM so the button keeps the label a reader sees
++   (WCAG 2.5.3), and so the label is still there where the placeholder is hidden. */
++.DocSearch-Button .DocSearch-Button-Key:last-child::after {
++  content: 'K';
++  font-size: 12px;
++}
+ </style>

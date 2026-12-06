@@ -60,7 +60,27 @@ function withFixture(run, overrides) {
 }
 
 const report = (stats) => ({ stats: { expected: 24, unexpected: 0, skipped: 0, ...stats } })
-const docsReport = (stats) => report({ expected: 35, skipped: 2, ...stats })
+
+const archiveSpec = (title) => ({
+  title,
+  file: 'docs-archive.spec.ts',
+  tests: [{ status: 'skipped' }],
+})
+
+const docsReport = ({ expected = 35, unexpected = 0, skipped = 2, specs } = {}) => ({
+  stats: { expected, unexpected, skipped },
+  suites: [
+    {
+      title: 'the archived docs',
+      file: 'docs-archive.spec.ts',
+      specs: specs ?? [
+        archiveSpec('an archived page says it is frozen'),
+        archiveSpec('a deep page'),
+      ],
+      suites: [],
+    },
+  ],
+})
 
 test('accepts an audit page that matches the suite and the run', () => {
   withFixture((root) => {
@@ -160,6 +180,27 @@ test('fails when the docs run skipped more than the archive specs', () => {
       docs: true,
     })
     assert.deepEqual(problems, ['docs run: 3 tests skipped; the page allows 2 (the archive specs)'])
+  })
+})
+
+test('names a skip that is not an archive spec', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({
+        specs: [
+          archiveSpec('an archived page says it is frozen'),
+          {
+            title: 'local search finds pages and opens the chosen heading',
+            file: 'docs-site.spec.ts',
+            tests: [{ status: 'skipped' }],
+          },
+        ],
+      }),
+      docs: true,
+    })
+    assert.deepEqual(problems, [
+      'docs run: "local search finds pages and opens the chosen heading" (docs-site.spec.ts) skipped; only docs-archive.spec.ts may skip',
+    ])
   })
 })
 

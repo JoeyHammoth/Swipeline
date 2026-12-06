@@ -187,6 +187,9 @@ overrides:
   minimatch@<11.0.1: ^11.0.1
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
 
+patchedDependencies:
+  vitepress@1.6.4: 41b4de7a2e82220a8ab918329b554b3aabfce84e3e0b17e6d033afbe829d9865
+
 importers:
 
   .:
@@ -262,7 +265,7 @@ importers:
         version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)
       vitepress:
         specifier: ^1.6.4
-        version: 1.6.4(@algolia/client-search@5.65.0)(@types/node@26.6.11)(@types/react@19.3.3)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)
+        version: 1.6.4(patch_hash=41b4de7a2e82220a8ab918329b554b3aabfce84e3e0b17e6d033afbe829d9865)(@algolia/client-search@5.65.0)(@types/node@26.6.11)(@types/react@19.3.3)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.1
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1))
@@ -9678,7 +9681,7 @@ snapshots:
     optionalDependencies:
       vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)
 
-  vitepress@1.6.4(@algolia/client-search@5.65.0)(@types/node@26.6.11)(@types/react@19.3.3)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1):
+  vitepress@1.6.4(patch_hash=41b4de7a2e82220a8ab918329b554b3aabfce84e3e0b17e6d033afbe829d9865)(@algolia/client-search@5.65.0)(@types/node@26.6.11)(@types/react@19.3.3)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1):
     dependencies:
       '@docsearch/css': 3.8.2
       '@docsearch/js': 3.8.2(@algolia/client-search@5.65.0)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)

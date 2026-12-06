@@ -45,3 +45,6 @@ overrides:
   # reached through Expo's CLI in the smoke example. Seven is a patch bump from
   # 7.0.6; the 8.x major is not forced on anything that asked for 6.x or 7.x.
   "cross-spawn@>=7.0.0 <7.1.0": 7.1.2
+
+patchedDependencies:
+  vitepress@1.6.4: patches/vitepress@1.6.4.patch

@@ -73,8 +73,10 @@ and dark; the search dialog with results, before and after the selection moves
 and after the query changes; the playground after a swipe, where the taste bars
 and the "why this card" line first exist, and again with every card swiped, where
 only the empty card and disabled exports are left; and the open phone menu. The
-suite is 37 tests in the docs suite; 2 skip until a `v0.*` tag exists, because
-there is no archive to check. Forced colours
+suite is 36 tests in the docs suite; 2 skip until a `v0.*` tag exists, because
+there is no archive to check. Each page is also laid out at 320 CSS px and the
+document must not scroll sideways there — a code block or a table scrolls inside
+itself, the page around it does not. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the
 dialog and the phone menu still work, and the forced-colours scan leaves out
 `color-contrast`, because the system owns the palette and axe then compares the
@@ -82,14 +84,16 @@ page's own text colour with the forced background — it reports the search
 highlight as white on yellow, which is not what Chromium paints (see
 [Known gaps](#known-gaps)).
 
-VitePress 1.6's search markup fails five of the rules, so the theme corrects it
-in the DOM: the dialog root becomes a named modal dialog, the results become
-links in a list, the footer glyphs carry hidden text, and the shortcut keycaps
-are drawn by CSS so the button keeps the label a reader sees. Each correction is
-recorded in `docs/.vitepress/theme/index.ts`.
-`e2e/docs/vitepress-patches.spec.ts` fails when a VitePress release stops
-emitting that markup, which is the signal to delete the patches; the defects are
-written up for upstream in [issue
+VitePress 1.6's search markup fails four of the rules, so
+`patches/vitepress@1.6.4.patch` corrects the components themselves: the dialog
+root becomes a named modal dialog, the results become links in a list, the footer
+glyphs carry hidden text, and the shortcut keycaps are drawn by CSS so the button
+keeps the label a reader sees. `docs/.vitepress/theme/index.ts` records each
+correction.
+
+A patch is installed with the package, so `pnpm install` fails when a VitePress
+release stops matching it; that failure is the signal to redo the patch against
+the new markup. The defects are written up for upstream in [issue
 #98](https://github.com/JoeyHammoth/Swipeline/issues/98).
 
 ## Native decks (weekly)
