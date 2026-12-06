@@ -160,8 +160,8 @@ remove a dangerous behaviour outside the deprecation window.
 | Plan item | State on 2026-12-03 | Disposition |
 |---|---|---|
 | Private vulnerability reporting enabled | Was disabled, now enabled | Closed (SEC-01) |
-| Secret scanning non-provider patterns | Disabled; the API PATCH is accepted and the state does not change | Open — manual, Settings → Code security ([#85](https://github.com/JoeyHammoth/Swipeline/issues/85)) |
-| Secret scanning validity checks | Disabled, same behaviour | Open — manual, [#85](https://github.com/JoeyHammoth/Swipeline/issues/85) |
+| Secret scanning non-provider patterns | Disabled; re-checked 2026-12-06 — the API PATCH returns 200 and the state still reads `disabled` | Open — manual, Settings → Code security ([#85](https://github.com/JoeyHammoth/Swipeline/issues/85)) |
+| Secret scanning validity checks | Disabled, same behaviour on 2026-12-06 | Open — manual, [#85](https://github.com/JoeyHammoth/Swipeline/issues/85) |
 | Dependency review | Was unavailable in November, runs on every PR now | Closed (2026-11-25) |
 
 ## What this review did not cover
