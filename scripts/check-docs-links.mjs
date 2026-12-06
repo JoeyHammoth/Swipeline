@@ -1,8 +1,8 @@
 /**
- * Checks internal links across docs/, root Markdown files, adapters/README.md,
- * and package READMEs, plus every sidebar/nav `link:` in the VitePress
- * config. External URLs and pure anchors are ignored. Exits 1 and lists every
- * broken target.
+ * Checks internal links across docs/, rfcs/, root Markdown files,
+ * adapters/README.md, and package READMEs, plus every sidebar/nav `link:` in
+ * the VitePress config. External URLs and pure anchors are ignored. Exits 1 and
+ * lists every broken target.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -47,6 +47,10 @@ export function collectMarkdownFiles(root = ROOT) {
   const docs = join(root, 'docs')
   const files = isDir(docs) ? [...walk(docs)] : []
   files.push(...trackedRootMarkdown(root))
+  // An RFC cites ADRs and reference pages that only exist in docs/, so its links
+  // break exactly like a docs page's and are checked the same way.
+  const rfcDir = join(root, 'rfcs')
+  if (isDir(rfcDir)) files.push(...walk(rfcDir))
   const adaptersReadme = join(root, 'adapters', 'README.md')
   if (isFile(adaptersReadme)) files.push(adaptersReadme)
   const packagesDir = join(root, 'packages')
