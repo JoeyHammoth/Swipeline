@@ -41,21 +41,21 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm build
-
       # Nothing is on npm yet, and OIDC cannot bootstrap a package that does not
       # exist: npm only accepts a trusted publisher for a package that is already
       # there. The first publish needs a granular token with write access to the
       # `@swipeline` scope, stored as the `NPM_TOKEN` secret. Without it,
       # `changeset publish` discovers the problem a package at a time, after a
-      # full build; this asks the registry first and fails naming the versions,
-      # the runbook and the tracking issue. With a token, or with every version
-      # already published, it passes and the publish step decides.
+      # full build; this asks the registry before building anything and fails
+      # naming the versions, the runbook and the tracking issue. With a token, or
+      # with every version already published, it passes and the publish decides.
       - name: A missing first-publish token stops here, with the runbook
         run: pnpm publish:preflight
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Build
+        run: pnpm build
 
       - name: Create release PR or publish
         id: changesets
