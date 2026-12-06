@@ -166,6 +166,7 @@ Only after every package exists:
 | Symptom | Likely cause |
 |---|---|
 | **A missing first-publish token stops here** fails with a version list | No `NPM_TOKEN` in the `npm-publish` environment — step 3; the message links here |
+| A Release run sits at `pending` with no jobs, and later pushes do not start either | An earlier Release run is `waiting` on the `npm-publish` environment approval and holds the `release` concurrency group, which does not cancel in progress. Approve it, or cancel it with `gh run cancel <id> --repo JoeyHammoth/Swipeline` |
 | `E404 Not Found` on publish | The scope is not owned by the token's account, or the token is scoped to other packages |
 | `E403 Forbidden` | Token lacks write permission, or 2FA is not bypassed for automation |
 | `E409 Conflict` | That version already exists — publish the fix as the next patch, do not reuse a version |
