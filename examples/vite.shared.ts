@@ -9,6 +9,7 @@ const source = (path: string): string => fileURLToPath(new URL(path, import.meta
 
 export const workspaceAliases: Record<string, string> = {
   '@swipeline/adapter-arxiv': source('../packages/adapter-arxiv/src/index.ts'),
+  '@swipeline/adapter-http-json': source('../packages/adapter-http-json/src/index.ts'),
   '@swipeline/adapter-openlibrary': source('../packages/adapter-openlibrary/src/index.ts'),
   '@swipeline/adapter-themealdb': source('../packages/adapter-themealdb/src/index.ts'),
   '@swipeline/adapter-tmdb': source('../packages/adapter-tmdb/src/index.ts'),

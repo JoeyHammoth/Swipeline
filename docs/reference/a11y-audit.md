@@ -9,7 +9,7 @@ This page records results from a run, not intentions.
 |---|---|---|---|
 | Binding fixture pages (`/react.html`, `/element.html`, `/vue.html`, `/svelte.html`) | Yes | axe + the audit suite + binding conformance | Not done |
 | Card templates (`text`, `media`, `facts`) as rendered by the bindings | Yes, through the fixtures | axe + conformance | Not done |
-| Example apps (`books-react`, `recipes-react`, `movies-tmdb`, `papers-html`) | Yes, nightly | axe via `pnpm e2e:examples` | Not done |
+| Example apps (`books-react`, `recipes-react`, `movies-tmdb`, `papers-html`, `breweries-html`) | Yes, nightly | axe via `pnpm e2e:examples` | Not done |
 | Docs site (`pnpm e2e:docs`) | Yes, on every push that touches it | axe + the docs suite: pages, the search dialog with results, the playground after a swipe, the phone menu, forced colours and reduced motion | Not done |
 | React Native (`examples/books-expo`) | Android and iOS, weekly | launches, reports its like, and labelled controls in the accessibility tree on both platforms (`android.yml`, `ios.yml`); no axe | Not done |
 
@@ -54,7 +54,7 @@ tag or a skipped test fails the job until this page is updated.
 
 ## Example apps (nightly)
 
-`pnpm e2e:examples` boots the four example decks on their own servers and scans
+`pnpm e2e:examples` boots the five example decks on their own servers and scans
 each with the same axe tag set. It runs in `e2e.yml` on the nightly schedule and
 on demand, not on pull requests, because the decks call live APIs. Each example
 is scanned in whichever state it settles in — a loaded card, a spinner, or an
@@ -62,8 +62,9 @@ error with a retry button — since all three are things a person has to use.
 `movies-tmdb` needs `TMDB_API_KEY`; without it the app renders its error state,
 and that state must still pass.
 
-Last run 2026-11-27: 4/4 pages, 0 violations. Getting there required the three
-fixes recorded below.
+Last run 2026-12-07: 5/5 pages, 0 violations. Getting there required the three
+fixes recorded below, and `breweries-html` — the declarative HTTP-JSON deck — was
+clean on its first scan.
 
 ## Docs site (every push)
 

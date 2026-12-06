@@ -32,7 +32,7 @@ lockfile, plus nightly and on demand. The jsdom suites run in `ci.yml` on every 
 ## What is still not covered
 
 - **Full WCAG coverage.** axe runs with the `wcag2a` and `wcag2aa` tags on every
-  fixture page, and the four example decks are scanned nightly. AAA rules and
+  fixture page, and the five example decks are scanned nightly. AAA rules and
   real assistive-technology passes are not covered.
 - **Hydration equality.** `packages/react/test/ssr.test.tsx` proves the React
   binding renders on the server without a DOM; it does not compare a hydrated tree

@@ -1,0 +1,26 @@
+{
+  "name": "swipeline-example-breweries-html",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Breweries deck: Open Brewery DB through the declarative HTTP-JSON adapter, no adapter package.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@swipeline/adapter-http-json": "workspace:*",
+    "@swipeline/core": "workspace:*",
+    "@swipeline/element": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

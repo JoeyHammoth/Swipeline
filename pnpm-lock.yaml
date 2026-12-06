@@ -347,6 +347,28 @@ importers:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)
 
+  examples/breweries-html:
+    dependencies:
+      '@swipeline/adapter-http-json':
+        specifier: workspace:*
+        version: link:../../packages/adapter-http-json
+      '@swipeline/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@swipeline/element':
+        specifier: workspace:*
+        version: link:../../packages/element
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)
+
   examples/conformance:
     dependencies:
       '@swipeline/binding-testkit':

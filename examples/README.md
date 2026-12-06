@@ -8,6 +8,7 @@ Runnable demos that share one deck config across frameworks.
 | [`recipes-react`](./recipes-react) | React | TheMealDB | memory | Built (M1) |
 | [`papers-html`](./papers-html) | `<swipe-deck>` | arXiv | memory | Built (M2) |
 | [`movies-tmdb`](./movies-tmdb) | `<swipe-deck>` | TMDB via a server-side key | memory | Built (M2) |
+| [`breweries-html`](./breweries-html) | `<swipe-deck>` | Open Brewery DB via `adapter-http-json` | memory | Built |
 | [`conformance`](./conformance) | React + `<swipe-deck>` | fixture cards | memory | Test fixtures |
 | `books-vue` | Vue | Open Library | IndexedDB | M4 |
 | `books-svelte` | Svelte | Open Library | IndexedDB | M4 |
@@ -52,8 +53,10 @@ pnpm e2e
 ## The rule that keeps the abstraction honest
 
 **The deck config is shared, and a config change needed by only one framework is
-a bug in the abstraction**, not a feature of that framework. Every deck is created
+a bug in the abstraction**, not a feature of that framework. Every adapter-backed deck is created
 in [`shared/decks.ts`](./shared/decks.ts); the examples differ only in their
-binding, source and store.
+binding, source and store. `breweries-html` is the exception that proves the
+point: its deck comes from [`shared/breweries.ts`](./shared/breweries.ts), a
+declarative config with no adapter package behind it.
 
 Examples are private workspace packages and are never published.

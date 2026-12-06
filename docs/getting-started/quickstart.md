@@ -88,16 +88,18 @@ pnpm e2e                   # binding/example changes; install Chromium once
 
 ## Run the examples
 
-Three runnable decks live in `examples/`, all built from one shared config:
+Four decks run with no setup. Three share one deck config; the fourth is the
+declarative route — a URL template and a field map with no adapter package:
 
 ```bash
-pnpm --filter ./examples/books-react dev    # Open Library + IndexedDB
-pnpm --filter ./examples/recipes-react dev  # TheMealDB + memory store
-pnpm --filter ./examples/papers-html dev    # arXiv + the <swipe-deck> element
+pnpm --filter ./examples/books-react dev      # Open Library + IndexedDB
+pnpm --filter ./examples/recipes-react dev    # TheMealDB + memory store
+pnpm --filter ./examples/papers-html dev      # arXiv + the <swipe-deck> element
+pnpm --filter ./examples/breweries-html dev   # Open Brewery DB, declarative config
 ```
 
 They resolve workspace packages from source, so `pnpm build` is not required
-first. `papers-html` has no framework dependency at all.
+first. `papers-html` and `breweries-html` have no framework dependency at all.
 
 ## What to read next
 

@@ -1,0 +1,32 @@
+:root {
+  color-scheme: light dark;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #0f1020;
+  color: #f4f2ff;
+}
+
+#root {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+.intro__title {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.intro__body {
+  margin: 0 0 1.5rem;
+  color: #a5a0c8;
+  font-size: 0.875rem;
+}
+
+.intro__body code {
+  color: #d8d5ec;
+}

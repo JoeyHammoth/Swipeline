@@ -12,6 +12,7 @@ const APPS = [
   { name: 'recipes-react', port: 4182 },
   { name: 'movies-tmdb', port: 4183 },
   { name: 'papers-html', port: 4184 },
+  { name: 'breweries-html', port: 4185 },
 ] as const
 
 export default defineConfig({
