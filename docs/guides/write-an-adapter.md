@@ -6,9 +6,8 @@ reading the source's terms.
 
 ## Start manually
 
-There is no published adapter generator yet. The manual path below is the
-supported way to create an adapter; a generator is planned for the
-`create-swipeline` package in M3.
+There is no adapter generator. `create-swipeline` scaffolds decks, not adapters,
+and the manual path below is the supported way to start one.
 
 ## Implement `SourceAdapter`
 
