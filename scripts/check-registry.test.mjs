@@ -58,6 +58,7 @@ function fixture({ adapters = [ADAPTER], docs = '', license = 'Apache-2.0' } = {
               source: { type: 'string', format: 'uri' },
               license: { type: 'string' },
               conformance: { enum: ['passing', 'unknown'] },
+              conformanceEvidence: { type: 'string', format: 'uri' },
               repo: { type: 'string', format: 'uri' },
               description: { type: 'string' },
               maintainers: { type: 'array' },
@@ -142,13 +143,43 @@ test('fails when the repo link does not point at the package directory', () => {
   })
 })
 
-test('fails when a third-party entry claims passing conformance', () => {
+test('fails when a third-party entry claims passing conformance without evidence', () => {
   const adapters = [{ ...ADAPTER, package: 'swipeline-adapter-somewhere', name: 'somewhere' }]
   withFixture({ adapters }, (root) => {
     const { problems } = checkRegistry(root)
     assert.deepEqual(problems, [
-      'somewhere: claims passing conformance but swipeline-adapter-somewhere is not in this workspace',
+      'somewhere: claims passing conformance outside this workspace; add conformanceEvidence with a link to the run',
     ])
+  })
+})
+
+test('accepts a third-party passing claim that links to its conformance run', () => {
+  const adapters = [
+    {
+      ...ADAPTER,
+      package: 'swipeline-adapter-somewhere',
+      name: 'somewhere',
+      conformanceEvidence: 'https://github.com/somewhere/adapter/actions/runs/1',
+    },
+  ]
+  withFixture({ adapters }, (root) => {
+    const { problems } = checkRegistry(root)
+    assert.deepEqual(problems, [])
+  })
+})
+
+test('a third-party entry may still say conformance is unknown', () => {
+  const adapters = [
+    {
+      ...ADAPTER,
+      package: 'swipeline-adapter-somewhere',
+      name: 'somewhere',
+      conformance: 'unknown',
+    },
+  ]
+  withFixture({ adapters }, (root) => {
+    const { problems } = checkRegistry(root)
+    assert.deepEqual(problems, [])
   })
 })
 

@@ -58,6 +58,14 @@ In scope:
 - The documentation site, where it could execute untrusted content (the
   playground must only load declarative manifests).
 
+The server ships with a per-client request budget on by default — 120 requests
+at once, then 2 a second, answering 429 with `Retry-After`, with `/health` and
+CORS preflight exempt — and warns on stderr when it binds beyond loopback with
+no `authenticate` hook. Both bound one process: neither replaces a reverse
+proxy's limits or a host firewall. The [self-hosting
+guide](docs/guides/self-host-the-server.md#request-budget) covers the two
+settings that change the budget's behaviour.
+
 Out of scope:
 
 - Vulnerabilities in third-party dependencies with no exploit path through

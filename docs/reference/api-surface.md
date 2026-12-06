@@ -29,7 +29,7 @@ prevent.
 
 ## Classification
 
-Thirty packages, 263 exports. Each row gives the default level for the package and
+Thirty packages, 271 exports. Each row gives the default level for the package and
 the symbols that differ from it.
 
 | Package | Default | Exceptions |
@@ -43,7 +43,7 @@ the symbols that differ from it.
 | `@swipeline/cards` | supported | `CARD_TEMPLATES`, `CardTemplate`, `cardView`: contract |
 | `@swipeline/embed` | supported | `Embedder`, `openAiCompatibleEmbedder`, `transformersEmbedder`: contract |
 | `@swipeline/sinks` | supported | `consoleSink`, `jsonlFileSink`, `webhookSink`, `verifyWebhookSignature`: contract |
-| `@swipeline/server` | contract | `RunningServer`: supported |
+| `@swipeline/server` | contract | `RunningServer`, `createRequestBudget`, `isLoopbackHost`, `RequestBudget`, `RequestBudgetOptions`, `BudgetDecision`, `DEFAULT_BUDGET_CAPACITY`, `DEFAULT_BUDGET_REFILL_PER_SECOND`, `DEFAULT_BUDGET_MAX_KEYS`: supported |
 | `@swipeline/store-remote` | supported | `createOutbox`, `httpEventStore`, `CursorStore`, `Outbox`: contract |
 | `@swipeline/store-memory` | supported | `createMemoryStores`: contract |
 | `@swipeline/store-sqlite` | supported | `createSqliteStores`: contract |
@@ -78,8 +78,10 @@ the symbols that differ from it.
   `export { local as name }` with no specifier — was closed after the freeze and
   recovered `normalizeVector` from `@swipeline/vector` (see
   [Recorded decisions](#recorded-decisions)).
-- **The classification itself.** This page is the result: 263 exports, one level
-  each, with the 77 that are not the package default listed above.
+- **The classification itself.** This page is the result: 271 exports, one level
+  each, with the 85 that are not the package default listed above. The eight
+  `@swipeline/server` budget symbols arrived with the SEC-02 fix and are
+  classified here in the same change, as the rule above requires.
 
 ## Recorded decisions
 

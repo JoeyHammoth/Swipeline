@@ -32,10 +32,16 @@ they are the most popular sources.
    checks a first-party entry against the package it names, and regenerates the
    table above.
 
-`conformance: "passing"` is reserved for adapters whose conformance suite runs in
-this repository; a third-party entry has to say `"unknown"` until that changes.
-Listing is a convenience, not an endorsement — read the maintainers, license and
-terms URL before relying on one.
+`conformance: "passing"` needs evidence: a first-party entry is proved by the
+package in this repository, and a community entry by a `conformanceEvidence` URL
+to its conformance run. Without that link an entry says `"unknown"`. Listing is a
+convenience, not an endorsement — read the maintainers, license and terms URL
+before relying on one.
+
+Community adapters are wanted: [#76](https://github.com/JoeyHammoth/Swipeline/issues/76)
+tracks the first three, and the [adapter
+request](https://github.com/JoeyHammoth/Swipeline/issues/new?template=adapter_request.yml)
+form is the way to propose a source.
 
 ## What "conformance" means
 

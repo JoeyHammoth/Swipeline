@@ -101,18 +101,22 @@ deck, no framework imports outside binding packages, playground v0 live.
 
 ## M5 — v1.0: stabilization
 
-- [x] API review and freeze — 263 exports classified, five decisions recorded
+- [x] API review and freeze — 271 exports classified, five decisions recorded
   ([surface](/reference/api-surface), [ADR-0015](/adr/0015-public-api-freeze))
 - [x] Deprecation and stability policy published
   ([policy](/reference/stability), [#73](https://github.com/JoeyHammoth/Swipeline/issues/73))
 - [x] Security review against design plan section 10.6
   ([report](/operations/security-review), [#74](https://github.com/JoeyHammoth/Swipeline/issues/74))
+  — SEC-02 (request budget) and SEC-03 (unauthenticated bind warning) fixed
+  2026-12-06
 - [x] Complete docs: guides, recipes, benchmarks, landscape
   ([migration notes](/guides/upgrading), [stores](/guides/write-a-store),
   [server rendering](/guides/server-rendering), [#75](https://github.com/JoeyHammoth/Swipeline/issues/75))
 - [x] Versioned docs: the newest `v0.*` tag is archived at `/v0/`
   ([ADR-0016](/adr/0016-versioned-docs-archive), [#77](https://github.com/JoeyHammoth/Swipeline/issues/77))
 - [ ] At least three community adapters ([#76](https://github.com/JoeyHammoth/Swipeline/issues/76))
+  — the on-ramp is fixed (a community entry records conformance with an
+  evidence link); the three `adapter wanted` requests are open
 - Acceptance: no open `breaking` issues; stability policy published
 
 ## Post-1.0

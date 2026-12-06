@@ -4,11 +4,11 @@ The optional server adds multi-device sync and server-side ranking. It is a smal
 Node HTTP service that implements the same store interfaces as the client, so a
 deck behaves identically whether ranking runs in the browser or on the server.
 
-::: warning Milestone M3 in progress
-`@swipeline/server` implements health, event append, export and erase, and durable
-SQLite and Postgres stores ship alongside it. Server-side ranking, collections,
-webhook delivery from the server process and the OpenAPI document are still
-planned; the tables below mark what actually works.
+::: info What this server does
+`@swipeline/server` implements health, event append, export, erase, ranked decks,
+collections and the OpenAPI document, and durable SQLite and Postgres stores ship
+alongside it. It does not deliver webhooks itself: a `Sink` runs where the engine
+runs, as described below.
 :::
 
 ## Run it
@@ -84,6 +84,50 @@ createServer({
 Never trust an `actor` from the request body: the hook is what decides identity,
 and the server refuses a mismatch rather than rewriting it.
 
+Leaving the hook out is a supported mode — that is how `swipeline dev` and the
+local playground run — so the server does not refuse to start. It does say so:
+when it binds to an address other than loopback (`127.0.0.0/8`, `::1`,
+`localhost`) with no hook configured, it writes one line to stderr.
+
+```text
+warning: serving without an authenticate hook on 0.0.0.0; anyone who can reach this port can read and erase any actor
+```
+
+`swipeline serve` sends that line to its own stderr, so it survives a log
+redirect. Embedders can pass `warn` to put it wherever their logger expects.
+
+## Request budget
+
+Every server carries an in-process token bucket per client address, on by
+default: **120 requests at once, then 2 a second**. It answers 429 with a
+`Retry-After` header instead of doing the work, which matters most for
+`GET /deck/:id/next`, the route that loads the item store and rebuilds the
+profile on every call.
+
+```ts
+createServer({
+  events,
+  budget: { capacity: 60, refillPerSecond: 1 },
+})
+```
+
+`GET /health` and CORS preflight are exempt, so a liveness probe cannot be
+starved and a browser is never blocked before its request is sent.
+
+Two deployment notes:
+
+- **Behind a proxy**, every request arrives from the proxy's address, so the
+first client to spend the bucket spends it for everyone. Either let the proxy
+rate-limit and pass `budget: false`, or give the server a key that the proxy
+overwrites — `budgetKey: (request) => request.headers['x-forwarded-for'] ?? 'unknown'`
+— never a header a client can set for itself.
+- **The budget is per process, not per cluster.** Two instances behind a load
+balancer each allow their own budget. That is a first line of defence, not a
+substitute for the proxy's limits or a host firewall.
+
+`swipeline serve` prints the budget it is using at startup, so the mode is
+visible without reading this page.
+
 ## Sync model
 
 ```mermaid
@@ -133,7 +177,7 @@ process does not call webhooks itself.
 |---|---|
 | Backups | Back up the SQLite file or your Postgres database; the in-memory store has nothing to back up |
 | Migrations | The store packages create their tables on open and never migrate your schema; SQLite refuses a database written by a newer package instead of stamping it down |
-| Rate limits | Put the server behind a proxy; it does not rate-limit by actor |
+| Rate limits | In-process budget per client address, on by default (120 at once, 2/s, `/health` and preflight exempt); `budget: false` when a proxy already limits, and see [Request budget](#request-budget) before trusting a forwarded header |
 | Logs | The server writes no request logs today; add them at your proxy |
 | Deletion | `DELETE /actors/:actor` is synchronous and irreversible |
 | TLS | Terminate at the proxy; the server speaks plain HTTP |

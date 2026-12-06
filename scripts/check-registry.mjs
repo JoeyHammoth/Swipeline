@@ -6,8 +6,9 @@
  *      contributors are pointed at, so a mistake shows up as a validation error
  *      rather than a rendering surprise.
  *   2. First-party entries match the workspace package they claim to be: license,
- *      repository directory, and no "passing" conformance for a package this
- *      repository does not test.
+ *      repository directory, and no "passing" conformance claim without proof —
+ *      a workspace package is proof for a first-party adapter, and a
+ *      `conformanceEvidence` URL is proof for a community one.
  *   3. `docs/adapters/index.md` between the markers is exactly the table this
  *      script renders. `--write` regenerates it.
  */
@@ -196,9 +197,9 @@ export function checkRegistry(root = ROOT) {
       if (adapter.repo !== undefined && !adapter.repo.endsWith(`packages/${local.directory}`)) {
         problems.push(`${label}: repo does not point at packages/${local.directory}`)
       }
-    } else if (adapter.conformance === 'passing') {
+    } else if (adapter.conformance === 'passing' && adapter.conformanceEvidence === undefined) {
       problems.push(
-        `${label}: claims passing conformance but ${adapter.package} is not in this workspace`,
+        `${label}: claims passing conformance outside this workspace; add conformanceEvidence with a link to the run`,
       )
     }
   }

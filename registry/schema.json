@@ -26,7 +26,8 @@
           "attributionRequired": { "type": "boolean" },
           "rateLimitNotes": { "type": "string" },
           "termsUrl": { "type": "string", "format": "uri" },
-          "conformance": { "enum": ["passing", "unknown"] }
+          "conformance": { "enum": ["passing", "unknown"] },
+          "conformanceEvidence": { "type": "string", "format": "uri" }
         }
       }
     }

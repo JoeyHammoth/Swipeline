@@ -1,6 +1,11 @@
 import { createUlid, MemoryEventStore, type SwipeEvent } from '@swipeline/core'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createServer, type RunningServer, type ServerOptions } from '../src/index.js'
+import {
+  createServer,
+  isLoopbackHost,
+  type RunningServer,
+  type ServerOptions,
+} from '../src/index.js'
 
 let running: RunningServer | undefined
 
@@ -159,5 +164,77 @@ describe('swipeline server', () => {
     const wrongMethod = await fetch(`${base}/events`)
     expect(wrongMethod.status).toBe(405)
     expect(wrongMethod.headers.get('allow')).toBe('POST')
+  })
+
+  it('spends a per-client request budget and answers 429 with Retry-After', async () => {
+    const base = await start({ budget: { capacity: 2, refillPerSecond: 0.001 } })
+    expect((await fetch(`${base}/export/reader`)).status).toBe(200)
+    expect((await fetch(`${base}/export/reader`)).status).toBe(200)
+
+    const limited = await fetch(`${base}/export/reader`)
+    expect(limited.status).toBe(429)
+    expect(await limited.json()).toEqual({ error: 'too many requests' })
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0)
+  })
+
+  it('keeps health checks and CORS preflight outside the budget', async () => {
+    const base = await start({ budget: { capacity: 1, refillPerSecond: 0.001 } })
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      expect((await fetch(`${base}/health`)).status).toBe(200)
+      expect((await fetch(`${base}/events`, { method: 'OPTIONS' })).status).toBe(204)
+    }
+    expect((await fetch(`${base}/openapi.json`)).status).toBe(200)
+    expect((await fetch(`${base}/openapi.json`)).status).toBe(429)
+  })
+
+  it('can switch the budget off for a deployment behind a proxy', async () => {
+    const base = await start({ budget: false })
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect((await fetch(`${base}/export/reader`)).status).toBe(200)
+    }
+  })
+
+  it('warns when it serves beyond loopback without an auth hook', async () => {
+    const warnings: string[] = []
+    running = await createServer({
+      events: new MemoryEventStore(),
+      warn: (line) => warnings.push(line),
+    }).listen(0, '0.0.0.0')
+    expect(warnings).toEqual([
+      'warning: serving without an authenticate hook on 0.0.0.0; anyone who can reach this port can read and erase any actor',
+    ])
+  })
+
+  it('stays quiet on loopback and when a hook is configured', async () => {
+    const warnings: string[] = []
+    running = await createServer({
+      events: new MemoryEventStore(),
+      warn: (line) => warnings.push(line),
+    }).listen(0, '127.0.0.1')
+    await running.close()
+
+    running = await createServer({
+      events: new MemoryEventStore(),
+      authenticate: () => ({ actor: 'reader' }),
+      warn: (line) => warnings.push(line),
+    }).listen(0, '0.0.0.0')
+    expect(warnings).toEqual([])
+  })
+
+  it('recognises the loopback spellings', () => {
+    for (const host of [
+      '127.0.0.1',
+      '127.5.6.7',
+      '::1',
+      '[::1]',
+      '::ffff:127.0.0.1',
+      'localhost',
+      'LOCALHOST',
+    ]) {
+      expect(isLoopbackHost(host)).toBe(true)
+    }
+    for (const host of ['0.0.0.0', '::', '192.168.1.2', 'swipes.example.com', '']) {
+      expect(isLoopbackHost(host)).toBe(false)
+    }
   })
 })

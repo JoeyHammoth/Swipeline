@@ -9,7 +9,11 @@ import {
   parseSwipeEvent,
   type SwipeEvent,
 } from '@swipeline/core'
-import { createServer } from '@swipeline/server'
+import {
+  createServer,
+  DEFAULT_BUDGET_CAPACITY,
+  DEFAULT_BUDGET_REFILL_PER_SECOND,
+} from '@swipeline/server'
 import { createSqliteStores } from '@swipeline/store-sqlite'
 import { createDevServer } from './dev.js'
 import {
@@ -236,6 +240,7 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
   const server = createServer({
     events: stores?.events ?? new MemoryEventStore(),
     ...(parsed.options.cors.length > 0 ? { cors: parsed.options.cors } : {}),
+    warn: io.stderr,
   })
 
   try {
@@ -245,6 +250,9 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
       parsed.options.db
         ? `Using SQLite at ${parsed.options.db}: history survives a restart.`
         : 'Using the in-memory event log: history is lost when this process exits.',
+    )
+    io.stdout(
+      `Request budget: ${DEFAULT_BUDGET_CAPACITY} requests at once, then ${DEFAULT_BUDGET_REFILL_PER_SECOND}/s per client address; /health is exempt.`,
     )
     await waitForSignal()
     await running.close()

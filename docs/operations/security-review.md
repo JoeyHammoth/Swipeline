@@ -4,8 +4,9 @@ The application and supply-chain review that the design plan's
 [§10.6](https://github.com/JoeyHammoth/Swipeline/blob/main/docs/swipeline-design-and-implementation-plan.md#106-repository-security-settings-checklist)
 asks for, run against the code that exists rather than the plan. It is a
 maintainer's review, not an external audit. First pass **2026-12-03**, against
-`main` at `691a8f9`; re-run before 1.0 and after any change to the server, the
-sinks or the publish chain.
+`main` at `691a8f9`; SEC-02 and SEC-03 were fixed on 2026-12-06, and the page is
+re-run before 1.0 and after any change to the server, the sinks or the publish
+chain.
 
 Every line below is either backed by a file in this repository or by a live API
 check on the same date. Anything that is not is filed as an issue and linked.
@@ -19,8 +20,11 @@ check on the same date. Anything that is not is filed as an issue and linked.
 | **Sinks** (`sinks`, webhooks) | Delivered events and the signing secret | The receiver endpoint and anyone who can replay a request | A forged or replayed delivery writes bogus data downstream |
 | **Publish chain** | The packages on npm, the workflows that publish them | Anyone who can land a commit, or hold a token | A compromised package or a hijacked workflow ships to every consumer |
 
-Out of the model: denial of service against a self-hosted server behind a proxy,
-and anything that requires a hostile maintainer with merge rights.
+Out of the model: sustained denial of service against a self-hosted server,
+especially behind a proxy that does not limit requests, and anything that
+requires a hostile maintainer with merge rights. The in-process request budget
+(SEC-02) covers the cheap cases — one client retrying in a loop — not a
+distributed flood.
 
 ## Tier 1 — local-first
 
@@ -57,6 +61,8 @@ separation and input handling, not at a shared control plane.
 | Actor separation on erase | `DELETE /actors/:actor` is 403 for another actor | `eraseActor` |
 | Actor separation on ranking | `GET /deck/:id/next` resolves the actor through the same check | `resolveActor`, called with `cannot rank for another actor` |
 | Request size | 1 MiB default cap, 413 on excess | `DEFAULT_MAX_BODY`, `BodyTooLargeError` |
+| Request budget | In-process token bucket per client (120 at once, 2/s), 429 with `Retry-After`, `/health` and preflight exempt, `budget: false` to defer to a proxy | `packages/server/src/budget.ts`, `handler` |
+| Unauthenticated non-loopback bind | One warning to stderr at startup; the bind itself is allowed because the playground needs it | `listen`, `isLoopbackHost` |
 | Input validation | Every event is parsed by `parseSwipeEvent`; a strict schema rejects unknown fields | `postEvents`, `packages/core/src/event.ts` |
 | Idempotency | Duplicate event ids are dropped by the store, not the route | `on conflict (id) do nothing` (Postgres), insert-or-ignore (SQLite) |
 | CORS | Headers only when `cors` is configured; `*` never sends credentials; `vary: origin` | `corsHeaders`, `allowedOrigin` |
@@ -69,17 +75,26 @@ separation and input handling, not at a shared control plane.
   repository setting read `{"enabled": false}` while `SECURITY.md` sent reporters
   to `/security/advisories/new`, so the process it documented did not exist. It
   was enabled through the API on 2026-12-03 and reads `{"enabled": true}`.
-- **SEC-02 — no rate limiting (open, filed).** `POST /events`, `GET /export` and
-  `GET /deck/:id/next` have no request budget. The 1 MiB body cap bounds one
-  request, not a stream of them, and `/deck/:id/next` ranks the whole item store
-  per call. Behind a reverse proxy this is a normal deployment concern; without
-  one it is a cost anyone on the network can impose. Filed as an issue   rather than patched, because the right answer (in-process budget versus documented
-  proxy configuration) is a design decision: [#83](https://github.com/JoeyHammoth/Swipeline/issues/83).
-- **SEC-03 — an authenticated deployment has no way to notice it is not.**
-  `authenticate` is optional, and its absence is a supported mode (the local
-  playground), so "no auth" cannot simply be an error. What is missing is a
-  warning when the server binds to a non-loopback address with no hook
-  configured: [#84](https://github.com/JoeyHammoth/Swipeline/issues/84).
+- **SEC-02 — no request budget (fixed 2026-12-06).** `POST /events`,
+  `GET /export` and `GET /deck/:id/next` had no budget, and the 1 MiB body cap
+  bounds one request rather than a stream of them; `/deck/:id/next` rebuilds the
+  profile per call, so the most expensive route was the cheapest to spam. The
+  server now runs an in-process token bucket per client address — 120 requests at
+  once, then 2 a second — and answers 429 with `Retry-After`; `/health` and CORS
+  preflight are exempt. `budget: false` hands the job to a proxy, and
+  `budgetKey` exists for a proxy that sets a client address header. The limits
+  and the per-process caveat are in the
+  [self-hosting guide](/guides/self-host-the-server#request-budget), `SECURITY.md`
+  names the budget, and the CLI prints the mode at startup. Covered by
+  `packages/server/test/budget.test.ts` and the 429 cases in
+  `packages/server/test/server.test.ts`. Filed as [#83](https://github.com/JoeyHammoth/Swipeline/issues/83).
+- **SEC-03 — an authenticated deployment has no way to notice it is not (fixed
+  2026-12-06).** `authenticate` is optional, and its absence is a supported mode
+  (the local playground), so "no auth" cannot be an error. Binding to a
+  non-loopback address with no hook now writes one line to stderr naming the
+  host and the consequence; `swipeline serve` routes it to stderr and embedders
+  can pass `warn`. `isLoopbackHost` decides, tests capture the line for
+  `0.0.0.0` and assert silence on loopback and with a hook: [#84](https://github.com/JoeyHammoth/Swipeline/issues/84).
 - **Accepted:** a deployment that configures `cors: '*'` accepts any origin.
   Credentials are still not sent, and the setting is operator-chosen, so this is
   a documented trade-off rather than a defect.

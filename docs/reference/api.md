@@ -345,7 +345,15 @@ Optional HTTP service: append events, export a history and erase an actor.
 | Symbol | Kind | Summary |
 | --- | --- | --- |
 | `AuthResult` | type | What `authenticate` may return. `undefined` is internal: no hook configured. |
+| `BudgetDecision` | interface | Whether the request may proceed, and how long to wait when it may not. |
+| `createRequestBudget` | function | Build a budget. `createServer` does this per instance unless `budget: false`. |
 | `createServer` | function |  |
+| `DEFAULT_BUDGET_CAPACITY` | const | Requests one key can spend at once. |
+| `DEFAULT_BUDGET_MAX_KEYS` | const | Buckets kept before full ones are dropped. |
+| `DEFAULT_BUDGET_REFILL_PER_SECOND` | const | Tokens restored per second, so 120 requests a minute sustained. |
+| `isLoopbackHost` | function | True for an address that only this machine can reach. |
+| `RequestBudget` | interface | A token bucket per key: `take` spends one and reports the wait when empty. |
+| `RequestBudgetOptions` | interface | Options for the in-process request budget. |
 | `RunningServer` | interface |  |
 | `ServerOptions` | interface |  |
 | `SwipelineServer` | interface |  |

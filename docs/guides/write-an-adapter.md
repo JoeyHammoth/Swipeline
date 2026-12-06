@@ -140,12 +140,29 @@ for every fixture row.
 
 ## Publish and register
 
-1. Publish as `swipeline-adapter-<name>` with the `swipeline-adapter` keyword.
+1. Publish as `swipeline-adapter-<name>` with the `swipeline-adapter` keyword and
+   a permissive license.
 2. Add an entry to
    [`registry/adapters.json`](https://github.com/JoeyHammoth/Swipeline/blob/main/registry/adapters.json)
    in a separate PR. The schema is `registry/schema.json`.
 3. The registry PR must state: license (permissive), terms URL, rate limits, and
    whether attribution is required.
+4. Set `conformance: "passing"` only with `conformanceEvidence`, a URL to a
+   conformance run anyone can open — a CI log or a repository job. Without it,
+   leave the field at `"unknown"`. A first-party adapter needs no URL because the
+   suite runs in this repository.
+
+Until the first npm publish lands, `@swipeline/core` is not installable from the
+registry. Build it from a clone (`pnpm install && pnpm build`) and point your
+adapter's workspace at `packages/core` and `packages/adapter-testkit`; those are
+the two packages an adapter needs, and nothing in the testkit calls a network.
+This is the pre-publish gap [#1](https://github.com/JoeyHammoth/Swipeline/issues/1)
+closes, not a step you are doing wrong. If the path is unclear, say so on the
+[adapter request](https://github.com/JoeyHammoth/Swipeline/issues/new?template=adapter_request.yml)
+form — that is a documentation bug, and worth reporting as one.
+
+Once a `0.x` release exists on npm, `npm install @swipeline/core` is the supported
+dependency.
 
 Registry entries show license, maintainers and last publish date in the docs
 catalog. Being listed is a convenience, not an endorsement.

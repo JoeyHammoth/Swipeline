@@ -14,6 +14,15 @@ import {
   type SwipeEvent,
 } from '@swipeline/core'
 import { defaultPipeline, type RankContext, type RankStage } from '@swipeline/rank'
+import { createRequestBudget, type RequestBudget, type RequestBudgetOptions } from './budget.js'
+
+export type { BudgetDecision, RequestBudget, RequestBudgetOptions } from './budget.js'
+export {
+  createRequestBudget,
+  DEFAULT_BUDGET_CAPACITY,
+  DEFAULT_BUDGET_MAX_KEYS,
+  DEFAULT_BUDGET_REFILL_PER_SECOND,
+} from './budget.js'
 
 /** What `authenticate` may return. `undefined` is internal: no hook configured. */
 export type AuthResult = { actor: string } | null
@@ -38,6 +47,23 @@ export interface ServerOptions {
   cors?: string | readonly string[]
   /** Request body cap in bytes. Defaults to 1 MiB. */
   maxBodyBytes?: number
+  /**
+   * Per-key request budget, on by default (120 at once, then 2 a second) with
+   * `/health` and CORS preflight exempt. Pass `false` when a reverse proxy or
+   * the host already limits requests.
+   */
+  budget?: RequestBudgetOptions | false
+  /**
+   * Bucket key for the request budget. Defaults to the peer address. A
+   * deployment behind a proxy that sets, say, `x-forwarded-for` should read it
+   * here — only when the proxy overwrites the header rather than appending.
+   */
+  budgetKey?: (request: IncomingMessage) => string
+  /**
+   * Where the startup warning goes. Defaults to `process.stderr`. Tests and
+   * embedders pass their own sink so the line lands in their logs.
+   */
+  warn?: (line: string) => void
   /** Reported by `GET /health`. */
   version?: string
 }
@@ -55,6 +81,9 @@ export interface SwipelineServer {
 
 const DEFAULT_MAX_BODY = 1024 * 1024
 const DEFAULT_DECK_LIMIT = 20
+/** `localhost`, the IPv6 loopback, and the whole IPv4 loopback block. */
+const LOOPBACK_HOST =
+  /^(?:localhost|::1|\[::1\]|::ffff:127(?:\.\d{1,3}){3}|127(?:\.\d{1,3}){1,3})$/i
 const MAX_DECK_LIMIT = 100
 const SERVICE = 'swipeline-server'
 const COLLECTIONS = new Set(['later'])
@@ -64,6 +93,11 @@ class BodyTooLargeError extends Error {
     super(`request body exceeds ${limit} bytes`)
     this.name = 'BodyTooLargeError'
   }
+}
+
+/** True for an address that only this machine can reach. */
+export function isLoopbackHost(host: string): boolean {
+  return LOOPBACK_HOST.test(host.trim())
 }
 
 function messageOf(cause: unknown): string {
@@ -186,6 +220,7 @@ function openApiDocument(version: string): Record<string, unknown> {
             '401': { description: 'Unauthorized' },
             '403': { description: 'Actor mismatch' },
             '413': { description: 'Body over maxBodyBytes' },
+            '429': { description: 'Request budget spent; retry after Retry-After' },
           },
         },
       },
@@ -200,14 +235,20 @@ function openApiDocument(version: string): Record<string, unknown> {
             { name: 'afterId', in: 'query', schema: { type: 'string' } },
             { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1 } },
           ],
-          responses: { '200': { description: 'application/x-ndjson body' } },
+          responses: {
+            '200': { description: 'application/x-ndjson body' },
+            '429': { description: 'Request budget spent; retry after Retry-After' },
+          },
         },
       },
       '/actors/{actor}': {
         delete: {
           summary: 'Erase an actor and their derived profiles',
           parameters: [{ name: 'actor', in: 'path', required: true, schema: { type: 'string' } }],
-          responses: { '200': { description: 'Count of erased events' } },
+          responses: {
+            '200': { description: 'Count of erased events' },
+            '429': { description: 'Request budget spent; retry after Retry-After' },
+          },
         },
       },
       '/deck/{id}/next': {
@@ -225,6 +266,7 @@ function openApiDocument(version: string): Record<string, unknown> {
           responses: {
             '200': { description: 'Cards in rank order, with optional reasons' },
             '501': { description: 'This server has no item store configured' },
+            '429': { description: 'Request budget spent; retry after Retry-After' },
           },
         },
       },
@@ -247,6 +289,9 @@ function openApiDocument(version: string): Record<string, unknown> {
 
 export function createServer(options: ServerOptions): SwipelineServer {
   const maxBody = options.maxBodyBytes ?? DEFAULT_MAX_BODY
+  const budget: RequestBudget | undefined =
+    options.budget === false ? undefined : createRequestBudget(options.budget ?? {})
+  const warn = options.warn ?? ((line: string) => process.stderr.write(`${line}\n`))
 
   function corsHeaders(request: IncomingMessage): Record<string, string> {
     const origin = allowedOrigin(options.cors, request.headers.origin)
@@ -255,6 +300,7 @@ export function createServer(options: ServerOptions): SwipelineServer {
       'access-control-allow-origin': origin,
       'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
       'access-control-allow-headers': 'authorization,content-type',
+      'access-control-expose-headers': 'retry-after',
       'access-control-max-age': '600',
       vary: 'origin',
     }
@@ -536,6 +582,23 @@ export function createServer(options: ServerOptions): SwipelineServer {
         return
       }
 
+      // Liveness probes must keep answering when a caller has spent its budget,
+      // or an orchestrator restarts a healthy server during a burst.
+      const isHealthCheck = parts.length === 1 && parts[0] === 'health'
+      if (budget && !isHealthCheck) {
+        const key = options.budgetKey?.(request) ?? request.socket.remoteAddress ?? 'unknown'
+        const decision = budget.take(key)
+        if (!decision.allowed) {
+          sendJson(
+            response,
+            429,
+            { error: 'too many requests' },
+            { ...cors, 'retry-after': String(decision.retryAfterSeconds) },
+          )
+          return
+        }
+      }
+
       if (parts.length === 1 && parts[0] === 'health') {
         if (request.method !== 'GET') return methodNotAllowed(response, 'GET', cors)
         sendJson(
@@ -599,6 +662,13 @@ export function createServer(options: ServerOptions): SwipelineServer {
       server.listen(port, host, () => {
         const address = server.address()
         const actualPort = typeof address === 'object' && address ? address.port : port
+        // Absence of a hook is a supported mode (the local playground), so this
+        // is a warning rather than a refusal — but only loopback makes it safe.
+        if (!options.authenticate && !isLoopbackHost(host)) {
+          warn(
+            `warning: serving without an authenticate hook on ${host}; anyone who can reach this port can read and erase any actor`,
+          )
+        }
         resolve({
           url: `http://${host}:${actualPort}`,
           port: actualPort,

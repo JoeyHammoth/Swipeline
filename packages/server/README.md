@@ -44,6 +44,27 @@ createServer({
 })
 ```
 
+## Request budget
+
+Every server limits each client with an in-process token bucket: 120 requests at
+once, then 2 a second. Over the budget it answers 429 with `Retry-After`;
+`GET /health` and CORS preflight are exempt.
+
+```ts
+createServer({ events, budget: { capacity: 60, refillPerSecond: 1 } })
+```
+
+Pass `budget: false` when a reverse proxy already limits requests, and
+`budgetKey` to key the bucket by a header that a trusted proxy overwrites. The
+budget is per process, not per cluster.
+
+## Binding beyond loopback
+
+`authenticate` is optional because the local playground runs without it. When the
+server binds to anything other than loopback with no hook configured, it writes
+one line to stderr naming the host and saying anyone who can reach the port can
+read and erase any actor. Pass `warn` to route that line to your own logger.
+
 ## CORS
 
 `cors` takes an origin or a list. Omit it and no CORS headers are sent. `*` and
