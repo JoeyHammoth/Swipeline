@@ -49,7 +49,9 @@ test('the run summary carries the filed issue link', () => {
 })
 
 test('a run without a summary file writes nothing and says so', () => {
-  assert.equal(recordSummary(['anything'], undefined), false)
+  // `null`, not `undefined`: an omitted argument falls back to the environment,
+  // and the runner sets GITHUB_STEP_SUMMARY, so only an explicit null means "none".
+  assert.equal(recordSummary(['anything'], null), false)
   assert.equal(recordSummary([], ''), false)
 })
 
