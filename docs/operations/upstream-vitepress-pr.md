@@ -154,4 +154,6 @@ The weekly `VitePress upstream` workflow builds the latest release into a
 throwaway site and scans the dialog, the button and a sidebar group with the same
 axe rule set this site uses. A release with no violations there means the patch
 can go: the run files one issue in this repository and fails, so this page is not
-the only thing that remembers.
+the only thing that remembers. A manual run of that workflow takes a `version`
+input and probes that release instead of the latest, which is how a candidate can be
+checked before the schedule reaches it.

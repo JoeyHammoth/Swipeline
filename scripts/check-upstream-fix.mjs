@@ -28,9 +28,17 @@ export function compareReleases(pinned, latest, probe) {
   return { pinned, latest, violations, fixed: violations.length === 0 }
 }
 
-/** The lines to print for a comparison, and whether the patch can be dropped. */
-export function reportLines({ pinned, latest, violations, fixed }) {
-  const lines = [`vitepress@${pinned} is pinned; ${latest} is the latest release.`]
+/**
+ * The lines to print for a comparison, and whether the patch can be dropped.
+ * `requested` says the version was named by the caller rather than looked up, so
+ * the header does not claim a week-old release is the latest one.
+ */
+export function reportLines({ pinned, latest, violations, fixed, requested = false }) {
+  const lines = [
+    requested
+      ? `vitepress@${pinned} is pinned; this run probed ${latest}.`
+      : `vitepress@${pinned} is pinned; ${latest} is the latest release.`,
+  ]
   if (fixed) {
     lines.push(
       `→ ${latest} carries the fix: bump the pin, drop the patch, and delete the check that guards it.`,
@@ -56,14 +64,18 @@ async function main() {
     return
   }
 
-  const latest = process.argv[2] ?? latestVersion()
-  if (latest === entry.version) {
+  // A version argument (or VITEPRESS_VERSION, which is how a manual workflow run
+  // passes one) probes that release instead of the latest. An explicit request is
+  // honoured even when it names the pinned version, since the answer is the point.
+  const requested = process.argv[2] ?? process.env.VITEPRESS_VERSION ?? null
+  const latest = requested ?? latestVersion()
+  if (!requested && latest === entry.version) {
     console.log(`vitepress@${latest} is both the pinned and the latest release; nothing newer.`)
     return
   }
 
   const result = compareReleases(entry.version, latest, await probeRelease(latest))
-  for (const line of reportLines(result)) console.log(line)
+  for (const line of reportLines({ ...result, requested: Boolean(requested) })) console.log(line)
   if (result.fixed) process.exitCode = 1
 }
 

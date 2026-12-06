@@ -13,6 +13,11 @@ on:
   schedule:
     - cron: "13 6 * * 1"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Probe this VitePress version instead of the latest release"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -50,12 +55,14 @@ jobs:
       - name: Compare the pinned release with the latest
         id: compare
         continue-on-error: true
+        env:
+          VITEPRESS_VERSION: ${{ inputs.version }}
         run: |
           set -o pipefail
           node scripts/check-upstream-fix.mjs | tee "$RUNNER_TEMP/report.txt"
 
       - name: File the reminder once
-        if: steps.compare.outcome == 'failure'
+        if: steps.compare.outcome == 'failure' && inputs.version == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

@@ -44,6 +44,18 @@ test('reports every remaining violation, in the order axe found them', () => {
   ])
 })
 
+test('names an explicitly probed version as one asked for, not as the latest', () => {
+  const result = compareReleases(
+    '1.6.4',
+    '1.6.3',
+    probe([{ id: 'nested-interactive', targets: ['.VPLocalSearchBox'] }]),
+  )
+  assert.equal(
+    reportLines({ ...result, requested: true })[0],
+    'vitepress@1.6.4 is pinned; this run probed 1.6.3.',
+  )
+})
+
 test('treats a probe with no results as fixed only when it found nothing', () => {
   assert.equal(compareReleases('1.6.4', '1.7.0', {}).fixed, true)
   assert.equal(compareReleases('1.6.4', '1.7.0', probe().violations).violations.length, 0)
