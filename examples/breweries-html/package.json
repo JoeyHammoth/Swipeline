@@ -13,7 +13,8 @@
   "dependencies": {
     "@swipeline/adapter-http-json": "workspace:*",
     "@swipeline/core": "workspace:*",
-    "@swipeline/element": "workspace:*"
+    "@swipeline/element": "workspace:*",
+    "@swipeline/store-indexeddb": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

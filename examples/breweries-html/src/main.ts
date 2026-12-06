@@ -1,19 +1,23 @@
 import type { Card } from '@swipeline/core'
 import { defineSwipeDeck } from '@swipeline/element'
+import { createIndexedDbStores } from '@swipeline/store-indexeddb'
 import { createBreweriesDeck } from '../../shared/breweries'
 import './app.css'
 
 // The element styles its own card; this style block travels with the custom
 // template because `renderCard` nodes live inside the element's shadow root.
+// Colours are the element's tokens with the light theme's values as fallbacks,
+// so the card follows a palette override instead of pinning light text that only
+// looked right on the dark page background — the card surface is near-white.
 const CARD_STYLES = `
   .brewery { display: grid; gap: 0.6rem; }
   .brewery__name { margin: 0; font-size: 1.25rem; line-height: 1.3; }
-  .brewery__type { margin: 0; color: #c9c4ff; }
-  .brewery__address { margin: 0; color: #d8d5ec; }
-  .brewery__link { justify-self: start; color: #c9c4ff; }
+  .brewery__type { margin: 0; color: var(--swl-color-muted, #4b5563); }
+  .brewery__address { margin: 0; }
+  .brewery__link { justify-self: start; color: var(--swl-color-accent, #1e40af); }
   .brewery__tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
-  .brewery__tags li { padding: 0.1rem 0.5rem; border-radius: 999px; background: #2a2a4a; font-size: 0.75rem; }
-  .brewery__attribution { margin: 0; font-size: 0.75rem; color: #a5a0c8; }
+  .brewery__tags li { padding: 0.1rem 0.5rem; border: 1px solid var(--swl-color-border, #8a8f9b); border-radius: 999px; background: var(--swl-color-bg, #ffffff); color: var(--swl-color-muted, #4b5563); font-size: 0.75rem; }
+  .brewery__attribution { margin: 0; font-size: 0.75rem; color: var(--swl-color-muted, #4b5563); }
   .brewery__attribution a { color: inherit; }
 `
 
@@ -75,8 +79,15 @@ defineSwipeDeck()
 const deck = document.createElement('swipe-deck')
 deck.setAttribute('label', 'Brewery deck')
 deck.renderCard = renderBrewery
-
-const store = createBreweriesDeck()
-deck.store = store
 root.append(deck)
-store.dispatch({ type: 'refill' })
+
+async function start(): Promise<void> {
+  // The IndexedDB log is the deck's memory: swipes and undo survive a reload,
+  // and the next visit does not re-offer a brewery the reader already judged.
+  const stores = await createIndexedDbStores({ name: 'swipeline-example-breweries' })
+  const store = createBreweriesDeck(stores.events)
+  deck.store = store
+  store.dispatch({ type: 'refill' })
+}
+
+void start()

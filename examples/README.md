@@ -8,7 +8,7 @@ Runnable demos that share one deck config across frameworks.
 | [`recipes-react`](./recipes-react) | React | TheMealDB | memory | Built (M1) |
 | [`papers-html`](./papers-html) | `<swipe-deck>` | arXiv | memory | Built (M2) |
 | [`movies-tmdb`](./movies-tmdb) | `<swipe-deck>` | TMDB via a server-side key | memory | Built (M2) |
-| [`breweries-html`](./breweries-html) | `<swipe-deck>` | Open Brewery DB via `adapter-http-json` | memory | Built |
+| [`breweries-html`](./breweries-html) | `<swipe-deck>` | Open Brewery DB via `adapter-http-json` | IndexedDB | Built |
 | [`conformance`](./conformance) | React + `<swipe-deck>` | fixture cards | memory | Test fixtures |
 | `books-vue` | Vue | Open Library | IndexedDB | M4 |
 | `books-svelte` | Svelte | Open Library | IndexedDB | M4 |

@@ -358,6 +358,9 @@ importers:
       '@swipeline/element':
         specifier: workspace:*
         version: link:../../packages/element
+      '@swipeline/store-indexeddb':
+        specifier: workspace:*
+        version: link:../../packages/store-indexeddb
     devDependencies:
       '@types/node':
         specifier: ^26.6.6

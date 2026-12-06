@@ -62,9 +62,11 @@ error with a retry button — since all three are things a person has to use.
 `movies-tmdb` needs `TMDB_API_KEY`; without it the app renders its error state,
 and that state must still pass.
 
-Last run 2026-12-07: 5/5 pages, 0 violations. Getting there required the three
-fixes recorded below, and `breweries-html` — the declarative HTTP-JSON deck — was
-clean on its first scan.
+Last run 2026-12-07: 5/5 pages, 0 violations. Getting there required the fixes
+recorded below. `breweries-html` — the declarative HTTP-JSON deck — passed its
+first scan while no card was on the surface; once a real brewery card rendered,
+its template's hand-picked light-on-dark colours failed contrast on the card
+surface the binding draws, which is why it now reads the palette tokens.
 
 ## Docs site (every push)
 
@@ -170,6 +172,12 @@ border from `#3a3d63` to `#6f74a8` (1.60:1 → 3.73:1).
   remove a custom card's links from focus; the preview is now `inert` too.
 - **The recipes example drew light text on the binding's white card.** It now sets
   the dark palette tokens on its root instead of only styling the page.
+- **The breweries example made the same mistake inside a card template.** Pale
+  lavender text and a dark tag pill read as intended against the page's dark
+  background, but the card itself is the binding's near-white surface. The
+  template now colours text, links and tags with the `--swl-color-*` tokens and
+  the light palette's values as fallbacks, so an override carries into the card
+  rather than a second palette being pinned in the example.
 
 ## Manual checklist
 
