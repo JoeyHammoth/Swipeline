@@ -21,6 +21,7 @@ real trade-off. One short record each; the reasoning matters more than the forma
 | [0014](./0014-biome-lint-format.md) | Biome for lint and format, not ESLint + Prettier | Accepted |
 | [0015](./0015-public-api-freeze.md) | Three promise levels, and a frozen public surface | Accepted |
 | [0016](./0016-versioned-docs-archive.md) | Versioned docs as a tag-built archive under `/v0/` | Accepted |
+| [0017](./0017-scoped-vite-override.md) | One Vite major for the apps, a scoped override for VitePress | Accepted |
 
 ## Not an ADR
 
