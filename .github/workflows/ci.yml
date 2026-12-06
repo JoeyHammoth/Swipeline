@@ -68,6 +68,14 @@ jobs:
       - name: Dependency boundaries (no framework imports outside bindings)
         run: pnpm check:boundaries
 
+      # Two copies of svelte fail the binding tests with invalid_bundler_config
+      # and read as a library bug; a mixed lockfile is how that happens (#94).
+      - name: One copy of svelte and vite across the workspace
+        run: pnpm deps:copies
+
+      - name: Dependency copy checker regression tests
+        run: pnpm deps:copies:test
+
       - name: Dependency license policy
         run: pnpm licenses:check
 

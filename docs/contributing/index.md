@@ -35,6 +35,26 @@ pnpm docs:dev
 Node 24+, pnpm 12 (pinned by `packageManager`). `pnpm lint` runs Biome; `pnpm
 typecheck` runs `tsc` in strict mode.
 
+## Tests
+
+`pnpm test` runs every package's suite under Vitest; `pnpm e2e` runs the binding
+conformance pages in Chromium. Two details in `vitest.config.ts` are load-bearing
+and easy to undo by accident:
+
+- The config resolves with `conditions: ['browser', …]`. Svelte 5.60's compiler
+  adds a side-effect-only import of `svelte/internal/init-operations` to every
+  component, and that subpath has a browser entry (the real DOM operations) and a
+  default one (a server no-op). Resolving it the way Node does takes the no-op
+  while `mount` comes from the client entry, so every render fails with
+  `invalid_bundler_config` and then `node.remove is not a function`. If a Svelte
+  bump fails that way, check the conditions before blaming Svelte.
+- The bare `svelte` specifier used to be aliased to `src/index-client.js` because
+  Node resolves it to the server build, which has no `mount()`. That alias is gone
+  on purpose: it fixed one half of the pair and broke the other.
+
+A workspace that resolves two copies of Svelte breaks the same way, so
+`pnpm deps:copies` fails CI when `svelte` or `vite` splits across projects.
+
 ## Good first issues
 
 | Kind | Where to start |
@@ -51,7 +71,7 @@ files to touch named in the issue.
 ## Review
 
 1. CI must be green: lint, typecheck, tests, build, publint, boundaries, licenses,
-   DCO, CodeQL, dependency review.
+   one copy of `svelte`/`vite`, DCO, CodeQL, dependency review.
 2. One maintainer approval; the reviewer checks interface, failure modes, defaults
    and tests.
 3. The PR template asks for evidence and merge risk — fill it in, it shortens

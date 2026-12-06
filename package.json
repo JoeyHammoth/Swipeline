@@ -22,6 +22,8 @@
     "publint": "pnpm -r --filter \"./packages/**\" exec publint",
     "attw": "pnpm -r --filter \"./packages/**\" --filter \"!@swipeline/svelte\" exec attw --pack . --exclude-entrypoints ./styles.css && pnpm --filter @swipeline/svelte exec attw --pack . --ignore-rules cjs-resolves-to-esm internal-resolution-error",
     "check:boundaries": "node scripts/check-boundaries.mjs",
+    "deps:copies": "node scripts/check-dependency-copies.mjs",
+    "deps:copies:test": "node --test scripts/check-dependency-copies.test.mjs",
     "examples:typecheck": "pnpm --filter \"./examples/**\" -r run typecheck",
     "examples:build": "pnpm --filter \"./examples/**\" -r run build",
     "e2e": "playwright test",
