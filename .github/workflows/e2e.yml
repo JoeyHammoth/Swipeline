@@ -2,9 +2,18 @@ name: E2E
 
 # Browser binding conformance: every binding's fixture page runs the shared suite
 # in Chromium. Path-filtered so unrelated PRs do not pay for a browser.
+#
+# Push runs matter for the same reason: a merged toolchain bump (a Vite major,
+# a new plugin version) changes how every fixture bundles, and before this the
+# browser suite only saw it on the next nightly run.
 on:
-  pull_request:
-    paths:
+  push:
+    branches: [main]
+    paths: &suite-paths
+      - "package.json"
+      - "pnpm-workspace.yaml"
+      - "pnpm-lock.yaml"
+      - "packages/**/package.json"
       - "packages/core/**"
       - "packages/gestures/**"
       - "packages/react/**"
@@ -18,8 +27,9 @@ on:
       - "examples/**"
       - "e2e/**"
       - "playwright.config.ts"
-      - "pnpm-lock.yaml"
       - ".github/workflows/e2e.yml"
+  pull_request:
+    paths: *suite-paths
   schedule:
     - cron: "23 5 * * *"
   workflow_dispatch:
@@ -68,8 +78,8 @@ jobs:
   examples:
     name: Example app accessibility
     # The example decks call live APIs and need four dev servers, so they are
-    # audited nightly and on demand rather than on every pull request.
-    if: github.event_name != 'pull_request'
+    # audited nightly and on demand rather than on every pull request or push.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
