@@ -8,7 +8,7 @@
  * what it would do and touches nothing.
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 
 export const REMINDER_TITLE = 'VitePress fixed the search markup: drop the patch'
 
@@ -26,6 +26,17 @@ See \`docs/operations/upstream-vitepress-pr.md\`.`
 /** The open issues that already carry the reminder, as numbers. */
 export function duplicates(issues) {
   return issues.filter((issue) => issue.title === REMINDER_TITLE).map((issue) => issue.number)
+}
+
+/**
+ * The line the run page shows. A filed issue is the one thing this script creates,
+ * and it returns after doing so, so the summary is where a reader finds the link
+ * without expanding the step log.
+ */
+export function summaryLines(decision, url = null) {
+  if (decision.action === 'skip') return [`Nothing filed: ${decision.reason}.`]
+  if (decision.dryRun) return [`Dry run: would file "${decision.title}".`]
+  return [`Filed "${decision.title}": ${url}`]
 }
 
 /** What a run should do, from the issues that are already open. */
@@ -67,15 +78,24 @@ function main() {
   const decision = plan({ issues: openIssues(), dryRun })
   if (decision.action === 'skip') {
     console.log(`Nothing to file: ${decision.reason}.`)
+    writeSummary([`Nothing filed: ${decision.reason}.`])
     return
   }
   if (dryRun) {
     console.log(`Would file: ${decision.title}`)
     console.log(body.split('\n')[0])
+    writeSummary(summaryLines(decision))
     return
   }
   const url = gh(['issue', 'create', '--title', decision.title, '--body', body])
   console.log(`Filed ${url}`)
+  writeSummary(summaryLines(decision, url))
+}
+
+/** Append to the run page when there is one; do nothing on a laptop. */
+function writeSummary(lines) {
+  const target = process.env.GITHUB_STEP_SUMMARY
+  if (target) appendFileSync(target, `${lines.join('\n')}\n`)
 }
 
 if (

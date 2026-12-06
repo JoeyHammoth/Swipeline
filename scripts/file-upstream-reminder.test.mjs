@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { duplicates, plan, REMINDER_TITLE } from './file-upstream-reminder.mjs'
+import { duplicates, plan, REMINDER_TITLE, summaryLines } from './file-upstream-reminder.mjs'
 
 const open = (number, title = REMINDER_TITLE) => ({ number, title })
 
@@ -24,6 +24,19 @@ test('matches the whole title, not a shared prefix', () => {
 test('reports every duplicate, so a stray pair is visible', () => {
   assert.deepEqual(duplicates([open(3), open(9), { number: 4, title: 'unrelated' }]), [3, 9])
   assert.equal(plan({ issues: [open(3), open(9)] }).reason, '#3 is already open')
+})
+
+test('the run summary carries the filed issue link', () => {
+  const decision = plan({ issues: [] })
+  assert.deepEqual(summaryLines(decision, 'https://github.com/o/r/issues/7'), [
+    `Filed "${REMINDER_TITLE}": https://github.com/o/r/issues/7`,
+  ])
+  assert.deepEqual(summaryLines(plan({ issues: [], dryRun: true })), [
+    `Dry run: would file "${REMINDER_TITLE}".`,
+  ])
+  assert.deepEqual(summaryLines(plan({ issues: [open(4)] })), [
+    'Nothing filed: #4 is already open.',
+  ])
 })
 
 test('a dry run keeps the decision but never asks to write', () => {

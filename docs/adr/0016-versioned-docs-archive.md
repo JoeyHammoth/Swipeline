@@ -74,3 +74,12 @@ A deploy does not pass the flag, so this decision stands for the published site:
 no tag means no archive, and the first release tag switches it on unchanged. Only
 the test run gains the snapshot, and the tag takes precedence over it whenever
 one exists.
+
+One consequence is visible in the snapshot and not on the site: the banner is
+labelled from the ref it was built from, so a HEAD snapshot says "Archived docs for
+v0.0.0-unreleased". That string is deliberate — on a test build it reads as
+"nothing has been released", where borrowing a version number nobody published
+would be a lie — and no deploy produces it. The archive spec asserts the
+`Archived docs for v0.` prefix rather than an exact label for this reason: the
+label is the tag on a release build and this placeholder in the snapshot, and a
+spec pinned to either one would fail the other.

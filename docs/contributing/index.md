@@ -61,9 +61,10 @@ The docs site has its own browser suite (`pnpm e2e:docs`): navigation, search,
 the appearance switch, the phone menu, console errors and an axe scan of the home
 page, a guide, the reference and an ADR, plus the search dialog with results, an
 open phone menu and the playground after a swipe, and the same surfaces under
-forced colours and reduced motion. When a `v0.*` tag exists the same run also
-checks the archived build under `/v0/`; before the first tag that spec skips,
-because there is no archive to check.
+forced colours and reduced motion. The same run also builds and checks the archive
+under `/v0/`: it archives the newest `v0.*` tag, or the last commit when there is
+none yet, which is why those specs run before the first release instead of
+skipping.
 
 ## Good first issues
 

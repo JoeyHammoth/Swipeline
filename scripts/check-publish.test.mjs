@@ -8,8 +8,39 @@ import {
   checkFirstPublish,
   checkPublished,
   checkPublishReadiness,
+  runbookSteps,
   scopeReport,
 } from './check-publish.mjs'
+
+test('a missing organisation and a missing token name two different steps', () => {
+  assert.deepEqual(runbookSteps({ scopeState: 'missing', hasToken: false }), [
+    {
+      step: 2,
+      title: 'create the @swipeline npm organisation',
+      detail: 'npm org ls swipeline → 404; a token cannot create it',
+    },
+    {
+      step: 4,
+      title: 'store the token as NPM_TOKEN on the npm-publish environment',
+      detail: 'this run has no credential',
+    },
+  ])
+})
+
+test('an existing scope leaves only the token step', () => {
+  const steps = runbookSteps({ scopeState: 'exists', hasToken: false })
+  assert.deepEqual(
+    steps.map((step) => step.step),
+    [4],
+  )
+  assert.deepEqual(runbookSteps({ scopeState: 'exists', hasToken: true }), [])
+})
+
+test('an organisation lookup that failed is reported, not called missing', () => {
+  const [step] = runbookSteps({ scopeState: { error: 'network unreachable' }, hasToken: true })
+  assert.equal(step.step, 2)
+  assert.match(step.detail, /network unreachable/)
+})
 
 /** A throwaway repository root holding one empty `packages` directory. */
 function fixture() {

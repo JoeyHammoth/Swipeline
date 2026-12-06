@@ -201,6 +201,42 @@ export const FIRST_PUBLISH = {
 }
 
 /**
+ * Which steps of the first-publish runbook are still unmet, in runbook order.
+ *
+ * The preflight can tell what is missing but the reader still had to open a
+ * ten-step page to find out what to do about it, and the two blockers have
+ * different owners: creating the organisation is an npm account action, storing a
+ * token is a repository secret. Naming the step puts the next action in the
+ * failing log.
+ */
+export function runbookSteps({
+  scope = '@swipeline',
+  scopeState = 'missing',
+  hasToken = false,
+} = {}) {
+  const name = scope.replace(/^@/, '')
+  const steps = []
+  if (scopeState !== 'exists') {
+    steps.push({
+      step: 2,
+      title: `create the ${scope} npm organisation`,
+      detail:
+        scopeState === 'missing'
+          ? `npm org ls ${name} → 404; a token cannot create it`
+          : `npm org ls ${name} failed: ${scopeState.error}`,
+    })
+  }
+  if (!hasToken) {
+    steps.push({
+      step: 4,
+      title: `store the token as NPM_TOKEN on the npm-publish environment`,
+      detail: 'this run has no credential',
+    })
+  }
+  return steps
+}
+
+/**
  * Whether the npm organisation that owns a scope exists.
  *
  * A token cannot create the scope it publishes into, so "no `@swipeline`
@@ -328,11 +364,12 @@ function main() {
     const scopes = [
       ...new Set(missing.map((spec) => spec.split('/')[0]).filter((name) => name.startsWith('@'))),
     ]
-    for (const scope of scopes) {
-      const report = scopeReport(scope)
+    const reports = scopes.map((scope) => scopeReport(scope))
+    for (const report of reports) {
+      const { scope } = report
       if (report.state === 'missing') {
         console.error(
-          `\nThe ${scope} npm scope does not exist yet (npm org ls ${report.name} → 404).\nA token cannot create it: the organisation must exist first.`,
+          `\nThe ${scope} npm scope does not exist yet (npm org ls ${report.name} → 404).`,
         )
       } else if (report.state === 'exists') {
         console.error(`\nThe ${scope} npm scope exists; only the credential is missing.`)
@@ -340,9 +377,14 @@ function main() {
         console.error(`\nCould not tell whether the ${scope} scope exists: ${report.state.error}`)
       }
     }
-    console.error(
-      '\nOIDC cannot create a package that does not exist: the first publish needs a\ngranular npm token for the @swipeline scope, stored as the NPM_TOKEN secret.',
-    )
+    const steps = runbookSteps({
+      scope: reports[0]?.scope ?? '@swipeline',
+      scopeState: reports[0]?.state ?? 'exists',
+      hasToken: Boolean(token),
+    })
+    console.error('\nStill missing, in runbook order:')
+    for (const step of steps) console.error(`  ${step.step}. ${step.title} — ${step.detail}`)
+    console.error('\nOIDC cannot create a package that does not exist.')
     console.error(`Runbook: ${FIRST_PUBLISH.runbook}`)
     console.error(`Tracking issue: ${FIRST_PUBLISH.issue}`)
     process.exit(1)
