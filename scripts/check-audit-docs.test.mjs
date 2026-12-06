@@ -15,6 +15,8 @@ passing.
 - **Binding conformance.** 7/7 checks per binding in the same run.
 
 Last run 2026-11-27: 4/4 pages, 0 violations.
+
+The suite is 37 tests in the docs suite; 2 skip until a \`v0.*\` tag exists.
 `
 
 const AXE = `export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] as const`
@@ -58,6 +60,7 @@ function withFixture(run, overrides) {
 }
 
 const report = (stats) => ({ stats: { expected: 24, unexpected: 0, skipped: 0, ...stats } })
+const docsReport = (stats) => report({ expected: 35, skipped: 2, ...stats })
 
 test('accepts an audit page that matches the suite and the run', () => {
   withFixture((root) => {
@@ -130,6 +133,70 @@ test('fails when there is no run report to compare against', () => {
     const { problems } = checkAuditDocs(root)
     assert.deepEqual(problems, ['no fixture run report to compare; run pnpm e2e first'])
   })
+})
+
+test('accepts a docs run that matches the page', () => {
+  withFixture((root) => {
+    assert.deepEqual(checkAuditDocs(root, { report: docsReport(), docs: true }).problems, [])
+  })
+})
+
+test('fails when the docs run executed a different number of tests', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({ expected: 38 }),
+      docs: true,
+    })
+    assert.deepEqual(problems, [
+      'docs/reference/a11y-audit.md records 37 tests in the docs suite; the docs run executed 40',
+    ])
+  })
+})
+
+test('fails when the docs run skipped more than the archive specs', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({ expected: 34, skipped: 3 }),
+      docs: true,
+    })
+    assert.deepEqual(problems, ['docs run: 3 tests skipped; the page allows 2 (the archive specs)'])
+  })
+})
+
+test('fails when the docs run had a failure', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({ unexpected: 1 }),
+      docs: true,
+    })
+    assert.deepEqual(problems, ['docs run: 1 test failed'])
+  })
+})
+
+test('fails when there is no docs run report to compare against', () => {
+  withFixture((root) => {
+    assert.deepEqual(checkAuditDocs(root, { docs: true }).problems, [
+      'no docs run report to compare; run pnpm e2e:docs first',
+    ])
+  })
+})
+
+test('fails when the page records no docs counts', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: docsReport(), docs: true })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-audit.md: no "N tests in the docs suite" result to compare the docs run against',
+        'docs/reference/a11y-audit.md: no "N skip until a v0.* tag exists" result to compare the docs run against',
+      ])
+    },
+    {
+      'docs/reference/a11y-audit.md': DOC.replace(
+        'The suite is 37 tests in the docs suite; 2 skip until a `v0.*` tag exists.',
+        '',
+      ),
+    },
+  )
 })
 
 test('compares the example run with the recorded page count', () => {

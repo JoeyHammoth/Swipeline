@@ -12,6 +12,7 @@
  * Usage:
  *   pnpm audit:docs              # after `pnpm e2e`
  *   pnpm audit:docs --examples   # after `pnpm e2e:examples`
+ *   pnpm audit:docs --docs       # after `pnpm e2e:docs`
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -24,6 +25,7 @@ const EXAMPLES = 'e2e/examples/example-apps.spec.ts'
 const REPORTS = {
   fixtures: 'test-results/audit-fixtures.json',
   examples: 'test-results/audit-examples.json',
+  docs: 'test-results/audit-docs-site.json',
 }
 
 /** Every backticked token on the line that lists the axe tag set. */
@@ -80,10 +82,10 @@ function runStats(report) {
  * `report` is the parsed JSON Playwright writes; tests inject it so they never
  * need a browser.
  */
-export function checkAuditDocs(root, { report, examples = false } = {}) {
+export function checkAuditDocs(root, { report, examples = false, docs = false } = {}) {
   const problems = []
   const markdown = readFileSync(join(root, DOC), 'utf8')
-  const suite = examples ? 'example' : 'fixture'
+  const suite = docs ? 'docs' : examples ? 'example' : 'fixture'
 
   const tags = claimedTags(markdown)
   const axeTags = codedTags(readFileSync(join(root, AXE), 'utf8'))
@@ -115,6 +117,42 @@ export function checkAuditDocs(root, { report, examples = false } = {}) {
     problems.push(`${DOC} records ${pages.value}/${pages.total} example pages`)
   } else if (apps.length !== pages.value) {
     problems.push(`${DOC} records ${pages.value} example pages; ${EXAMPLES} defines ${apps.length}`)
+  }
+
+  // The docs site has its own suite and its own report; it records a size rather
+  // than fixture counts, and the archive specs are expected to skip until there
+  // is a tag to build them from.
+  if (docs) {
+    const claimed = number(markdown, /(\d+) tests in the docs suite/)
+    const allowedSkips = number(markdown, /(\d+) skip until a `v0\.\*` tag exists/)
+    if (claimed === undefined) {
+      problems.push(`${DOC}: no "N tests in the docs suite" result to compare the docs run against`)
+    }
+    if (allowedSkips === undefined) {
+      problems.push(
+        `${DOC}: no "N skip until a v0.* tag exists" result to compare the docs run against`,
+      )
+    }
+    if (!report) {
+      problems.push('no docs run report to compare; run pnpm e2e:docs first')
+      return { problems }
+    }
+
+    const stats = runStats(report)
+    if (stats.unexpected > 0) {
+      problems.push(`docs run: ${stats.unexpected} test${stats.unexpected === 1 ? '' : 's'} failed`)
+    }
+    if (allowedSkips !== undefined && stats.skipped > allowedSkips) {
+      problems.push(
+        `docs run: ${stats.skipped} tests skipped; the page allows ${allowedSkips} (the archive specs)`,
+      )
+    }
+    if (claimed !== undefined && stats.expected + stats.skipped !== claimed) {
+      problems.push(
+        `${DOC} records ${claimed} tests in the docs suite; the docs run executed ${stats.expected + stats.skipped}`,
+      )
+    }
+    return { problems }
   }
 
   const documented = examples ? pages?.value : number(markdown, /(\d+) tests, all\s+passing/)
@@ -157,19 +195,25 @@ function readReport(path) {
 
 function main() {
   const args = process.argv.slice(2)
-  const unknown = args.filter((arg) => arg !== '--examples')
+  const unknown = args.filter((arg) => arg !== '--examples' && arg !== '--docs')
   if (unknown.length > 0) {
     console.error(`Unknown argument${unknown.length === 1 ? '' : 's'}: ${unknown.join(' ')}`)
-    console.error('Usage: pnpm audit:docs [--examples]')
+    console.error('Usage: pnpm audit:docs [--examples|--docs]')
     process.exit(2)
   }
 
   const examples = args.includes('--examples')
-  const suite = examples ? 'examples' : 'fixtures'
+  const docs = args.includes('--docs')
+  if (examples && docs) {
+    console.error('Use --examples or --docs, not both.')
+    process.exit(2)
+  }
+  const suite = docs ? 'docs' : examples ? 'examples' : 'fixtures'
   const report = readReport(join(process.cwd(), REPORTS[suite]))
   const { problems } = checkAuditDocs(process.cwd(), {
     ...(report ? { report } : {}),
     examples,
+    docs,
   })
 
   if (problems.length > 0) {
@@ -178,6 +222,12 @@ function main() {
     process.exit(1)
   }
 
+  if (docs) {
+    console.log(
+      'Audit docs match the docs suite: the run executed the tests the page records, and skipped no more than the archive specs.',
+    )
+    return
+  }
   console.log(
     examples
       ? 'Audit docs match the suite: the example run scanned every page the page records.'

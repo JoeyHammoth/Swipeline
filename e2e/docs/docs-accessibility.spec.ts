@@ -88,6 +88,25 @@ for (const mode of MODES) {
 
       expect(await accessibilityViolations(page)).toEqual([])
     })
+
+    test('the playground empty deck passes the WCAG A/AA rules', async ({ page }) => {
+      await page.goto('./playground')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+      // Swipe until the deck empties rather than counting the fixture's cards:
+      // the end state — an empty card, disabled exports, a full taste panel — is
+      // a different set of controls and the only one where they are disabled.
+      const like = page.getByRole('button', { name: 'Like', exact: true })
+      for (let swipe = 0; swipe < 12; swipe += 1) {
+        if (!(await like.isEnabled().catch(() => false))) break
+        await like.click()
+      }
+      await expect(
+        page.getByRole('heading', { name: 'You have seen every card in this deck' }),
+      ).toBeVisible()
+
+      expect(await accessibilityViolations(page)).toEqual([])
+    })
   })
 }
 

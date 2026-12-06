@@ -71,7 +71,10 @@ fixes recorded below.
 browser. It scans the home page, a guide, a reference page and an ADR in light
 and dark; the search dialog with results, before and after the selection moves
 and after the query changes; the playground after a swipe, where the taste bars
-and the "why this card" line first exist; and the open phone menu. Forced colours
+and the "why this card" line first exist, and again with every card swiped, where
+only the empty card and disabled exports are left; and the open phone menu. The
+suite is 37 tests in the docs suite; 2 skip until a `v0.*` tag exists, because
+there is no archive to check. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the
 dialog and the phone menu still work, and the forced-colours scan leaves out
 `color-contrast`, because the system owns the palette and axe then compares the

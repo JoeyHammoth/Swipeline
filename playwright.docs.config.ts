@@ -20,7 +20,12 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI
-    ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report/docs' }]]
+    ? [
+        ['github'],
+        ['html', { open: 'never', outputFolder: 'playwright-report/docs' }],
+        // `pnpm audit:docs --docs` compares the audit page with this summary.
+        ['json', { outputFile: 'test-results/audit-docs-site.json' }],
+      ]
     : 'list',
   use: {
     baseURL: `http://${HOST}:${PORT}${BASE}`,
