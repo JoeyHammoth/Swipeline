@@ -7,8 +7,10 @@
  * mean the render functions and the initialisation come from different halves,
  * and the symptom is `invalid_bundler_config`, which looks like a library bug. That
  * is how it reached CI once already (see #94), and a mixed lockfile is the way in.
- * Vite is checked for the same reason: a plugin built against one major and a
- * bundler from another is a silent misconfiguration rather than an error.
+ * React fails the same way from the other direction: a second copy makes every
+ * hook call invalid in whichever tree did not render the component. Vite is
+ * checked for the same reason: a plugin built against one major and a bundler
+ * from another is a silent misconfiguration rather than an error.
  *
  * Only each project's own dependencies are compared, which is why VitePress keeps
  * its own Vite without failing this: VitePress is not a workspace project, so its
@@ -20,7 +22,7 @@ import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 
 /** Dependencies whose copies must not be split across the workspace. */
-export const SINGLE_INSTANCE = ['svelte', 'vite']
+export const SINGLE_INSTANCE = ['svelte', 'vite', 'react', 'react-dom']
 
 const FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies']
 
@@ -83,9 +85,8 @@ function main() {
       }
     }
     console.error('\nAlign the manifests so one version satisfies every project. Two copies of')
-    console.error(
-      'svelte break the binding tests with invalid_bundler_config; see #94 and ADR-0017.',
-    )
+    console.error('svelte break the binding tests with invalid_bundler_config, and two copies')
+    console.error('of react break hooks with an invalid hook call; see #94 and ADR-0017.')
     process.exit(1)
   }
 

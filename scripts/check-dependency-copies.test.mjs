@@ -43,7 +43,7 @@ test('names each version and the projects that resolve it', () => {
 
 test('ignores names that are not watched and projects without the dependency', () => {
   const tree = [
-    project('root', {}, { react: entry('19.3.3') }),
+    project('root', {}, { vue: entry('3.5.0') }),
     project('other', {}, { vite: entry('8.4.1') }),
     project('empty'),
   ]
@@ -54,6 +54,18 @@ test('ignores names that are not watched and projects without the dependency', (
   assert.equal(checked, 1, 'only the watched dependency counts')
 })
 
-test('watches svelte and vite by default', () => {
-  assert.deepEqual([...SINGLE_INSTANCE].sort(), ['svelte', 'vite'])
+test('watches the frameworks that fail when duplicated', () => {
+  assert.deepEqual([...SINGLE_INSTANCE].sort(), ['react', 'react-dom', 'svelte', 'vite'])
+})
+
+test('reports a react split by package', () => {
+  const tree = [
+    project('root', {}, { react: entry('19.3.1') }),
+    project('example', { react: entry('18.3.1') }),
+  ]
+
+  assert.deepEqual(
+    copies(tree).duplicates.map((entry) => entry.name),
+    ['react'],
+  )
 })
