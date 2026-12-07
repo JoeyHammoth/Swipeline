@@ -43,8 +43,10 @@ function boot(args) {
   child.stderr.on('data', (chunk) => {
     output.stderr += chunk
   })
+  // `close`, not `exit`: it waits for stdout and stderr to flush, so a line the
+  // process wrote just before stopping is in the buffer when the check reads it.
   const exited = new Promise((resolve) =>
-    child.once('exit', (code, signal) => resolve({ code, signal })),
+    child.once('close', (code, signal) => resolve({ code, signal })),
   )
   running = { child, output, exited }
   return running
@@ -74,13 +76,26 @@ async function waitForListening(server) {
   return Number(LISTENING.exec(server.output.stdout)[1])
 }
 
+/**
+ * The startup lines are written after the listening line, so a chunk can still
+ * be in flight when the first one is seen; asserting at once is a race CI lost.
+ */
+async function waitFor(server, pattern, message, stream = 'stdout') {
+  const started = Date.now()
+  while (!pattern.test(server.output[stream])) {
+    if (server.child.exitCode !== null) fail(message)
+    if (Date.now() - started > TIMEOUT_MS) fail(message)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+}
+
 // Phase 1: a server on a public interface, whose budget and warning are visible.
 const first = boot(['serve', '--host', '0.0.0.0', '--port', '0'])
 const firstPort = await waitForListening(first)
 const base = `http://127.0.0.1:${firstPort}`
 
-expect(BUDGET_LINE.test(first.output.stdout), 'stdout is missing the request-budget line')
-expect(BIND_WARNING.test(first.output.stderr), 'stderr is missing the unauthenticated-bind warning')
+await waitFor(first, BUDGET_LINE, 'stdout is missing the request-budget line')
+await waitFor(first, BIND_WARNING, 'stderr is missing the unauthenticated-bind warning', 'stderr')
 
 // The default budget is 120 at once with a slow refill, so this lands on 429
 // well inside the loop even if a token or two is restored while it runs.
@@ -114,8 +129,9 @@ expect(/Server stopped\./.test(first.output.stdout), 'stdout is missing the stop
 const second = boot(['serve', '--port', '0', '--cards', CARDS_SOURCE])
 const secondPort = await waitForListening(second)
 
-expect(
-  /Serving cards from .+cards-source\.mjs at \/cards\./.test(second.output.stdout),
+await waitFor(
+  second,
+  /Serving cards from .+cards-source\.mjs at \/cards\./,
   'stdout is missing the cards line',
 )
 expect(
@@ -157,15 +173,15 @@ const third = boot([
 const thirdPort = await waitForListening(third)
 const thirdBase = `http://127.0.0.1:${thirdPort}`
 
-expect(
-  /Serving cards at \/cards\/fixture from .+cards-source\.mjs, \/cards\/meals from .+meals-source\.mjs\./.test(
-    third.output.stdout,
-  ),
+await waitFor(
+  third,
+  /Serving cards at \/cards\/fixture from .+cards-source\.mjs, \/cards\/meals from .+meals-source\.mjs\./,
   'stdout is missing the line naming both cards paths',
 )
 
-expect(
-  /Cards cache: fixture 7s per page\./.test(third.output.stdout),
+await waitFor(
+  third,
+  /Cards cache: fixture 7s per page\./,
   'stdout is missing the per-adapter cache line',
 )
 
