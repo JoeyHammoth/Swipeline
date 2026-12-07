@@ -438,6 +438,9 @@ importers:
       '@swipeline/element':
         specifier: workspace:*
         version: link:../../packages/element
+      '@swipeline/server':
+        specifier: workspace:*
+        version: link:../../packages/server
     devDependencies:
       '@types/node':
         specifier: ^26.6.6
@@ -694,9 +697,21 @@ importers:
 
   packages/cli:
     dependencies:
+      '@swipeline/adapter-arxiv':
+        specifier: workspace:*
+        version: link:../adapter-arxiv
       '@swipeline/adapter-http-json':
         specifier: workspace:*
         version: link:../adapter-http-json
+      '@swipeline/adapter-openlibrary':
+        specifier: workspace:*
+        version: link:../adapter-openlibrary
+      '@swipeline/adapter-themealdb':
+        specifier: workspace:*
+        version: link:../adapter-themealdb
+      '@swipeline/adapter-tmdb':
+        specifier: workspace:*
+        version: link:../adapter-tmdb
       '@swipeline/bench':
         specifier: workspace:*
         version: link:../bench

@@ -6,7 +6,7 @@ import type { BenchMetrics, BenchReport, StrategyName } from '@swipeline/bench'
 import { createUlid, type SwipeEvent } from '@swipeline/core'
 import { createSqliteStores } from '@swipeline/store-sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
-import { loadCardsModule } from '../src/cards.js'
+import { loadCardsAdapter } from '../src/cards.js'
 import { createDevServer } from '../src/dev.js'
 import { type CliIo, parseServeOptions, run, USAGE, validateHistoryFile } from '../src/index.js'
 import { CONFIG_FILE, initDeck, loadManifest } from '../src/init.js'
@@ -83,7 +83,24 @@ afterEach(async () => {
   directory = undefined
 })
 
-describe('loadCardsModule', () => {
+describe('loadCardsAdapter', () => {
+  it('resolves a first-party adapter by name', async () => {
+    const loaded = await loadCardsAdapter('arxiv')
+    expect(loaded.ok && loaded.adapter.id).toBe('arxiv')
+  })
+
+  it('explains a named adapter that needs a key', async () => {
+    const saved = process.env.TMDB_API_KEY
+    delete process.env.TMDB_API_KEY
+    try {
+      expect(await loadCardsAdapter('tmdb')).toEqual({
+        ok: false,
+        message: 'Could not build the tmdb adapter: TMDB_API_KEY is not set',
+      })
+    } finally {
+      if (saved !== undefined) process.env.TMDB_API_KEY = saved
+    }
+  })
   it('accepts a module that exports an adapter, by default export or as source', async () => {
     const root = await workspace()
     const named = join(root, 'named.mjs')
@@ -92,7 +109,7 @@ describe('loadCardsModule', () => {
       "export const source = { id: 'fixture', capabilities: { pagination: 'none' }, fetch: async () => ({ items: [] }), normalize: () => null }\n",
       'utf8',
     )
-    const fromSource = await loadCardsModule(named)
+    const fromSource = await loadCardsAdapter(named)
     expect(fromSource.ok && fromSource.adapter.id).toBe('fixture')
 
     const fallback = join(root, 'default.mjs')
@@ -101,7 +118,7 @@ describe('loadCardsModule', () => {
       "export default { id: 'fallback', capabilities: { pagination: 'none' }, fetch: async () => ({ items: [] }), normalize: () => null }\n",
       'utf8',
     )
-    const fromDefault = await loadCardsModule(fallback)
+    const fromDefault = await loadCardsAdapter(fallback)
     expect(fromDefault.ok && fromDefault.adapter.id).toBe('fallback')
   })
 
@@ -109,14 +126,17 @@ describe('loadCardsModule', () => {
     const root = await workspace()
     const plain = join(root, 'plain.mjs')
     await writeFile(plain, 'export const nothing = 1\n', 'utf8')
-    expect(await loadCardsModule(plain)).toEqual({
+    expect(await loadCardsAdapter(plain)).toEqual({
       ok: false,
       message: `${plain} must export a SourceAdapter as \`source\` or the default export`,
     })
 
-    const missing = await loadCardsModule(join(root, 'absent.mjs'))
+    const missing = await loadCardsAdapter(join(root, 'absent.mjs'))
     expect(missing.ok).toBe(false)
-    if (!missing.ok) expect(missing.message).toContain('Could not load')
+    if (!missing.ok) {
+      expect(missing.message).toContain('Could not load')
+      expect(missing.message).toContain('arxiv')
+    }
   })
 })
 

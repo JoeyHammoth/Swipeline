@@ -36,7 +36,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@swipeline/adapter-arxiv": "workspace:*",
     "@swipeline/adapter-http-json": "workspace:*",
+    "@swipeline/adapter-openlibrary": "workspace:*",
+    "@swipeline/adapter-themealdb": "workspace:*",
+    "@swipeline/adapter-tmdb": "workspace:*",
     "@swipeline/bench": "workspace:*",
     "@swipeline/core": "workspace:*",
     "@swipeline/server": "workspace:*",

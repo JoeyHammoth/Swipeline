@@ -69,13 +69,16 @@ restart.
 | `--host` | `127.0.0.1` | Bind address |
 | `--cors` | none | Allowed origin; repeat for more |
 | `--db` | none | SQLite file to persist the event log |
-| `--cards` | none | Module exporting a `SourceAdapter`; its cards are served at `GET /cards` |
+| `--cards` | none | Adapter name, or a module exporting a `SourceAdapter`; its cards are served at `GET /cards` |
 
-`--cards` names a file whose default export, or `source` export, is a
-`SourceAdapter`. Node strips types on import, so it may be `.ts`:
+`--cards` takes a first-party adapter name — `arxiv`, `books`/`openlibrary`,
+`mealdb`/`recipes`, `tmdb` (which needs `TMDB_API_KEY`) — or a file whose default
+export, or `source` export, is a `SourceAdapter`. Node strips types on import, so
+the file may be `.ts`:
 
 ```bash
-swipeline serve --cards ./arxiv-source.ts
+swipeline serve --cards arxiv
+swipeline serve --cards ./arxiv-source.ts --db ./swipes.db
 # GET /cards?query=privacy&cursor=30 -> { cards, nextCursor? }
 ```
 

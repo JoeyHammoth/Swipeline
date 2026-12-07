@@ -16,7 +16,7 @@ import {
   DEFAULT_BUDGET_REFILL_PER_SECOND,
 } from '@swipeline/server'
 import { createSqliteStores } from '@swipeline/store-sqlite'
-import { loadCardsModule } from './cards.js'
+import { loadCardsAdapter } from './cards.js'
 import { createDevServer } from './dev.js'
 import {
   addSource,
@@ -34,7 +34,7 @@ Usage:
   swipeline init [dir] [--template <name>] [--id <deckId>] [--force]
   swipeline source add <url> [--id <sourceId>] [--config <file>] [--deck <deckId>]
   swipeline dev [--config <file>] [--port <port>] [--db <file>] [--actor <id>]
-  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>] [--cards <module>]
+  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>] [--cards <adapter|module>]
   swipeline validate <history.jsonl>
   swipeline export <swipes.db> [--actor <id>] [--deck <id>] [--since <iso>] [--until <iso>] [--after <ulid>] [--limit <n>] [--out <file>]
   swipeline import <swipes.db> <history.jsonl>
@@ -67,8 +67,9 @@ export interface ServeOptions {
   /** SQLite file to persist the event log. Absent means memory-only. */
   db?: string
   /**
-   * Module that exports a `SourceAdapter` (as `source` or the default export).
-   * Its cards are served at `GET /cards`.
+   * A first-party adapter name (`arxiv`, `openlibrary`, `mealdb`, `tmdb`), or a
+   * module that exports a `SourceAdapter` as `source` or its default export. Its
+   * cards are served at `GET /cards`.
    */
   cards?: string
 }
@@ -248,7 +249,7 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
 
   let cards: { adapter: SourceAdapter } | undefined
   if (parsed.options.cards !== undefined) {
-    const loaded = await loadCardsModule(parsed.options.cards)
+    const loaded = await loadCardsAdapter(parsed.options.cards)
     if (!loaded.ok) {
       io.stderr(loaded.message)
       return 2

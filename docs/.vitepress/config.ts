@@ -105,6 +105,7 @@ export default defineConfig({
           { text: 'Write a UI binding', link: '/guides/write-a-binding' },
           { text: 'React Native', link: '/guides/react-native' },
           { text: 'Self-host the server', link: '/guides/self-host-the-server' },
+          { text: 'Serve cards from the server', link: '/guides/serve-cards' },
           { text: 'Server rendering', link: '/guides/server-rendering' },
           { text: 'Export and import history', link: '/guides/export-and-import' },
           { text: 'Upgrading', link: '/guides/upgrading' },

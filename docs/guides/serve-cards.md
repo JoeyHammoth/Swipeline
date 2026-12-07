@@ -1,0 +1,116 @@
+# Serve cards from the server
+
+`@swipeline/server` can serve one adapter's cards over HTTP. A browser cannot read
+a feed that sends no CORS header, and an API key must not reach the bundle, so
+this route is what an app fetches instead of growing a proxy of its own.
+
+```ts
+import { createArxivAdapter } from '@swipeline/adapter-arxiv'
+import { MemoryEventStore } from '@swipeline/core'
+import { createServer } from '@swipeline/server'
+
+const server = createServer({
+  events: new MemoryEventStore(),
+  cards: { adapter: createArxivAdapter({ limit: 30 }) },
+})
+const running = await server.listen(8787)
+```
+
+`GET /cards?query=…&cursor=…` answers with the page a deck loads:
+
+```json
+{ "cards": [{ "schemaVersion": 1, "id": "arxiv:2401.00001", "title": "…" }], "nextCursor": "30" }
+```
+
+Pass `path` to serve somewhere other than `/cards`. The route appears in
+`GET /openapi.json` only when `cards` is set, so the document keeps describing
+exactly what the process implements.
+
+## From the command line
+
+`swipeline serve --cards` takes a first-party adapter name:
+
+```bash
+swipeline serve --cards arxiv --port 8787
+swipeline serve --cards tmdb --port 8787   # needs TMDB_API_KEY
+```
+
+| Name | Source | Notes |
+|---|---|---|
+| `arxiv` | arXiv Atom API | 30 per page |
+| `books`, `openlibrary` | Open Library | Browses `subject:fiction` when there is no query |
+| `mealdb`, `recipes` | TheMealDB | The free test key |
+| `tmdb` | TMDB | Reads `TMDB_API_KEY`; refuses to start the route without it |
+
+A name wins over a path of the same name, so pick a file name that is not one of
+these if you mean a module.
+
+## Your own adapter
+
+`--cards` also takes a module. It must export a `SourceAdapter` as `source` or as
+the default export. Node strips types on import, so the file may be TypeScript:
+
+```ts
+// source.ts
+import { createOpenLibraryAdapter } from '@swipeline/adapter-openlibrary'
+
+export const source = createOpenLibraryAdapter({ limit: 40 })
+```
+
+```bash
+swipeline serve --cards ./source.ts
+```
+
+A source with no package behind it is a plain object:
+
+```ts
+// things-source.ts
+import { cardId, safeParseCard, type SourceAdapter } from '@swipeline/core'
+
+interface Thing {
+  id: number
+  name: string
+}
+
+export const source: SourceAdapter<Thing> = {
+  id: 'things',
+  capabilities: { pagination: 'none' },
+  async fetch() {
+    const response = await fetch('https://api.example.com/things')
+    return { items: (await response.json()) as Thing[] }
+  },
+  normalize(thing) {
+    const parsed = safeParseCard({
+      schemaVersion: 1,
+      id: cardId('things', String(thing.id)),
+      sourceId: 'things',
+      title: thing.name,
+      fetchedAt: new Date().toISOString(),
+    })
+    return parsed.success ? parsed.data : null
+  },
+}
+```
+
+## What the route does, and what it leaves out
+
+- It passes `query` and `cursor` to the adapter unchanged and drops records whose
+  `normalize` returns `null`, the same contract the engine applies.
+- It answers **502** when the source fails, because an empty deck and a broken
+  source look different to a person looking at the screen.
+- The server's request budget applies, so a client that overruns gets 429 with
+  `Retry-After`; `/health` stays exempt.
+- It does not cache. Every request is a source call: put a cache in front of it,
+  or pass an adapter that has one.
+- It does not forward `filters`, and a server serves one adapter per `cards`
+  option. Several decks need several servers or a route of your own.
+- Attribution travels with the cards, because the adapter sets it. Keep it in the
+  UI: arXiv, Open Library and TMDB all require theirs.
+
+## See also
+
+- [Self-host the server](./self-host-the-server) for auth, storage and the other
+  routes
+- [Write a source adapter](./write-an-adapter) for the `normalize` contract
+- [`examples/papers-html`](https://github.com/JoeyHammoth/Swipeline/tree/main/examples/papers-html)
+  mounts this route against arXiv with no key at all

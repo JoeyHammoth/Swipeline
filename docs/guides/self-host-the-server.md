@@ -79,9 +79,10 @@ createServer({ events, cards: { adapter: createArxivAdapter({ limit: 30 }) } })
 A failing source answers 502 rather than an empty page: an empty deck and a
 broken source are different things to a person looking at the screen.
 
-`swipeline serve --cards ./source.mjs` mounts the same route for a module that
-exports a `SourceAdapter` as its default export or as `source`, so the CLI needs
-the adapter without a line of glue code.
+`swipeline serve --cards arxiv` mounts the same route for a first-party adapter,
+and `--cards ./source.mjs` for a module that exports a `SourceAdapter` as its
+default export or as `source`. [Serve cards](./serve-cards) covers both, including
+the names and a module with no package behind it.
 
 ## Authentication
 

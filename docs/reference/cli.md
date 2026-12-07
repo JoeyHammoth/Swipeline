@@ -14,7 +14,7 @@ setup friction. Its own exports are internal — a program embedding the server 
 | `swipeline init [dir] [--template <name>] [--id <deckId>] [--force]` | Writes `swipeline.deck.json` and prints the next step for the detected framework |
 | `swipeline source add <url> [--id <sourceId>] [--config <file>] [--deck <deckId>]` | Fetches a sample, infers the field map and previews the cards it would produce |
 | `swipeline dev [--config <file>] [--port <port>] [--db <file>] [--actor <id>]` | Loads the source, serves a playground on the real API routes and records swipes in SQLite |
-| `swipeline serve [--port <port>] [--host <host>] [--cors <origin>]… [--db <file>] [--cards <module>]` | Starts the HTTP API; `--db` persists the event log in SQLite and `--cards` serves an adapter's cards at `GET /cards` |
+| `swipeline serve [--port <port>] [--host <host>] [--cors <origin>]… [--db <file>] [--cards <adapter\|module>]` | Starts the HTTP API; `--db` persists the event log in SQLite and `--cards` serves an adapter's cards at `GET /cards` — `arxiv`, `books`, `mealdb`, `tmdb`, or a module exporting a `SourceAdapter` |
 | `swipeline validate <history.jsonl>` | Validates every non-empty line against the `SwipeEvent` schema and reports line numbers |
 | `swipeline export <swipes.db> [--actor] [--deck] [--since] [--until] [--after] [--limit] [--out]` | Writes a stored history as JSONL |
 | `swipeline import <swipes.db> <history.jsonl>` | Validates the file, then appends it; a bad line imports nothing |
@@ -35,6 +35,7 @@ swipeline dev --config swipeline.deck.json
 swipeline serve --port 8787 --db ./swipes.db --cors http://localhost:5173
 
 # Serve an adapter's cards from the same process
+swipeline serve --cards arxiv
 swipeline serve --cards ./source.mjs
 
 # Move a history between machines
