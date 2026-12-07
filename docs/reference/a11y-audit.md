@@ -86,7 +86,9 @@ rule set cannot see.
 - **Two decks could not show a card at all — both fixed the same day.** arXiv
   sends no CORS header, so the papers fetch always failed; `papers-html` now goes
   through a Vite route that runs the adapter in Node, the shape `movies-tmdb`
-  already used. Open Library answered the books adapter's default `q=*` with 422;
+  already used, and that route is registered for `vite preview` as well so a
+  build serves real cards too. Open Library answered the books adapter's default
+  `q=*` with 422;
   the adapter now browses `subject:fiction` when there is no query. The nightly
   run reported both pages as passing either way, because an error state is one of
   the states it accepts. Filed as
@@ -96,7 +98,11 @@ rule set cannot see.
   full beneath the current one, and a long card pushed the actions below the fold.
   It is now clipped to a faded 4.5rem peek; it stays `aria-hidden` and `inert`, so
   nothing announces it. Filed as
-  [#101](https://github.com/JoeyHammoth/Swipeline/issues/101).
+  [#101](https://github.com/JoeyHammoth/Swipeline/issues/101). With the peek in
+  place the recipe card measured 395 px tall at 320×720 and its actions ended at
+  593 px, so they need no scroll; the instructions are a four-line excerpt, and
+  the whole text is still in the DOM. That is a measurement, not a second
+  photograph.
 - **Forced colours survive.** The card keeps a visible boundary and legible text;
   the disabled Undo label takes the platform's disabled colour (dark red in
   Chromium), which is the system's choice rather than a palette value.

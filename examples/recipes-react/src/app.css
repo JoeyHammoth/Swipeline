@@ -23,9 +23,13 @@ body {
   --swl-color-accent: #93c5fd;
 }
 
+/* A card is a glance surface: the photo and the head of the instructions leave
+   the actions in view at 320×720. The full text stays in the DOM, so a reader
+   that needs it gets it. */
 .recipe__photo {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
+  max-height: 30vh;
   object-fit: cover;
   border-radius: 0.75rem;
 }
@@ -60,6 +64,11 @@ body {
 }
 
 .recipe__body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
   margin: 0.75rem 0 0;
   color: var(--swl-color-fg, #f4f2ff);
 }

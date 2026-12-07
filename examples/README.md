@@ -37,7 +37,9 @@ enters the browser bundle.
 
 `papers-html` uses the same shape without a key: arXiv sends no
 `Access-Control-Allow-Origin`, so its Vite route runs the arXiv adapter in Node
-and the browser only ever sees normalized cards.
+and the browser only ever sees normalized cards. The dev and preview servers
+register the same handler, so `pnpm build && pnpm preview` exercises the built
+app; a deployment runs that handler in its own server.
 
 ## Browser conformance
 
