@@ -12,6 +12,7 @@ function page({ banner = true, label = 'v0.4.1', extra = '' } = {}) {
   return [
     '<!doctype html><html><head>',
     `<link rel="stylesheet" href="${BASE}assets/style.css">`,
+    '<title>Config | Swipeline</title>',
     '</head><body>',
     banner
       ? `<div class="version-banner" role="note">Archived docs for <strong>${label}</strong>. <a href="${SITE_ROOT}" target="_top">Read the current docs</a>.</div>`
@@ -29,13 +30,30 @@ function write(root, path, content) {
 }
 
 /**
+ * One page entry as `docs:archive` writes it: the page, the title its `#` heading
+ * gives it, and its headings in order. The fixture page renders exactly one
+ * `# Config` heading under a `Config | Swipeline` title, so an entry that matches
+ * it is the default.
+ */
+function pageEntry(page, { title = 'Config', headings = [{ level: 1, text: 'Config' }] } = {}) {
+  return { page, title, headings }
+}
+
+/** The page list for a fixture copy, one entry per built page but the 404. */
+function pageEntries(pages) {
+  return Object.keys(pages)
+    .filter((path) => path !== '404.html')
+    .map((path) => pageEntry(path))
+}
+
+/**
  * A throwaway built archive. `manifest` is the page list the archive build writes;
  * by default it names the pages in the fixture, so a test only spells it out when
  * the disagreement between the markdown and the copy is the thing under test.
  */
 function fixture(
   pages = { 'index.html': page(), 'reference/config.html': page() },
-  manifest = Object.keys(pages).filter((path) => path !== '404.html'),
+  manifest = pageEntries(pages),
 ) {
   const root = mkdtempSync(join(tmpdir(), 'swipeline-archive-'))
   for (const [path, html] of Object.entries(pages)) write(root, path, html)
@@ -152,7 +170,7 @@ test('fails a page the archived markdown promised but the copy does not have', (
       ])
     },
     { 'index.html': page() },
-    ['index.html', 'reference/config.html'],
+    [pageEntry('index.html'), pageEntry('reference/config.html')],
   )
 })
 
@@ -165,7 +183,7 @@ test('fails a page left over from another ref', () => {
       ])
     },
     { 'index.html': page(), 'reference/config.html': page() },
-    ['reference/config.html'],
+    [pageEntry('reference/config.html')],
   )
 })
 
@@ -174,11 +192,91 @@ test('fails an archive with no page list, and says how to write one', () => {
   try {
     write(root, 'index.html', page())
     assert.deepEqual(checkArchive({ dir: root, base: BASE }).problems, [
-      `${root}: no .archive.json; rebuild with pnpm docs:archive so the copy lists the pages it promised`,
+      `${root}: no usable .archive.json; rebuild with pnpm docs:archive so the copy lists the pages, titles and headings it promised`,
     ])
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('fails an old page list that names pages but carries no headings', () => {
+  const root = mkdtempSync(join(tmpdir(), 'swipeline-archive-'))
+  try {
+    write(root, 'index.html', page())
+    write(root, '.archive.json', JSON.stringify({ ref: 'v0.4.1', pages: ['index.html'] }))
+    assert.deepEqual(checkArchive({ dir: root, base: BASE }).problems, [
+      `${root}: no usable .archive.json; rebuild with pnpm docs:archive so the copy lists the pages, titles and headings it promised`,
+    ])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('fails a page whose title belongs to another page', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'reference/config.html')}: <title> says "Guide | Swipeline", but the markdown titles the page "Config"`,
+      ])
+    },
+    {
+      'index.html': page(),
+      'reference/config.html': page().replace('Config | Swipeline', 'Guide | Swipeline'),
+    },
+  )
+})
+
+test('fails a page that lost a heading its markdown has', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'reference/config.html')}: the markdown's ### "Usage" heading is not on the page`,
+      ])
+    },
+    { 'index.html': page(), 'reference/config.html': page() },
+    [
+      pageEntry('index.html'),
+      pageEntry('reference/config.html', {
+        headings: [
+          { level: 1, text: 'Config' },
+          { level: 3, text: 'Usage' },
+        ],
+      }),
+    ],
+  )
+})
+
+test('fails a page whose headings are in a different order', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'reference/config.html')}: the markdown's # "Config" heading is not on the page`,
+      ])
+    },
+    { 'index.html': page(), 'reference/config.html': page({ extra: '<h2>Usage</h2>' }) },
+    [
+      pageEntry('index.html'),
+      pageEntry('reference/config.html', {
+        headings: [
+          { level: 2, text: 'Usage' },
+          { level: 1, text: 'Config' },
+        ],
+      }),
+    ],
+  )
+})
+
+test('accepts a heading the markdown does not have, as the home layout renders', () => {
+  withFixture(
+    (root) => {
+      assert.deepEqual(checkArchive({ dir: root, base: BASE }).problems, [])
+    },
+    { 'index.html': page({ extra: '<h2>A block the markdown does not have</h2>' }) },
+    [pageEntry('index.html')],
+  )
 })
 
 test('names the ref the copy was built from', () => {

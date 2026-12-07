@@ -16,15 +16,17 @@ This page records results from a run, not intentions.
 ## Automated results
 
 Run on 2026-12-07, Chromium, `PLAYWRIGHT_CHANNEL=chrome pnpm e2e` — 33 tests, all
-passing. (The bundled Chromium cannot install on this machine; CI uses
-Playwright's pinned build.) `e2e.yml` runs the same specs on pull requests that
-touch the bindings, nightly and on demand.
+passing in the Chromium project. (The bundled Chromium cannot install on this
+machine; CI uses Playwright's pinned build.) `pnpm e2e` adds the WebKit run
+recorded under Touch when its browser is installed. `e2e.yml` runs the same specs
+on pull requests that touch the bindings, nightly and on demand.
 
 The counts below are not transcribed by hand and left to rot: `pnpm audit:docs`
 compares this page with the specs — the axe tag set, the conformance check
 count, the number of example apps — and with the JSON report Playwright writes
-during the run, and `e2e.yml` runs it after each suite. A new test, a dropped
-tag or a skipped test fails the job until this page is updated.
+during the run. `e2e.yml` runs it after each suite, and `pnpm audit:docs --webkit`
+compares the WebKit pass count below with that run's own report. A new test, a
+dropped tag or a skipped test fails the job until this page is updated.
 
 **axe**, with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`:
 
@@ -54,11 +56,12 @@ tag or a skipped test fails the job until this page is updated.
   `touch-action: pan-y` is what leaves a vertical pan to the page. The same run
   reads that computed value on every fixture card and fails one left at `auto`,
   and `playwright.webkit.config.ts` runs the whole browser suite in Safari's
-  engine, in its own `e2e.yml` step, minus the DevTools-protocol swipe WebKit
+  engine from the same `e2e.yml` step, minus the DevTools-protocol swipe WebKit
   cannot be handed: conformance, axe, keyboard, reflow, target size, reduced
   motion, hydration and eight tap checks. A real finger tap there reports
   `pointerType: 'touch'`, a tap on the card is not a commit, and a tap on Like
-  advances the deck. 33/33 passed on 2026-12-07; the bundled WebKit needs a newer
+  advances the deck. 33/33 passed on 2026-12-07, and `pnpm audit:docs --webkit`
+  compares that count with the run's report; the bundled WebKit needs a newer
   macOS than this machine has, so CI is where that run happens.
 - **Announcements.** After an advance the React live region holds the new card's
   title and position, and a state change that leaves the card in place leaves it
@@ -153,8 +156,10 @@ compares it with the page list `docs:archive` wrote beside the copy, taken from
 the markdown tree it built: a page with no banner, an asset or link served from
 the current site instead of `/v0/`, a page the archived markdown has and the copy
 does not, a page left over from an earlier ref, or an empty copy all fail the step
-rather than a reader's first click. It reports the count as well — 75 pages, one
-per markdown page, on the last build. Forced colours
+rather than a reader's first click. Each page's `<title>` and headings are
+compared with the markdown that built it as well, so a copy of the wrong page
+fails like a missing one. It reports the count as well — 75 pages, one per
+markdown page, on the last build. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the
 dialog and the phone menu still work, and the forced-colours scan leaves out
 `color-contrast`, because the system owns the palette and axe then compares the

@@ -9,9 +9,10 @@
  * yet. `--fallback-head` archives the last commit instead, which is what the docs
  * suite uses so its archive specs run before the first tag.
  *
- * With the copy it writes `.archive.json`: the ref and one HTML page per markdown
- * file in that ref's docs tree. `check-archive.mjs` reads it to compare what was
- * built with what the archived tree promised.
+ * With the copy it writes `.archive.json`: the ref and, for one HTML page per
+ * markdown file in that ref's docs tree, the title and headings that page renders.
+ * `check-archive.mjs` reads it to compare what was built with what the archived
+ * tree promised.
  */
 import { execFileSync } from 'node:child_process'
 import {
@@ -19,6 +20,7 @@ import {
   existsSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -104,10 +106,69 @@ export function documentedRoute(relativePath) {
 }
 
 /**
- * Every page a build of `docsDir` emits, from the markdown that build reads.
- * `.vitepress` holds the config and theme rather than pages. Markdown under
- * `public/` counts: VitePress copies those files verbatim *and* builds each one as
- * a page, which is how `public/brand/ATTRIBUTION.md` becomes an openable page.
+ * Inline markdown as the words a heading shows: a link or image keeps its text,
+ * and code ticks, emphasis markers, inline HTML and backslash escapes go. A
+ * heading is compared with the rendered HTML, so anything that only exists in
+ * the source (a link target, a `{#id}`) has to come off.
+ */
+function inlineText(markdown) {
+  return markdown
+    .replace(/!\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/(\*\*|__)([\s\S]*?)\1/g, '$2')
+    .replace(/(?<![\w])([*_])([\s\S]+?)\1(?![\w])/g, '$2')
+    .replace(/\\([\\`*_{}[\]()#+\-.!])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * The title and headings a markdown page renders: the first `#` heading is the
+ * page title VitePress puts in `<title>`, and every heading is listed in order.
+ * The frontmatter block is not content, and a `#` inside fenced code is a comment
+ * rather than a heading. The docs use ATX headings; a setext one is not part of the
+ * list, and the check treats a heading it does not expect as extra rather than as
+ * a disagreement.
+ */
+export function pageHeadings(markdown) {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n')
+  let start = 0
+  if (lines[0] === '---') {
+    const end = lines.indexOf('---', 1)
+    if (end !== -1) start = end + 1
+  }
+  const headings = []
+  let fence = null
+  for (let index = start; index < lines.length; index += 1) {
+    const line = lines[index]
+    const open = /^\s{0,3}(`{3,}|~{3,})/.exec(line)
+    if (open) {
+      const marker = open[1]
+      if (!fence) fence = { char: marker[0], length: marker.length }
+      else if (marker[0] === fence.char && marker.length >= fence.length) fence = null
+      continue
+    }
+    if (fence) continue
+    // A closing run of `#` needs the space before it, so `C#` keeps its hash.
+    const heading = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(line)
+    if (!heading) continue
+    headings.push({
+      level: heading[1].length,
+      text: inlineText(heading[2].replace(/\s*\{#[^}]*\}\s*$/, '')),
+    })
+  }
+  const title = headings.find((heading) => heading.level === 1)?.text ?? null
+  return { title, headings }
+}
+
+/**
+ * Every page a build of `docsDir` emits, from the markdown that build reads: the
+ * page it becomes and the title and headings it renders. `.vitepress` holds the
+ * config and theme rather than pages. Markdown under `public/` counts: VitePress
+ * copies those files verbatim *and* builds each one as a page, which is how
+ * `public/brand/ATTRIBUTION.md` becomes an openable page.
  *
  * Paths are relative to the docs root with `/` separators, so the list means the
  * same pages on any platform.
@@ -120,12 +181,13 @@ export function documentedPages(docsDir) {
       const path = join(current, entry)
       if (statSync(path).isDirectory()) walk(path)
       else if (entry.endsWith('.md')) {
-        pages.push(documentedRoute(relative(docsDir, path).split(sep).join('/')))
+        const page = documentedRoute(relative(docsDir, path).split(sep).join('/'))
+        pages.push({ page, ...pageHeadings(readFileSync(path, 'utf8')) })
       }
     }
   }
   walk(docsDir)
-  return pages.sort()
+  return pages.sort((left, right) => (left.page < right.page ? -1 : 1))
 }
 
 function run(command, args, cwd, env = {}) {

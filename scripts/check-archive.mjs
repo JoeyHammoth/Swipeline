@@ -10,8 +10,10 @@
  * directory could be empty after a failed copy; or a page could be missing, or
  * left over from a different ref. This walks the built HTML, compares it with the
  * page list `docs:archive` wrote from the archived markdown, and fails on any of
- * those. It never builds anything, so it is cheap enough to run beside the deploy
- * and before the docs suite serves the site.
+ * those. It also compares each page's `<title>` and headings with the markdown that
+ * built it, so a copy that is really another page is caught here too. It never
+ * builds anything, so it is cheap enough to run beside the deploy and before the
+ * docs suite serves the site.
  *
  * Usage:
  *   pnpm docs:archive:check                   # after `pnpm docs:build && pnpm docs:archive`
@@ -75,10 +77,110 @@ export function pageProblems(html, { base, siteRoot }) {
 }
 
 /**
- * The page list `docs-archive.mjs` wrote beside the copy: the ref it built and the
- * page each markdown file in that ref's docs tree becomes. `null` means the
- * archive was copied by hand or by an older script, and there is nothing to
- * compare the built pages with.
+ * Inline text of one piece of HTML: tags, comments, character references and the
+ * zero-width space VitePress puts in a heading's permalink anchor all come off, so
+ * two renderings of the same words compare equal.
+ */
+function pageText(html) {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\u200b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** The text of the built page's `<title>`, which is the page title and site title. */
+export function pageTitle(html) {
+  const match = /<title>([\s\S]*?)<\/title>/i.exec(html)
+  return match ? pageText(match[1]) : undefined
+}
+
+/**
+ * The headings a built page shows, in order. The site's own chrome comes off first:
+ * the sidebar's group titles are headings too, and only the page's belong here.
+ */
+export function pageHeadings(html) {
+  let body = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+  for (const tag of ['header', 'aside', 'nav', 'footer']) {
+    body = body.replace(new RegExp(`<${tag}[\\s\\S]*?<\\/${tag}>`, 'gi'), '')
+  }
+  body = body.replace(/<a class="header-anchor"[\s\S]*?<\/a>/gi, '')
+  return [...body.matchAll(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi)].map((match) => ({
+    level: Number(match[1]),
+    text: pageText(match[2]),
+  }))
+}
+
+/**
+ * Compare one built page with the markdown it was built from: the `<title>` names
+ * the page's `#` heading, and the page shows the markdown's headings in the order
+ * the markdown has them. A copy that is really another page — the failure a reader
+ * notices first — fails here even though its banner and links are right. Headings
+ * the markdown does not have are allowed: the home layout's hero and an HTML block
+ * inside a page add headings of their own, and they belong to the page rather than
+ * being evidence of the wrong one.
+ */
+export function contentProblems(html, { title, headings }) {
+  const problems = []
+  const builtTitle = pageTitle(html)
+  if (title && !(builtTitle ?? '').startsWith(title)) {
+    problems.push(
+      `<title> says ${JSON.stringify(builtTitle ?? '')}, but the markdown titles the page ${JSON.stringify(title)}`,
+    )
+  }
+  const built = pageHeadings(html)
+  let cursor = 0
+  for (const heading of headings) {
+    let found = false
+    for (let index = cursor; index < built.length; index += 1) {
+      if (built[index].level === heading.level && built[index].text === heading.text) {
+        cursor = index + 1
+        found = true
+        break
+      }
+    }
+    if (!found) {
+      problems.push(
+        `the markdown's ${'#'.repeat(heading.level)} ${JSON.stringify(heading.text)} heading is not on the page`,
+      )
+      break
+    }
+  }
+  return problems
+}
+
+/** One page entry in the manifest `docs-archive.mjs` writes beside the copy. */
+function isPageEntry(entry) {
+  return (
+    typeof entry?.page === 'string' &&
+    (entry.title === null || typeof entry.title === 'string') &&
+    Array.isArray(entry.headings) &&
+    entry.headings.every(
+      (heading) =>
+        Number.isInteger(heading?.level) &&
+        heading.level >= 1 &&
+        heading.level <= 6 &&
+        typeof heading.text === 'string',
+    )
+  )
+}
+
+/**
+ * The page list `docs-archive.mjs` wrote beside the copy: the ref it built and, per
+ * page, the title and headings the archived markdown gives it. `null` means the
+ * archive was copied by hand or by an older script, and there is nothing to compare
+ * the built pages with.
  */
 export function readManifest(dir) {
   const path = join(dir, ARCHIVE_MANIFEST)
@@ -87,7 +189,7 @@ export function readManifest(dir) {
     const manifest = JSON.parse(readFileSync(path, 'utf8'))
     if (typeof manifest?.ref !== 'string') return null
     const pages = manifest.pages
-    if (!Array.isArray(pages) || !pages.every((page) => typeof page === 'string')) return null
+    if (!Array.isArray(pages) || !pages.every(isPageEntry)) return null
     return { ref: manifest.ref, label: String(manifest.label ?? manifest.ref), pages }
   } catch {
     return null
@@ -102,7 +204,7 @@ export function readManifest(dir) {
  */
 export function pageSetProblems(dir, pages, { ref, pages: expected }) {
   const built = new Set(pages.map((page) => relative(dir, page).split(sep).join('/')))
-  const documented = new Set(expected)
+  const documented = new Set(expected.map((entry) => entry.page))
   const problems = []
   for (const page of [...documented].sort()) {
     if (!built.has(page)) {
@@ -145,23 +247,31 @@ export function checkArchive({
   const pages = archivePages(dir).filter((page) => basename(page) !== '404.html')
   const problems = []
   if (pages.length === 0) problems.push(`${dir}: the archive holds no pages`)
-  const siteRoot = base.replace(/v0\/$/, '')
-  for (const page of pages) {
-    for (const problem of pageProblems(readFileSync(page, 'utf8'), { base, siteRoot })) {
-      problems.push(`${page}: ${problem}`)
-    }
-  }
 
   // An empty copy is already named above; otherwise the pages have to match the
   // markdown tree the archive was built from, which only the build itself knows.
   const manifest = readManifest(dir)
+  const expected = manifest && new Map(manifest.pages.map((entry) => [entry.page, entry]))
   if (pages.length > 0) {
     if (!manifest) {
       problems.push(
-        `${dir}: no ${ARCHIVE_MANIFEST}; rebuild with pnpm docs:archive so the copy lists the pages it promised`,
+        `${dir}: no usable ${ARCHIVE_MANIFEST}; rebuild with pnpm docs:archive so the copy lists the pages, titles and headings it promised`,
       )
     } else {
       problems.push(...pageSetProblems(dir, pages, manifest))
+    }
+  }
+
+  const siteRoot = base.replace(/v0\/$/, '')
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8')
+    for (const problem of pageProblems(html, { base, siteRoot }))
+      problems.push(`${page}: ${problem}`)
+    // A page the markdown does not have is already named by the page-set check;
+    // there is no expectation to compare it with here.
+    const entry = expected?.get(relative(dir, page).split(sep).join('/'))
+    if (entry) {
+      for (const problem of contentProblems(html, entry)) problems.push(`${page}: ${problem}`)
     }
   }
   return { pages, problems, manifest }
@@ -190,7 +300,7 @@ function main() {
     return
   }
   console.log(
-    `The archive holds ${pages.length} pages, one per markdown page at ${manifest?.ref ?? 'the archived ref'}: each names its v0.x snapshot, and its assets and links stay inside /v0/.`,
+    `The archive holds ${pages.length} pages, one per markdown page at ${manifest?.ref ?? 'the archived ref'}: each names its v0.x snapshot, matches the title and headings of its markdown, and keeps its assets and links inside /v0/.`,
   )
 }
 

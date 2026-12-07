@@ -11,6 +11,7 @@
  *
  * Usage:
  *   pnpm audit:docs              # after `pnpm e2e`
+ *   pnpm audit:docs --webkit     # after `pnpm e2e:webkit`
  *   pnpm audit:docs --examples   # after `pnpm e2e:examples`
  *   pnpm audit:docs --docs       # after `pnpm e2e:docs`
  */
@@ -24,6 +25,7 @@ const CONFORMANCE = 'e2e/binding-conformance.spec.ts'
 const EXAMPLES = 'e2e/examples/example-apps.spec.ts'
 const REPORTS = {
   fixtures: 'test-results/audit-fixtures.json',
+  webkit: 'test-results/audit-webkit.json',
   examples: 'test-results/audit-examples.json',
   docs: 'test-results/audit-docs-site.json',
 }
@@ -130,7 +132,10 @@ function runStats(report) {
  * `report` is the parsed JSON Playwright writes; tests inject it so they never
  * need a browser.
  */
-export function checkAuditDocs(root, { report, examples = false, docs = false } = {}) {
+export function checkAuditDocs(
+  root,
+  { report, examples = false, docs = false, webkit = false } = {},
+) {
   const problems = []
   const markdown = readFileSync(join(root, DOC), 'utf8')
   const suite = docs ? 'docs' : examples ? 'example' : 'fixture'
@@ -170,6 +175,41 @@ export function checkAuditDocs(root, { report, examples = false, docs = false } 
     problems.push(`${DOC} records ${pages.value}/${pages.total} example pages`)
   } else if (apps.length !== pages.value) {
     problems.push(`${DOC} records ${pages.value} example pages; ${EXAMPLES} defines ${apps.length}`)
+  }
+
+  // WebKit is the same fixture suite in Safari's engine, and the page records a
+  // pass count rather than a fixture number: `N/N passed on <date>`, which has to
+  // be the run's own test count. The WebKit config excludes what it cannot run
+  // (`e2e/touch-gestures.spec.ts`) instead of skipping it.
+  if (webkit) {
+    const claimed = ratio(markdown, /(\d+)\/(\d+) passed on \d{4}-\d{2}-\d{2}/, 'tests')
+    if (!claimed) {
+      problems.push(`${DOC}: no "N/N passed on <date>" WebKit result to compare the run against`)
+    } else if (claimed.value !== claimed.total) {
+      problems.push(`${DOC} records ${claimed.value}/${claimed.total} WebKit tests`)
+    }
+    if (!report) {
+      problems.push('no WebKit run report to compare; run pnpm e2e:webkit first')
+      return { problems }
+    }
+
+    const stats = runStats(report)
+    if (stats.unexpected > 0) {
+      problems.push(
+        `WebKit run: ${stats.unexpected} test${stats.unexpected === 1 ? '' : 's'} failed`,
+      )
+    }
+    if (stats.skipped > 0) {
+      problems.push(
+        `WebKit run: ${stats.skipped} test${stats.skipped === 1 ? '' : 's'} skipped; the WebKit config excludes what it cannot run rather than skipping it`,
+      )
+    }
+    if (claimed && stats.expected !== claimed.total) {
+      problems.push(
+        `${DOC} records ${claimed.total} WebKit tests; the WebKit run executed ${stats.expected}`,
+      )
+    }
+    return { problems }
   }
 
   // The docs site has its own suite and its own report; it records a size rather
@@ -258,23 +298,27 @@ function readReport(path) {
 
 function main() {
   const args = process.argv.slice(2)
-  const unknown = args.filter((arg) => arg !== '--examples' && arg !== '--docs')
+  const unknown = args.filter(
+    (arg) => arg !== '--examples' && arg !== '--docs' && arg !== '--webkit',
+  )
   if (unknown.length > 0) {
     console.error(`Unknown argument${unknown.length === 1 ? '' : 's'}: ${unknown.join(' ')}`)
-    console.error('Usage: pnpm audit:docs [--examples|--docs]')
+    console.error('Usage: pnpm audit:docs [--webkit|--examples|--docs]')
     process.exit(2)
   }
 
+  const webkit = args.includes('--webkit')
   const examples = args.includes('--examples')
   const docs = args.includes('--docs')
-  if (examples && docs) {
-    console.error('Use --examples or --docs, not both.')
+  if ([webkit, examples, docs].filter(Boolean).length > 1) {
+    console.error('Use one of --webkit, --examples or --docs.')
     process.exit(2)
   }
-  const suite = docs ? 'docs' : examples ? 'examples' : 'fixtures'
+  const suite = docs ? 'docs' : webkit ? 'webkit' : examples ? 'examples' : 'fixtures'
   const report = readReport(join(process.cwd(), REPORTS[suite]))
   const { problems } = checkAuditDocs(process.cwd(), {
     ...(report ? { report } : {}),
+    webkit,
     examples,
     docs,
   })
@@ -288,6 +332,12 @@ function main() {
   if (docs) {
     console.log(
       'Audit docs match the docs suite: the run executed the tests the page records, and skipped none.',
+    )
+    return
+  }
+  if (webkit) {
+    console.log(
+      'Audit docs match the WebKit run: the run executed the tests the page records, and skipped none.',
     )
     return
   }

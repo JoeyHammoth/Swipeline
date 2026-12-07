@@ -11,7 +11,8 @@ export default defineConfig({
   // against a server it was never written for.
   // The WebKit-only touch spec has its own config (`playwright.webkit.config.ts`):
   // Playwright's bundled WebKit needs a newer macOS than some dev machines, so a
-  // project here would fail the ordinary local run on one of them.
+  // project here would fail the ordinary local run on one of them. `pnpm e2e`
+  // (`scripts/e2e.mjs`) runs that config after this one when WebKit is installed.
   testIgnore: ['examples/**', 'docs/**', '**/safari-touch.spec.ts'],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

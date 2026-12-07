@@ -7,8 +7,9 @@ import base from './playwright.config'
  * This is its own config rather than a project of the default one: Playwright's
  * bundled WebKit requires a newer macOS than some development machines have, and a
  * project there would fail the ordinary `pnpm e2e` run on those machines for a
- * reason that has nothing to do with the change being tested. CI installs WebKit
- * and runs this file as its own step.
+ * reason that has nothing to do with the change being tested. `scripts/e2e.mjs`
+ * runs this file after the Chromium run when WebKit's browser is installed, and on
+ * CI it always is.
  *
  * Everything the Chromium run covers runs here, except the one spec that drives
  * Chromium's DevTools protocol: `e2e/touch-gestures.spec.ts` injects a multi-move
@@ -34,6 +35,11 @@ export default defineConfig({
     },
   ],
   reporter: process.env.CI
-    ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report/webkit' }]]
+    ? [
+        ['github'],
+        ['html', { open: 'never', outputFolder: 'playwright-report/webkit' }],
+        // `pnpm audit:docs --webkit` compares the audit page with this summary.
+        ['json', { outputFile: 'test-results/audit-webkit.json' }],
+      ]
     : 'list',
 })

@@ -9,6 +9,7 @@ import {
   archiveRef,
   documentedPages,
   latestV0Tag,
+  pageHeadings,
   tagParts,
   UNRELEASED_LABEL,
 } from './docs-archive.mjs'
@@ -74,27 +75,80 @@ test('lists the page each markdown file in the docs tree builds', () => {
     for (const dir of ['reference', '.vitepress', 'public/brand']) {
       mkdirSync(join(root, dir), { recursive: true })
     }
-    for (const file of [
-      'index.md',
-      'reference/config.md',
-      'reference/index.md',
-      '.vitepress/config.md',
-      'public/brand/ATTRIBUTION.md',
-    ]) {
-      writeFileSync(join(root, file), '')
+    const files = {
+      'index.md': '# Swipeline\n\n## Status\n',
+      'reference/config.md': '# Config\n\n## Usage\n',
+      'reference/index.md': '',
+      '.vitepress/config.md': '# Not a page\n',
+      'public/brand/ATTRIBUTION.md': '',
+    }
+    for (const [file, content] of Object.entries(files)) {
+      writeFileSync(join(root, file), content)
     }
     // `index.md` is the site root, a nested `index.md` is a directory page, and a
     // markdown file under `public/` is copied verbatim *and* built as a page, so
-    // all three are pages a reader can open.
+    // all three are pages a reader can open. Each entry carries the title and
+    // headings the checker compares with the built HTML.
     assert.deepEqual(documentedPages(root), [
-      'index.html',
-      'public/brand/ATTRIBUTION.html',
-      'reference/config.html',
-      'reference/index.html',
+      {
+        page: 'index.html',
+        title: 'Swipeline',
+        headings: [
+          { level: 1, text: 'Swipeline' },
+          { level: 2, text: 'Status' },
+        ],
+      },
+      { page: 'public/brand/ATTRIBUTION.html', title: null, headings: [] },
+      {
+        page: 'reference/config.html',
+        title: 'Config',
+        headings: [
+          { level: 1, text: 'Config' },
+          { level: 2, text: 'Usage' },
+        ],
+      },
+      { page: 'reference/index.html', title: null, headings: [] },
     ])
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('reads a page title and its headings from the markdown', () => {
+  assert.deepEqual(
+    pageHeadings('# Config\n\nIntro.\n\n## Usage\n\n### `pnpm e2e` and [docs](/docs)\n'),
+    {
+      title: 'Config',
+      headings: [
+        { level: 1, text: 'Config' },
+        { level: 2, text: 'Usage' },
+        { level: 3, text: 'pnpm e2e and docs' },
+      ],
+    },
+  )
+})
+
+test('skips the frontmatter, fenced code and a heading id', () => {
+  const markdown =
+    '---\ntitle: Home\nlayout: home\n---\n\n# Home {#top}\n\n```ts\n# not a heading\n```\n\n## After\n'
+  assert.deepEqual(pageHeadings(markdown), {
+    title: 'Home',
+    headings: [
+      { level: 1, text: 'Home' },
+      { level: 2, text: 'After' },
+    ],
+  })
+})
+
+test('leaves a page with no level-one heading without a title', () => {
+  assert.deepEqual(pageHeadings('## Only a section\n'), {
+    title: null,
+    headings: [{ level: 2, text: 'Only a section' }],
+  })
+})
+
+test('keeps a hash that is part of a heading word', () => {
+  assert.equal(pageHeadings('## C# and F#\n').headings[0]?.text, 'C# and F#')
 })
 
 test('appends v0 to a project-pages base', () => {

@@ -38,8 +38,9 @@ typecheck` runs `tsc` in strict mode.
 ## Tests
 
 `pnpm test` runs every package's suite under Vitest; `pnpm e2e` runs the binding
-conformance pages in Chromium. Two details in `vitest.config.ts` are load-bearing
-and easy to undo by accident:
+conformance pages in Chromium and, when WebKit's browser is installed (`pnpm exec
+playwright install webkit`), in WebKit too. Two details in `vitest.config.ts` are
+load-bearing and easy to undo by accident:
 
 - The config resolves with `conditions: ['browser', …]`. Svelte 5.60's compiler
   adds a side-effect-only import of `svelte/internal/init-operations` to every

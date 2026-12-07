@@ -17,6 +17,8 @@ passing.
 Last run 2026-11-27: 4/4 pages, 0 violations.
 
 The suite is 36 tests in the docs suite, and none of them skip.
+
+WebKit: 33/33 passed on 2026-12-07.
 `
 
 const AXE = `export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] as const`
@@ -79,6 +81,10 @@ const examplesReport = (titles, stats = {}) => ({
       suites: [],
     },
   ],
+})
+
+const webkitReport = (stats = {}) => ({
+  stats: { expected: 33, unexpected: 0, skipped: 0, ...stats },
 })
 
 const docsReport = ({ expected = 36, unexpected = 0, skipped = 0, specs = [] } = {}) => ({
@@ -156,6 +162,57 @@ test('fails when there is no run report to compare against', () => {
   withFixture((root) => {
     const { problems } = checkAuditDocs(root)
     assert.deepEqual(problems, ['no fixture run report to compare; run pnpm e2e first'])
+  })
+})
+
+test('accepts a WebKit run that matches the page', () => {
+  withFixture((root) => {
+    assert.deepEqual(checkAuditDocs(root, { report: webkitReport(), webkit: true }).problems, [])
+  })
+})
+
+test('fails when the WebKit run executed a different number of tests', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: webkitReport({ expected: 32 }),
+      webkit: true,
+    })
+    assert.deepEqual(problems, [
+      'docs/reference/a11y-audit.md records 33 WebKit tests; the WebKit run executed 32',
+    ])
+  })
+})
+
+test('fails when the WebKit run had a failure or a skip', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: webkitReport({ unexpected: 1, skipped: 1 }),
+      webkit: true,
+    })
+    assert.deepEqual(problems, [
+      'WebKit run: 1 test failed',
+      'WebKit run: 1 test skipped; the WebKit config excludes what it cannot run rather than skipping it',
+    ])
+  })
+})
+
+test('fails when the page records no WebKit result', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: webkitReport(), webkit: true })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-audit.md: no "N/N passed on <date>" WebKit result to compare the run against',
+      ])
+    },
+    { 'docs/reference/a11y-audit.md': DOC.replace('WebKit: 33/33 passed on 2026-12-07.', '') },
+  )
+})
+
+test('fails when there is no WebKit run report to compare against', () => {
+  withFixture((root) => {
+    assert.deepEqual(checkAuditDocs(root, { webkit: true }).problems, [
+      'no WebKit run report to compare; run pnpm e2e:webkit first',
+    ])
   })
 })
 
