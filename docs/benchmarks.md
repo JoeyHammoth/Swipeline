@@ -69,9 +69,33 @@ fixed seed the default pipeline must:
 - keep diversity above 0.03 and coverage above 0.3.
 
 The thresholds live in `packages/bench/test/gate.test.ts`, not in a person's head,
-so "it feels better" is not the argument. A nightly re-run against the previous
-`main` result, and a PR comment with the diff, are still to be wired: today the
-gate runs per pull request only.
+so "it feels better" is not the argument.
+
+## Comparing with `main`
+
+The gate catches a pipeline that breaks the mechanics; the comparison catches one
+that gets quietly worse while staying above the thresholds. `bench.yml` runs the
+same seeded benchmark:
+
+- **On `main`** (nightly, and on a merge that touches `bench`, `rank`, `core`,
+  `embed` or `vector`) the run is compared with
+  [`packages/bench/baseline.json`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/bench/baseline.json).
+  The seed is fixed, so a difference is a code change, and a fall beyond the
+  recorded tolerance — 0.02 precision@10, 0.01 diversity, 0.02 coverage, or 2
+  regret — fails the job.
+- **On a pull request** the same diff is posted as a comment and written to the
+  job summary, so a change that trades precision for diversity is visible in
+  review. A pull request from a fork gets the summary, not a comment: its token
+  cannot write one.
+
+Recording a deliberate change is part of the pull request that makes it:
+
+```bash
+pnpm build
+node scripts/bench-report.mjs --out packages/bench/baseline.json
+```
+
+The tolerances are guards, not a quality claim; the numbers remain synthetic.
 
 ## What this proves and what it does not
 

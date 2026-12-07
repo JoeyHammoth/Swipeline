@@ -26,6 +26,11 @@ binding and exposes
 `window.__swipelineConformance`, and `e2e/binding-conformance.spec.ts` calls it in
 Chromium, asserting `{ binding, checks: 7 }` and that the page threw nothing.
 
+A fifth page, `/ssr.html`, covers server rendering: a Vite plugin renders the
+React deck with `renderToString` in Node, the page hydrates that markup with the
+real `hydrateRoot`, and `e2e/ssr-smoke.spec.ts` fails on a hydration mismatch, a
+page error or an axe violation.
+
 It runs on pull requests that touch the bindings, the testkit, the fixtures or the
 lockfile, plus nightly and on demand. The jsdom suites run in `ci.yml` on every PR.
 
@@ -34,9 +39,10 @@ lockfile, plus nightly and on demand. The jsdom suites run in `ci.yml` on every 
 - **Full WCAG coverage.** axe runs with the `wcag2a` and `wcag2aa` tags on every
   fixture page, and the five example decks are scanned nightly. AAA rules and
   real assistive-technology passes are not covered.
-- **Hydration equality.** `packages/react/test/ssr.test.tsx` proves the React
-  binding renders on the server without a DOM; it does not compare a hydrated tree
-  against the server markup.
+- **Hydration equality beyond React.** `/ssr.html` hydrates server markup in
+  Chromium and fails on a React mismatch report or page error. That is React's
+  own comparison, not a node-by-node diff, and no other binding has a
+  server-rendered page to hydrate.
 - **Touch input and assistive technology.** Browser conformance runs Chromium
   with mouse pointer events, and the native jobs drive the engine rather than a
   finger. Both native jobs assert that at least three controls carry labels in the

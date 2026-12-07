@@ -1,0 +1,48 @@
+{
+  "seed": 42,
+  "users": 20,
+  "cards": 60,
+  "k": 10,
+  "strategies": {
+    "default": {
+      "precisionAtK": 0.665,
+      "timeToFirstLike": 1,
+      "regret": 50.44232637207228,
+      "diversity": 0.055,
+      "coverage": 0.9666666666666667,
+      "exploration": 0.39,
+      "picks": 200,
+      "likes": 133
+    },
+    "random": {
+      "precisionAtK": 0.6,
+      "timeToFirstLike": 1,
+      "regret": 58.90576459986556,
+      "diversity": 0.055,
+      "coverage": 0.9666666666666667,
+      "exploration": 0.535,
+      "picks": 200,
+      "likes": 120
+    },
+    "popularity": {
+      "precisionAtK": 0.63,
+      "timeToFirstLike": 1,
+      "regret": 60.44600190699702,
+      "diversity": 0.04,
+      "coverage": 0.16666666666666666,
+      "exploration": 0,
+      "picks": 200,
+      "likes": 126
+    },
+    "tagOnly": {
+      "precisionAtK": 0.595,
+      "timeToFirstLike": 5,
+      "regret": 59.79452466153246,
+      "diversity": 0.045,
+      "coverage": 0.16666666666666666,
+      "exploration": 0.4,
+      "picks": 200,
+      "likes": 119
+    }
+  }
+}

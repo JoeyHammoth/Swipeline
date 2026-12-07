@@ -53,6 +53,17 @@ jobs:
       - name: Build packages
         run: pnpm build
 
+      # Public sizes, not intentions: the budget was set from a measured build
+      # (plan §15.1) and grows only when a pull request raises it on purpose.
+      - name: Gzipped bundle-size budget
+        run: pnpm size:check
+
+      - name: Bundle-size checker regression tests
+        run: pnpm size:check:test
+
+      - name: Benchmark comparison regression tests
+        run: pnpm bench:report:test
+
       - name: Typecheck example apps
         run: pnpm examples:typecheck
 

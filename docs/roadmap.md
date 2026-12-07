@@ -34,6 +34,8 @@ work starts.
   2026-11-26 ([detail](getting-started/quickstart.md#contributor-setup))
 - [x] a11y: axe `wcag2a`/`wcag2aa` passes on both binding fixtures in Chromium
   (local run 2026-11-26; CI run `45602865428`, 2026-11-25)
+- [x] Gzipped bundle-size budget enforced in CI from a measured build: `core`
+  5.66 kB, `react` 2.04 kB, the published stylesheet 0.80 kB (2026-12-07)
 - [x] `check:boundaries` green: 19 packages, no framework imports outside bindings
 - [ ] First manual npm publish — the release preflight names whichever runbook
   step is unmet: creating the npm `@swipeline` organisation, or storing an
@@ -49,12 +51,23 @@ deck, no framework imports outside binding packages, playground v0 live.
 
 - [x] `embed` (Transformers.js and OpenAI-compatible), `vector` (brute force + `sqlite-vec` driver)
 - [x] `thompson` and `explain` stages; `bench` harness gating CI
-- [x] Adapters: arXiv, Open Library, TheMealDB, TMDB; adapter testkit and template
+- [x] Adapters: arXiv, Open Library, TheMealDB, TMDB; adapter testkit
+- [ ] Adapter template: there is no scaffold yet — `create-swipeline` scaffolds
+  decks, not adapters, and the guide says so. Either a `swipeline-adapter-*`
+  scaffold or deferring the plan's M2 row ([#67](https://github.com/JoeyHammoth/Swipeline/issues/67))
+- [x] Nightly benchmark on `main` compared with
+  [`packages/bench/baseline.json`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/bench/baseline.json),
+  plus a diff comment on pull requests (`bench.yml`, 2026-12-07)
+- [x] SSR smoke page: the fixture app renders the React deck with `renderToString`,
+  `/ssr.html` hydrates it in Chromium and the run fails on a mismatch (2026-12-07)
 - [x] `element` Web Component and `binding-testkit` conformance suite v1
 - [x] [Binding status matrix](/reference/binding-status) published from passing runs
 - [x] Browser conformance fixtures and `e2e.yml` (Playwright, Chromium)
 - Acceptance: default pipeline beats random and popularity baselines by the
   documented margin; React and the Web Component pass conformance; SSR smoke passes
+
+Every acceptance criterion is met. The adapter template is the one M2 scope item
+still open; it is listed above as unticked rather than claimed.
 
 ## M3 — v0.3: server and CLI · [release notes](releases/0.3.0)
 

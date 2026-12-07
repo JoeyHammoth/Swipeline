@@ -7,7 +7,7 @@ This page records results from a run, not intentions.
 
 | Surface | In scope | Automated check | Manual pass |
 |---|---|---|---|
-| Binding fixture pages (`/react.html`, `/element.html`, `/vue.html`, `/svelte.html`) | Yes | axe + the audit suite + binding conformance | Not done |
+| Binding fixture pages (`/react.html`, `/element.html`, `/vue.html`, `/svelte.html`, `/ssr.html`) | Yes | axe + the audit suite + binding conformance; `/ssr.html` also hydrates server-rendered markup | Not done |
 | Card templates (`text`, `media`, `facts`) as rendered by the bindings | Yes, through the fixtures | axe + conformance | Not done |
 | Example apps (`books-react`, `recipes-react`, `movies-tmdb`, `papers-html`, `breweries-html`) | Yes, nightly | axe via `pnpm e2e:examples` | Not done |
 | Docs site (`pnpm e2e:docs`) | Yes, on every push that touches it | axe + the docs suite: pages, the search dialog with results, the playground after a swipe, the phone menu, forced colours and reduced motion | Not done |
@@ -15,7 +15,7 @@ This page records results from a run, not intentions.
 
 ## Automated results
 
-Run on 2026-11-27, Chromium, `PLAYWRIGHT_CHANNEL=chrome pnpm e2e` — 24 tests, all
+Run on 2026-12-07, Chromium, `PLAYWRIGHT_CHANNEL=chrome pnpm e2e` — 25 tests, all
 passing. (The bundled Chromium cannot install on this machine; CI uses
 Playwright's pinned build.) `e2e.yml` runs the same specs on pull requests that
 touch the bindings, nightly and on demand.
@@ -28,7 +28,7 @@ tag or a skipped test fails the job until this page is updated.
 
 **axe**, with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`:
 
-- 0 violations on all four fixture pages in the default theme.
+- 0 violations on all five fixture pages in the default theme.
 - 0 violations again with forced colours active.
 - The 2.1 and 2.2 rule sets add focus-not-obscured, a non-drag way to operate the
   deck, and target size, which the 2.0 tags miss.
@@ -276,7 +276,10 @@ a result.
   system's forced background rather than what the browser paints. Contrast on
   the docs site is measured in the light and dark scans instead, so a palette
   that only fails for a reader using forced colours would not be caught.
-- **Hydration.** Server-rendered markup is not compared against the hydrated tree,
-  so a mismatch that reorders focusable elements would not be caught.
+- **Hydration beyond React.** `/ssr.html` is rendered with `renderToString` in
+  Node, hydrated in Chromium and fails on a React mismatch or page error, so a
+  structural disagreement that reorders focusable elements is caught for React.
+  No other binding ships a server-rendered page, so nothing compares their
+  hydrated trees.
 - **Assistive technology.** Everything in the manual checklist above is still
   open; no screen reader has been run against a deck in this repository.

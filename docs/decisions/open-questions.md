@@ -31,12 +31,11 @@ These were not in §18 but were needed to start writing code.
 | Schema library | Zod 4, types inferred, JSON Schema exported from the same definitions | [ADR-0002](../adr/0002-schema-first-zod.md) |
 | Docs hosting | VitePress 1.x on GitHub Pages with `base: '/Swipeline/'` until the org move | [ADR-0009](../adr/0009-vitepress-github-pages.md) |
 | Action pinning | Major tags at M0, SHA pins tracked as a security issue | [Research §3](../research/2026-11-m0-verification.md) |
+| Bundle-size budget | Gzipped: `@swipeline/core` ≤ 6.84 kB, `@swipeline/react` ≤ 2.54 kB, the published stylesheet ≤ 1.07 kB, enforced by `pnpm size:check` in CI from a measured build (2026-12-07) | Plan §15.1; `scripts/check-bundle-size.mjs` |
 
 ## Deliberately still open
 
 - **Exact default ranking weights.** The plan's numbers are starting values; the
   benchmark in `@swipeline/bench` must tune them before v0.2 ships.
-- **Bundle-size budget.** Set after the first measured build of
-  `@swipeline/react` (plan §15.1).
 - **Custom domain.** Deferred until after the organisation transfer; Pages must
   be re-verified then.

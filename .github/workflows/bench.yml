@@ -1,0 +1,110 @@
+name: Benchmark
+
+# The ranking benchmark has two jobs here, and neither is the gate: `ci.yml`
+# already fails a pull request that breaks the documented thresholds. These
+# record the numbers on `main` and say what moved.
+#
+#  - On `main` (nightly, and on a merge that touches the pipeline) the run is
+#    compared with the baseline committed at `packages/bench/baseline.json`. It
+#    is deterministic for a fixed seed, so a difference is a code change, and a
+#    fall beyond the recorded tolerance fails the job instead of being noticed
+#    months later.
+#  - On a pull request the same comparison is posted as a comment, so a change
+#    that trades precision for diversity is visible in review. A pull request
+#    from a fork gets the report in the job summary, not a comment: its token
+#    cannot write one.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &pipeline-paths
+      - "packages/bench/**"
+      - "packages/rank/**"
+      - "packages/core/**"
+      - "packages/embed/**"
+      - "packages/vector/**"
+      - "scripts/bench-report.mjs"
+      - ".github/workflows/bench.yml"
+  pull_request:
+    paths: *pipeline-paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  main:
+    name: Benchmark on main against the committed baseline
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm build
+
+      - name: Compare the seeded run with the baseline
+        run: node scripts/bench-report.mjs --baseline packages/bench/baseline.json --fail-on-regression
+
+  pull-request:
+    name: Benchmark diff for the pull request
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # The comment is the point of this job; the repository permission is the
+      # smallest that can post one.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm build
+
+      - name: Compare the seeded run with the baseline
+        run: node scripts/bench-report.mjs --baseline packages/bench/baseline.json --markdown bench-comment.md
+
+      # A fork's token is read-only, so the report it cannot post stays in the
+      # job summary above. Editing the last comment keeps a re-run from stacking
+      # a second copy on the pull request.
+      - name: Post the diff on the pull request
+        if: github.event.pull_request.head.repo.fork == false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -s bench-comment.md ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --body-file bench-comment.md \
+              || gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file bench-comment.md
+          fi

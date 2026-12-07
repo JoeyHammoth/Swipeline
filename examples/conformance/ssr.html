@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>React server rendering</title>
+  </head>
+  <body>
+    <!-- The Vite plugin in ssr-plugin.ts replaces the comment with markup rendered by renderToString. -->
+    <main id="root"><!--ssr-root--></main>
+    <script type="module" src="/src/ssr-fixture.tsx"></script>
+  </body>
+</html>
