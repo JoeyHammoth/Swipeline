@@ -165,6 +165,78 @@ describe('GET /deck/:id/next', () => {
     expect(body.cards.map((entry) => entry.id)).toEqual(['test:two'])
   })
 
+  it('passes the deck query to the adapter', async () => {
+    const seen: FetchContext[] = []
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          id: 'shelf',
+          async fetch(ctx) {
+            seen.push(ctx)
+            return { items: ['one'] }
+          },
+        }),
+      },
+      rank: byTitle,
+      rng: () => 0.5,
+    })
+
+    const response = await fetch(`${base}/deck/shelf/next?actor=reader&query=privacy`)
+    expect(response.status).toBe(200)
+    expect(seen).toEqual([{ query: 'privacy' }])
+  })
+
+  it('follows nextCursor until there are enough cards the actor has not seen', async () => {
+    const cursors: (string | undefined)[] = []
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          id: 'shelf',
+          async fetch(ctx) {
+            cursors.push(ctx.cursor)
+            const page = ctx.cursor === undefined ? 1 : Number(ctx.cursor)
+            return {
+              items: [`p${page}a`, `p${page}b`],
+              ...(page < 4 ? { nextCursor: String(page + 1) } : {}),
+            }
+          },
+        }),
+      },
+      rank: byTitle,
+      rng: () => 0.5,
+    })
+
+    const response = await fetch(`${base}/deck/shelf/next?actor=reader&limit=5`)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { cards: Card[] }
+    // Three pages of two: the third is read only because the first two fall short.
+    expect(cursors).toEqual([undefined, '2', '3'])
+    expect(body.cards).toHaveLength(5)
+  })
+
+  it('stops after five pages when the source always offers another', async () => {
+    let calls = 0
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          id: 'shelf',
+          async fetch() {
+            calls += 1
+            return { items: [`card-${calls}`], nextCursor: String(calls + 1) }
+          },
+        }),
+      },
+      rank: byTitle,
+      rng: () => 0.5,
+    })
+
+    const response = await fetch(`${base}/deck/shelf/next?actor=reader&limit=20`)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { cards: Card[] }
+    expect(calls).toBe(5)
+    expect(body.cards).toHaveLength(5)
+  })
+
   it('still needs a source for a deck no adapter answers for', async () => {
     const base = await start({ cards: { adapter: testAdapter({ id: 'shelf' }) } })
     const response = await fetch(`${base}/deck/books/next?actor=reader`)

@@ -70,7 +70,7 @@ restart.
 | `--cors` | none | Allowed origin; repeat for more |
 | `--db` | none | SQLite file to persist the event log |
 | `--cards` | none | Adapter name, or a module exporting a `SourceAdapter`; its cards are served at `GET /cards` — repeat for several, each at `/cards/<adapter id>` |
-| `--cards-cache` | none | Seconds to reuse each cards page; needs `--cards` |
+| `--cards-cache` | none | Seconds to reuse each cards page — or `<adapter id>=<seconds>` for one route; repeatable, needs `--cards` |
 
 `--cards` takes a first-party adapter name — `arxiv`, `books`/`openlibrary`,
 `mealdb`/`recipes`, `tmdb` (which needs `TMDB_API_KEY`) — or a file whose default
@@ -93,12 +93,21 @@ swipeline serve --cards arxiv --cards mealdb
 ```
 
 Each adapter also answers a ranked deck at `/deck/<adapter id>/next`, which drops
-the cards the actor already swiped. `--cards-cache <seconds>` reuses a page for
-that long:
+the cards the actor already swiped, follows the adapter's cursor up to five pages
+to fill `limit`, and takes `?query=` to narrow the pool. `--cards-cache
+<seconds>` reuses a page for that long:
 
 ```bash
 swipeline serve --cards arxiv --cards-cache 30
 # GET /cards and GET /deck/arxiv/next, Cache-Control: public, max-age=30
+```
+
+Name an adapter for its own window, repeating the flag as needed; a bare number
+is the default for every route without one:
+
+```bash
+swipeline serve --cards arxiv --cards mealdb --cards-cache 30 --cards-cache themealdb=300
+# Cards cache: arxiv 30s, themealdb 300s per page.
 ```
 
 ## `swipeline validate`

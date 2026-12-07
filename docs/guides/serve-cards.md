@@ -72,10 +72,19 @@ createServer({ events, cards: { adapter: createArxivAdapter({ limit: 30 }) } })
 // GET /deck/arxiv/next?actor=reader&limit=10 -> ranked cards, with reasons
 ```
 
-One adapter page is the candidate pool, so a deck is as deep as that page; pass
-`items` when it must be deeper. The route answers 501 when neither an item store
-nor a matching adapter exists, and 502 when the source fails. With a route cache
-configured, the deck and `GET /cards` share the stored page.
+The adapter's pages are the candidate pool. A page is usually smaller than the
+deck's `limit`, so the route follows `nextCursor` — up to five pages — until it
+has enough cards the actor has not seen, and `?query=` narrows the pool first:
+
+```text
+GET /deck/arxiv/next?actor=reader&limit=10&query=privacy
+```
+
+Five pages is a source call per page, so a deeper deck wants `items` (preloaded
+cards) rather than a longer walk. An item store ignores `query`. The route answers
+501 when neither an item store nor a matching adapter exists, and 502 when the
+source fails. With a route cache configured, the deck and `GET /cards` share the
+stored pages.
 
 ## From the command line
 
@@ -112,6 +121,15 @@ one `--cards`, and the startup line says what is cached:
 ```bash
 swipeline serve --cards arxiv --cards-cache 30
 # GET /cards and GET /deck/arxiv/next answer Cache-Control: public, max-age=30
+```
+
+Name an adapter to give one route its own window instead, and repeat the flag for
+more. A bare number is the default for every route without one; naming an adapter
+the command does not serve is a usage error, reported before it binds:
+
+```bash
+swipeline serve --cards arxiv --cards mealdb --cards-cache 30 --cards-cache themealdb=300
+# Cards cache: arxiv 30s, themealdb 300s per page.
 ```
 
 ## Your own adapter
@@ -171,8 +189,8 @@ export const source: SourceAdapter<Thing> = {
   `Retry-After`; `/health` stays exempt.
 - It caches only when `cache` is set; otherwise every request is a source call,
   and an adapter with a cache of its own is still the finer tool.
-- `GET /deck/<adapter id>/next` ranks one page of the same adapter and skips what
-  the actor already swiped; `/cards` itself stays in source order.
+- `GET /deck/<adapter id>/next` ranks the same adapter's pages — up to five — and
+  skips what the actor already swiped; `/cards` itself stays in source order.
 - It does not forward `filters`, and every route serves one adapter. A filtered
   deck needs its own route, or an adapter that takes the filter.
 - Attribution travels with the cards, because the adapter sets it. Keep it in the

@@ -112,6 +112,11 @@ const DEFAULT_CARDS_PATH = '/cards'
 const LOOPBACK_HOST =
   /^(?:localhost|::1|\[::1\]|::ffff:127(?:\.\d{1,3}){3}|127(?:\.\d{1,3}){1,3})$/i
 const MAX_DECK_LIMIT = 100
+/**
+ * Adapter pages one deck request may read. A source that always offers another
+ * cursor must not hold the request open, and a walk is a source call per page.
+ */
+const MAX_DECK_PAGES = 5
 const SERVICE = 'swipeline-server'
 const COLLECTIONS = new Set(['later'])
 
@@ -272,6 +277,34 @@ function cardsPageFor(binding: CardsBinding, context: FetchContext): Promise<Car
 }
 
 /**
+ * Adapter pages as one candidate pool. A page is usually smaller than the deck's
+ * `limit` (arXiv sends 30 at a time), so the route follows `nextCursor` until it
+ * has enough cards the actor has not seen, the source runs out, or the page cap
+ * is reached. A cursor that repeats ends the walk too, so a source that echoes
+ * its own cursor cannot loop here.
+ */
+async function deckCandidates(
+  binding: CardsBinding,
+  context: FetchContext,
+  limit: number,
+  seen: ReadonlySet<string>,
+): Promise<Card[]> {
+  const byId = new Map<string, Card>()
+  const base = context.query === undefined ? {} : { query: context.query }
+  let cursor: string | undefined
+  for (let page = 0; page < MAX_DECK_PAGES; page += 1) {
+    const loaded = await cardsPageFor(binding, cursor === undefined ? base : { ...base, cursor })
+    for (const card of loaded.cards) byId.set(card.id, card)
+    let unseen = 0
+    for (const id of byId.keys()) if (!seen.has(id)) unseen += 1
+    if (unseen >= limit) break
+    if (loaded.nextCursor === undefined || loaded.nextCursor === cursor) break
+    cursor = loaded.nextCursor
+  }
+  return [...byId.values()]
+}
+
+/**
  * One adapter page as Cards. `query` and `cursor` go to the adapter unchanged, and
  * a failing source answers 502 rather than an empty page: an empty deck and a
  * broken source are different things to a person looking at the screen.
@@ -397,6 +430,13 @@ function openApiDocument(version: string, cardsPaths: readonly string[]): Record
               name: 'limit',
               in: 'query',
               schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+            },
+            {
+              name: 'query',
+              in: 'query',
+              schema: { type: 'string' },
+              description:
+                'Narrow the candidate pool when the deck is ranked from a cards adapter; an item store ignores it.',
             },
           ],
           responses: {
@@ -612,36 +652,6 @@ export function createServer(options: ServerOptions): SwipelineServer {
     )
     if (!resolved.ok) return
 
-    const items = options.items
-    // A deck can also be ranked straight from a cards adapter with the same id,
-    // so `swipeline serve --cards arxiv` answers /deck/arxiv/next without an
-    // item store. One adapter page is the candidate pool, and the ranker still
-    // skips the cards this actor has already swiped.
-    const cardsSource =
-      items === undefined
-        ? [...(cardsRoutes?.values() ?? [])].find((binding) => binding.adapter.id === deckId)
-        : undefined
-
-    let allCards: readonly Card[]
-    if (items !== undefined) {
-      allCards = await items.list()
-    } else if (cardsSource !== undefined) {
-      try {
-        allCards = (await cardsPageFor(cardsSource, {})).cards
-      } catch (cause) {
-        sendJson(response, 502, { error: messageOf(cause) }, cors)
-        return
-      }
-    } else {
-      sendJson(
-        response,
-        501,
-        { error: 'GET /deck/:id/next needs an item store or a cards adapter for this deck' },
-        cors,
-      )
-      return
-    }
-
     let limit = DEFAULT_DECK_LIMIT
     const limitRaw = url.searchParams.get('limit')
     if (limitRaw !== null) {
@@ -660,6 +670,36 @@ export function createServer(options: ServerOptions): SwipelineServer {
 
     const events = await options.events.query({ actor: resolved.actor, deckId })
     const seen = new Set(events.map((event) => event.cardId))
+    const query = url.searchParams.get('query')?.trim()
+    const items = options.items
+    // A deck can also be ranked straight from a cards adapter with the same id,
+    // so `swipeline serve --cards arxiv` answers /deck/arxiv/next without an
+    // item store. The adapter's pages are the candidate pool, narrowed by
+    // `query` and filtered to what this actor has not swiped yet.
+    const cardsSource =
+      items === undefined
+        ? [...(cardsRoutes?.values() ?? [])].find((binding) => binding.adapter.id === deckId)
+        : undefined
+
+    let allCards: readonly Card[]
+    if (items !== undefined) {
+      allCards = await items.list()
+    } else if (cardsSource !== undefined) {
+      try {
+        allCards = await deckCandidates(cardsSource, query ? { query } : {}, limit, seen)
+      } catch (cause) {
+        sendJson(response, 502, { error: messageOf(cause) }, cors)
+        return
+      }
+    } else {
+      sendJson(
+        response,
+        501,
+        { error: 'GET /deck/:id/next needs an item store or a cards adapter for this deck' },
+        cors,
+      )
+      return
+    }
     // Filtering here as well as in `seenFilter` keeps the route correct when a
     // caller supplies a pipeline that does not include that stage.
     const cards = allCards.filter((card) => !seen.has(card.id))

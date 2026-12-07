@@ -194,15 +194,77 @@ describe('swiline serve options', () => {
     })
   })
 
-  it('rejects --cards-cache on its own and a non-numeric value', () => {
+  it('reads a per-adapter --cards-cache window beside the default', () => {
+    expect(
+      parseServeOptions([
+        '--cards',
+        'arxiv',
+        '--cards',
+        'mealdb',
+        '--cards-cache',
+        '30',
+        '--cards-cache',
+        'themealdb=60',
+      ]),
+    ).toEqual({
+      ok: true,
+      options: {
+        port: 8787,
+        host: '127.0.0.1',
+        cors: [],
+        cards: ['arxiv', 'mealdb'],
+        cardsCache: 30,
+        cardsCacheById: { themealdb: 60 },
+      },
+    })
+
+    expect(parseServeOptions(['--cards', 'arxiv', '--cards-cache', 'arxiv=60'])).toEqual({
+      ok: true,
+      options: {
+        port: 8787,
+        host: '127.0.0.1',
+        cors: [],
+        cards: ['arxiv'],
+        cardsCacheById: { arxiv: 60 },
+      },
+    })
+  })
+
+  it('rejects --cards-cache on its own, a bad value, and a repeated window', () => {
     expect(parseServeOptions(['--cards-cache', '30'])).toEqual({
       ok: false,
       message: '--cards-cache needs --cards',
     })
     expect(parseServeOptions(['--cards', 'arxiv', '--cards-cache', 'soon'])).toEqual({
       ok: false,
-      message: '--cards-cache needs a number',
+      message: '--cards-cache needs <seconds> or <adapter id>=<seconds>',
     })
+    expect(
+      parseServeOptions(['--cards', 'arxiv', '--cards-cache', '30', '--cards-cache', '60']),
+    ).toEqual({
+      ok: false,
+      message: '--cards-cache takes one default; name an adapter, like arxiv=60',
+    })
+    expect(
+      parseServeOptions([
+        '--cards',
+        'arxiv',
+        '--cards-cache',
+        'arxiv=30',
+        '--cards-cache',
+        'arxiv=60',
+      ]),
+    ).toEqual({ ok: false, message: '--cards-cache names arxiv twice' })
+  })
+
+  it('refuses a --cards-cache window for an adapter it does not serve', async () => {
+    const captured = capture()
+    expect(await run(['serve', '--cards', 'arxiv', '--cards-cache', 'nope=60'], captured.io)).toBe(
+      2,
+    )
+    expect(captured.err.join('\n')).toBe(
+      '--cards-cache names nope, but the cards routes are arxiv.',
+    )
   })
 
   it('refuses two adapters that would serve the same cards path', async () => {

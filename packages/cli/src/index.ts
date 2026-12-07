@@ -36,7 +36,7 @@ Usage:
   swipeline init [dir] [--template <name>] [--id <deckId>] [--force]
   swipeline source add <url> [--id <sourceId>] [--config <file>] [--deck <deckId>]
   swipeline dev [--config <file>] [--port <port>] [--db <file>] [--actor <id>]
-  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>] [--cards <adapter|module>]... [--cards-cache <seconds>]
+  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>] [--cards <adapter|module>]... [--cards-cache <seconds|adapter=seconds>]...
   swipeline validate <history.jsonl>
   swipeline export <swipes.db> [--actor <id>] [--deck <id>] [--since <iso>] [--until <iso>] [--after <ulid>] [--limit <n>] [--out <file>]
   swipeline import <swipes.db> <history.jsonl>
@@ -77,6 +77,11 @@ export interface ServeOptions {
   cards?: string[]
   /** Reuse each cards page for this many seconds. Off unless given. */
   cardsCache?: number
+  /**
+   * Per-adapter windows, from `--cards-cache <adapter id>=<seconds>`. They
+   * override `cardsCache` for the named route.
+   */
+  cardsCacheById?: Record<string, number>
 }
 
 export type ServeParse = { ok: true; options: ServeOptions } | { ok: false; message: string }
@@ -192,7 +197,7 @@ export function parseServeOptions(args: readonly string[]): ServeParse {
     cors: 'strings',
     db: 'string',
     cards: 'strings',
-    'cards-cache': 'integer',
+    'cards-cache': 'strings',
   })
   if (!parsed.ok) return parsed
   const [extra] = parsed.positionals
@@ -212,10 +217,38 @@ export function parseServeOptions(args: readonly string[]): ServeParse {
   if (db !== undefined) options.db = db
   const cards = parsed.flags.cards
   if (Array.isArray(cards)) options.cards = cards
-  const cardsCache = numberFlag(parsed.flags, 'cards-cache')
+  const cardsCache = parsed.flags['cards-cache']
   if (cardsCache !== undefined) {
     if (cards === undefined) return { ok: false, message: '--cards-cache needs --cards' }
-    options.cardsCache = cardsCache
+    const windows = (Array.isArray(cardsCache) ? cardsCache : [cardsCache]).filter(
+      (window): window is string => typeof window === 'string',
+    )
+    /** One window for every route, or one per adapter id. */
+    let shared: number | undefined
+    const byId: Record<string, number> = {}
+    for (const window of windows) {
+      if (/^\d+$/.test(window)) {
+        if (shared !== undefined) {
+          return {
+            ok: false,
+            message: '--cards-cache takes one default; name an adapter, like arxiv=60',
+          }
+        }
+        shared = Number(window)
+        continue
+      }
+      const named = /^([^\s=]+)=(\d+)$/.exec(window)
+      if (named === null) {
+        return { ok: false, message: '--cards-cache needs <seconds> or <adapter id>=<seconds>' }
+      }
+      const id = named[1] ?? ''
+      if (byId[id] !== undefined) {
+        return { ok: false, message: `--cards-cache names ${id} twice` }
+      }
+      byId[id] = Number(named[2])
+    }
+    if (shared !== undefined) options.cardsCache = shared
+    if (Object.keys(byId).length > 0) options.cardsCacheById = byId
   }
   return { ok: true, options }
 }
@@ -266,12 +299,23 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
       io.stderr(loaded.message)
       return 2
     }
+    const ttlSeconds =
+      parsed.options.cardsCacheById?.[loaded.adapter.id] ?? parsed.options.cardsCache
     routes.push({
       adapter: loaded.adapter,
-      ...(parsed.options.cardsCache === undefined
-        ? {}
-        : { cache: { ttlSeconds: parsed.options.cardsCache } }),
+      ...(ttlSeconds === undefined ? {} : { cache: { ttlSeconds } }),
     })
+  }
+  const unknownWindows = Object.keys(parsed.options.cardsCacheById ?? {}).filter(
+    (id) => !routes.some((route) => route.adapter.id === id),
+  )
+  if (unknownWindows.length > 0) {
+    io.stderr(
+      `--cards-cache names ${unknownWindows.join(', ')}, but the cards routes are ${routes
+        .map((route) => route.adapter.id)
+        .join(', ')}.`,
+    )
+    return 2
   }
   const cards: ServerOptions['cards'] =
     routes.length === 0 ? undefined : routes.length === 1 ? routes[0] : routes
@@ -315,8 +359,17 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
       io.stdout(
         `Ranked decks at /deck/<adapter id>/next: ${routes.map((route) => route.adapter.id).join(', ')}.`,
       )
-      if (parsed.options.cardsCache !== undefined && parsed.options.cardsCache > 0) {
-        io.stdout(`Cards cache: ${parsed.options.cardsCache}s per page.`)
+      const windows = routes
+        .map((route) => ({ id: route.adapter.id, seconds: route.cache?.ttlSeconds }))
+        .filter((window): window is { id: string; seconds: number } => (window.seconds ?? 0) > 0)
+      if (windows.length > 0) {
+        const shared = windows.every((window) => window.seconds === windows[0]?.seconds)
+        const everyRoute = windows.length === routes.length
+        io.stdout(
+          shared && everyRoute
+            ? `Cards cache: ${windows[0]?.seconds}s per page.`
+            : `Cards cache: ${windows.map((window) => `${window.id} ${window.seconds}s`).join(', ')} per page.`,
+        )
       }
     }
     await waitForSignal()

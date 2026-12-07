@@ -141,8 +141,19 @@ second.child.kill('SIGTERM')
 const secondResult = await second.exited
 expect(secondResult.code === 0, `the cards process exited with code ${secondResult.code}`)
 
-// Phase 3: two sources in one process, each on its own path.
-const third = boot(['serve', '--port', '0', '--cards', CARDS_SOURCE, '--cards', MEALS_SOURCE])
+// Phase 3: two sources in one process, each on its own path, with a cache window
+// for only one of them.
+const third = boot([
+  'serve',
+  '--port',
+  '0',
+  '--cards',
+  CARDS_SOURCE,
+  '--cards',
+  MEALS_SOURCE,
+  '--cards-cache',
+  'fixture=7',
+])
 const thirdPort = await waitForListening(third)
 const thirdBase = `http://127.0.0.1:${thirdPort}`
 
@@ -153,15 +164,30 @@ expect(
   'stdout is missing the line naming both cards paths',
 )
 
-const fixturePage = await (await fetch(`${thirdBase}/cards/fixture`)).json()
+expect(
+  /Cards cache: fixture 7s per page\./.test(third.output.stdout),
+  'stdout is missing the per-adapter cache line',
+)
+
+const fixtureResponse = await fetch(`${thirdBase}/cards/fixture`)
+const fixturePage = await fixtureResponse.json()
 expect(
   JSON.stringify(fixturePage.cards?.map((card) => card.id)) === '["fixture:one","fixture:two"]',
   `GET /cards/fixture returned ${JSON.stringify(fixturePage.cards?.map((card) => card.id))}`,
 )
-const mealsPage = await (await fetch(`${thirdBase}/cards/meals`)).json()
+expect(
+  fixtureResponse.headers.get('cache-control') === 'public, max-age=7',
+  `GET /cards/fixture answered Cache-Control ${JSON.stringify(fixtureResponse.headers.get('cache-control'))}`,
+)
+const mealsResponse = await fetch(`${thirdBase}/cards/meals`)
+const mealsPage = await mealsResponse.json()
 expect(
   JSON.stringify(mealsPage.cards?.map((card) => card.id)) === '["meals:one"]',
   `GET /cards/meals returned ${JSON.stringify(mealsPage.cards?.map((card) => card.id))}`,
+)
+expect(
+  mealsResponse.headers.get('cache-control') === null,
+  `GET /cards/meals answered Cache-Control ${JSON.stringify(mealsResponse.headers.get('cache-control'))} without a window`,
 )
 
 third.child.kill('SIGTERM')
@@ -169,5 +195,5 @@ const thirdResult = await third.exited
 expect(thirdResult.code === 0, `the two-source process exited with code ${thirdResult.code}`)
 
 console.log(
-  `cli-smoke: listening on ${firstPort}, budget line present, bind warning on stderr, 429 with Retry-After ${retryAfter}s, /health exempt, clean stop; --cards served 2 cards at /cards; two --cards flags served /cards/fixture and /cards/meals.`,
+  `cli-smoke: listening on ${firstPort}, budget line present, bind warning on stderr, 429 with Retry-After ${retryAfter}s, /health exempt, clean stop; --cards served 2 cards at /cards; two --cards flags served /cards/fixture and /cards/meals, with a 7s cache only on /cards/fixture.`,
 )

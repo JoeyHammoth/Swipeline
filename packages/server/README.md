@@ -21,7 +21,7 @@ console.log(running.url) // http://127.0.0.1:8787
 | `POST` | `/events` | Implemented — validates, is idempotent by event id, rejects a body over `maxBodyBytes` |
 | `GET` | `/export/:actor` | Implemented — JSONL, honours `deckId`, `since`, `until`, `afterId`, `limit` |
 | `DELETE` | `/actors/:actor` | Implemented |
-| `GET` | `/deck/:id/next` | Implemented — ranked cards, from `items` or a cards adapter whose id is the deck id |
+| `GET` | `/deck/:id/next` | Implemented — ranked cards, from `items` or a cards adapter whose id is the deck id; `query` narrows the adapter's pool |
 | `GET` | `/collections/:id` | Implemented — `later` today |
 | `GET` | `/cards` | Implemented when `cards` names an adapter — normalized cards, with `query` and `cursor` passed through |
 | `GET` | `/openapi.json` | Implemented — OpenAPI 3.1 for the routes above |
@@ -92,9 +92,11 @@ effective action was `later`, with undo taken into account.
 
 When no `ItemStore` is configured, a deck is ranked from the cards adapter whose
 id matches the deck id, so `swipeline serve --cards arxiv` answers
-`GET /deck/arxiv/next` with arXiv's page in rank order and the actor's swiped
-cards removed. One adapter page is the candidate pool; use `items` when the deck
-must be deeper than that.
+`GET /deck/arxiv/next` with arXiv's cards in rank order and the actor's swiped
+cards removed. The adapter's pages are the candidate pool: the route follows
+`nextCursor` — up to five pages — until `limit` cards the actor has not seen are
+available, and `?query=` narrows the pool before that. Five pages is a source call
+per page, so use `items` for a deeper deck.
 
 ```ts
 createServer({ events, items, rank: myPipeline })
