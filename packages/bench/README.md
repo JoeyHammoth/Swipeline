@@ -18,3 +18,6 @@ Deterministic for a seed, so CI can fail on a regression instead of relying on
 they do not prove real-world satisfaction.
 
 Apache-2.0.
+
+The seeded run, the committed baseline and the pull-request diff are
+described in [`docs/benchmarks.md`](../../docs/benchmarks.md).
