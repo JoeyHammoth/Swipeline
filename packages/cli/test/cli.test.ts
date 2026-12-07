@@ -6,6 +6,7 @@ import type { BenchMetrics, BenchReport, StrategyName } from '@swipeline/bench'
 import { createUlid, type SwipeEvent } from '@swipeline/core'
 import { createSqliteStores } from '@swipeline/store-sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
+import { loadCardsModule } from '../src/cards.js'
 import { createDevServer } from '../src/dev.js'
 import { type CliIo, parseServeOptions, run, USAGE, validateHistoryFile } from '../src/index.js'
 import { CONFIG_FILE, initDeck, loadManifest } from '../src/init.js'
@@ -82,6 +83,43 @@ afterEach(async () => {
   directory = undefined
 })
 
+describe('loadCardsModule', () => {
+  it('accepts a module that exports an adapter, by default export or as source', async () => {
+    const root = await workspace()
+    const named = join(root, 'named.mjs')
+    await writeFile(
+      named,
+      "export const source = { id: 'fixture', capabilities: { pagination: 'none' }, fetch: async () => ({ items: [] }), normalize: () => null }\n",
+      'utf8',
+    )
+    const fromSource = await loadCardsModule(named)
+    expect(fromSource.ok && fromSource.adapter.id).toBe('fixture')
+
+    const fallback = join(root, 'default.mjs')
+    await writeFile(
+      fallback,
+      "export default { id: 'fallback', capabilities: { pagination: 'none' }, fetch: async () => ({ items: [] }), normalize: () => null }\n",
+      'utf8',
+    )
+    const fromDefault = await loadCardsModule(fallback)
+    expect(fromDefault.ok && fromDefault.adapter.id).toBe('fallback')
+  })
+
+  it('refuses a module with no adapter and a module that will not load', async () => {
+    const root = await workspace()
+    const plain = join(root, 'plain.mjs')
+    await writeFile(plain, 'export const nothing = 1\n', 'utf8')
+    expect(await loadCardsModule(plain)).toEqual({
+      ok: false,
+      message: `${plain} must export a SourceAdapter as \`source\` or the default export`,
+    })
+
+    const missing = await loadCardsModule(join(root, 'absent.mjs'))
+    expect(missing.ok).toBe(false)
+    if (!missing.ok) expect(missing.message).toContain('Could not load')
+  })
+})
+
 describe('swiline serve options', () => {
   it('defaults to 127.0.0.1:8787 with no database', () => {
     expect(parseServeOptions([])).toEqual({
@@ -112,6 +150,13 @@ describe('swiline serve options', () => {
         cors: ['https://a.example', 'https://b.example'],
         db: './swipes.db',
       },
+    })
+  })
+
+  it('reads a cards module', () => {
+    expect(parseServeOptions(['--cards', './source.mjs'])).toEqual({
+      ok: true,
+      options: { port: 8787, host: '127.0.0.1', cors: [], cards: './source.mjs' },
     })
   })
 

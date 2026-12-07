@@ -7,6 +7,7 @@ import {
   type EventQuery,
   MemoryEventStore,
   parseSwipeEvent,
+  type SourceAdapter,
   type SwipeEvent,
 } from '@swipeline/core'
 import {
@@ -15,6 +16,7 @@ import {
   DEFAULT_BUDGET_REFILL_PER_SECOND,
 } from '@swipeline/server'
 import { createSqliteStores } from '@swipeline/store-sqlite'
+import { loadCardsModule } from './cards.js'
 import { createDevServer } from './dev.js'
 import {
   addSource,
@@ -32,7 +34,7 @@ Usage:
   swipeline init [dir] [--template <name>] [--id <deckId>] [--force]
   swipeline source add <url> [--id <sourceId>] [--config <file>] [--deck <deckId>]
   swipeline dev [--config <file>] [--port <port>] [--db <file>] [--actor <id>]
-  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>]
+  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>] [--cards <module>]
   swipeline validate <history.jsonl>
   swipeline export <swipes.db> [--actor <id>] [--deck <id>] [--since <iso>] [--until <iso>] [--after <ulid>] [--limit <n>] [--out <file>]
   swipeline import <swipes.db> <history.jsonl>
@@ -43,7 +45,7 @@ Usage:
 init      Write a deck manifest into a project.
 source    Add or replace the source mapping in a deck manifest.
 dev       Preview a deck against its source and record swipes locally.
-serve     Run the HTTP API, optionally backed by a SQLite file.
+serve     Run the HTTP API, optionally with SQLite storage and a cards route.
 validate  Check a JSONL history export against the SwipeEvent schema.
 export    Write a stored history as JSONL.
 import    Append a JSONL history to a SQLite database.
@@ -64,6 +66,11 @@ export interface ServeOptions {
   cors: string[]
   /** SQLite file to persist the event log. Absent means memory-only. */
   db?: string
+  /**
+   * Module that exports a `SourceAdapter` (as `source` or the default export).
+   * Its cards are served at `GET /cards`.
+   */
+  cards?: string
 }
 
 export type ServeParse = { ok: true; options: ServeOptions } | { ok: false; message: string }
@@ -178,6 +185,7 @@ export function parseServeOptions(args: readonly string[]): ServeParse {
     host: 'string',
     cors: 'strings',
     db: 'string',
+    cards: 'string',
   })
   if (!parsed.ok) return parsed
   const [extra] = parsed.positionals
@@ -195,6 +203,8 @@ export function parseServeOptions(args: readonly string[]): ServeParse {
   }
   const db = stringFlag(parsed.flags, 'db')
   if (db !== undefined) options.db = db
+  const cards = stringFlag(parsed.flags, 'cards')
+  if (cards !== undefined) options.cards = cards
   return { ok: true, options }
 }
 
@@ -236,10 +246,21 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
     return 2
   }
 
+  let cards: { adapter: SourceAdapter } | undefined
+  if (parsed.options.cards !== undefined) {
+    const loaded = await loadCardsModule(parsed.options.cards)
+    if (!loaded.ok) {
+      io.stderr(loaded.message)
+      return 2
+    }
+    cards = { adapter: loaded.adapter }
+  }
+
   const stores = parsed.options.db ? createSqliteStores({ path: parsed.options.db }) : undefined
   const server = createServer({
     events: stores?.events ?? new MemoryEventStore(),
     ...(parsed.options.cors.length > 0 ? { cors: parsed.options.cors } : {}),
+    ...(cards === undefined ? {} : { cards }),
     warn: io.stderr,
   })
 
@@ -254,6 +275,9 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
     io.stdout(
       `Request budget: ${DEFAULT_BUDGET_CAPACITY} requests at once, then ${DEFAULT_BUDGET_REFILL_PER_SECOND}/s per client address; /health is exempt.`,
     )
+    if (cards !== undefined) {
+      io.stdout(`Serving cards from ${parsed.options.cards} at /cards.`)
+    }
     await waitForSignal()
     await running.close()
     io.stdout('Server stopped.')

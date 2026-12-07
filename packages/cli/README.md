@@ -69,6 +69,15 @@ restart.
 | `--host` | `127.0.0.1` | Bind address |
 | `--cors` | none | Allowed origin; repeat for more |
 | `--db` | none | SQLite file to persist the event log |
+| `--cards` | none | Module exporting a `SourceAdapter`; its cards are served at `GET /cards` |
+
+`--cards` names a file whose default export, or `source` export, is a
+`SourceAdapter`. Node strips types on import, so it may be `.ts`:
+
+```bash
+swipeline serve --cards ./arxiv-source.ts
+# GET /cards?query=privacy&cursor=30 -> { cards, nextCursor? }
+```
 
 ## `swipeline validate`
 
