@@ -28,7 +28,10 @@ const EXAMPLES = `const APPS = [
   { name: 'recipes-react', port: 4182 },
   { name: 'movies-tmdb', port: 4183 },
   { name: 'papers-html', port: 4184 },
-] as const`
+] as const
+
+// A locator names an element, not a page, and must not inflate the count.
+const list = page.getByRole('list', { name: 'Papers' })`
 
 function write(root, path, content) {
   const target = join(root, path)

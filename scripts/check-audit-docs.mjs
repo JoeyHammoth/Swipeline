@@ -61,9 +61,13 @@ function codedConformanceChecks(source) {
   return match ? Number(match[1]) : undefined
 }
 
-/** The example apps `e2e/examples/example-apps.spec.ts` scans. */
+/**
+ * The example apps `e2e/examples/example-apps.spec.ts` scans. An app entry is
+ * `{ name: '…', port: … }`; a locator's `{ name: '…' }` names an element, not a
+ * page, so it must not inflate the count the audit page records.
+ */
 function codedExampleApps(source) {
-  return [...source.matchAll(/name:\s*'([^']+)'/g)].map((match) => match[1])
+  return [...source.matchAll(/name:\s*'([^']+)'\s*,\s*port:\s*\d+/g)].map((match) => match[1])
 }
 
 /** Tests the report says were skipped, with the file each one came from. */
