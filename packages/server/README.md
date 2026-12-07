@@ -21,9 +21,9 @@ console.log(running.url) // http://127.0.0.1:8787
 | `POST` | `/events` | Implemented — validates, is idempotent by event id, rejects a body over `maxBodyBytes` |
 | `GET` | `/export/:actor` | Implemented — JSONL, honours `deckId`, `since`, `until`, `afterId`, `limit` |
 | `DELETE` | `/actors/:actor` | Implemented |
-| `GET` | `/deck/:id/next` | Implemented — ranked cards, from `items` or a cards adapter whose id is the deck id; `query` narrows the adapter's pool |
+| `GET` | `/deck/:id/next` | Implemented — ranked cards, from `items` or a cards adapter whose id is the deck id; `query`, `cursor` and `filters` apply to the adapter's pool, and the answer carries `nextCursor` |
 | `GET` | `/collections/:id` | Implemented — `later` today |
-| `GET` | `/cards` | Implemented when `cards` names an adapter — normalized cards, with `query` and `cursor` passed through |
+| `GET` | `/cards` | Implemented when `cards` names an adapter — normalized cards, with `query`, `cursor` and declared `filters` passed through |
 | `GET` | `/openapi.json` | Implemented — OpenAPI 3.1 for the routes above |
 
 `POST /events` accepts either an array or `{ "events": [...] }`.
@@ -95,8 +95,9 @@ id matches the deck id, so `swipeline serve --cards arxiv` answers
 `GET /deck/arxiv/next` with arXiv's cards in rank order and the actor's swiped
 cards removed. The adapter's pages are the candidate pool: the route follows
 `nextCursor` — up to five pages — until `limit` cards the actor has not seen are
-available, and `?query=` narrows the pool before that. Five pages is a source call
-per page, so use `items` for a deeper deck.
+available, and `?query=` narrows the pool before that. The answer's `nextCursor`
+resumes the walk through `?cursor=`, so a client can go past the cap. Five pages
+is a source call per page, so use `items` for a deeper deck.
 
 ```ts
 createServer({ events, items, rank: myPipeline })
@@ -113,10 +114,11 @@ createServer({ events, cards: { adapter: createArxivAdapter({ limit: 30 }) } })
 // GET /cards?query=transformer&cursor=30 -> { cards, nextCursor? }
 ```
 
-`query` and `cursor` go to the adapter unchanged, records `normalize` rejects
-are dropped, and a failing source answers 502 rather than an empty page — an
-empty deck and a broken source are different things to a person looking at the
-screen.
+`query` and `cursor` go to the adapter unchanged, `filters` is a JSON object of
+the names the adapter declares (anything else is a 400 naming the ones it takes),
+records `normalize` rejects are dropped, and a failing source answers 502 rather
+than an empty page — an empty deck and a broken source are different things to a
+person looking at the screen.
 
 Pass `path` to serve on something other than `/cards`. Pass an array to serve
 several adapters from one process: each answers on `/cards/<adapter id>` unless

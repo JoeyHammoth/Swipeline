@@ -15,3 +15,92 @@ body {
   margin: 0 auto;
   padding: 2rem 1rem 4rem;
 }
+
+/* The search page: a form, the results it paged in, and a way to ask for more. */
+h1 {
+  font-size: 1.5rem;
+}
+
+.papers-search {
+  margin-bottom: 0.75rem;
+}
+
+.papers-search form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.papers-search label {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+.papers-search input {
+  flex: 1 1 12rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #8a8f9b;
+  border-radius: 0.4rem;
+  background: #ffffff;
+  color: #111827;
+  font: inherit;
+}
+
+.papers-search button,
+.papers-more {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid #8a8f9b;
+  border-radius: 0.4rem;
+  background: #f4f2ff;
+  color: #0f1020;
+  font: inherit;
+  cursor: pointer;
+}
+
+.papers-more {
+  margin-top: 1rem;
+}
+
+.papers-more:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.papers-status {
+  margin: 0 0 0.75rem;
+  color: #d6d2ea;
+}
+
+.papers-results {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.papers-results li {
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid #3a3b5c;
+}
+
+.papers-results a {
+  color: #f4f2ff;
+  font-weight: 600;
+}
+
+.papers-results p {
+  margin: 0.2rem 0 0;
+  color: #d6d2ea;
+  font-size: 0.9rem;
+}
+
+.papers-attribution {
+  margin-top: 1.5rem;
+  color: #d6d2ea;
+  font-size: 0.85rem;
+}
+
+.papers-attribution a {
+  color: inherit;
+}

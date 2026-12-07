@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swipeline — search papers</title>
+  </head>
+  <body>
+    <main id="root">
+      <h1>Search arXiv papers</h1>
+      <search class="papers-search">
+        <form id="search">
+          <label for="paper-query">Search papers</label>
+          <input
+            id="paper-query"
+            name="query"
+            type="search"
+            placeholder="e.g. attention"
+            autocomplete="off"
+          />
+          <button type="submit">Search</button>
+        </form>
+      </search>
+      <p id="status" class="papers-status" role="status">Loading the latest papers…</p>
+      <ul id="results" class="papers-results" aria-label="Papers"></ul>
+      <button id="more" class="papers-more" type="button" disabled>More results</button>
+      <p class="papers-attribution">Powered by <a href="https://arxiv.org">arXiv</a></p>
+    </main>
+    <script type="module" src="/src/search.ts"></script>
+  </body>
+</html>

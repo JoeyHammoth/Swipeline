@@ -60,7 +60,9 @@ on demand, not on pull requests, because the decks call live APIs. Each example
 is scanned in whichever state it settles in — a loaded card, a spinner, or an
 error with a retry button — since all three are things a person has to use.
 `movies-tmdb` needs `TMDB_API_KEY`; without it the app renders its error state,
-and that state must still pass.
+and that state must still pass. `papers-html` is scanned twice inside its one
+test: its deck page and its search page, which lists results paged from the cards
+route.
 
 Last run 2026-12-07: 5/5 pages, 0 violations. Getting there required the fixes
 recorded below. `breweries-html` — the declarative HTTP-JSON deck — passed its

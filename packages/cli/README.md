@@ -94,7 +94,8 @@ swipeline serve --cards arxiv --cards mealdb
 
 Each adapter also answers a ranked deck at `/deck/<adapter id>/next`, which drops
 the cards the actor already swiped, follows the adapter's cursor up to five pages
-to fill `limit`, and takes `?query=` to narrow the pool. `--cards-cache
+to fill `limit`, takes `?query=` and the adapter's declared `?filters=`, and hands
+back `nextCursor` for a client to continue with `?cursor=`. `--cards-cache
 <seconds>` reuses a page for that long:
 
 ```bash

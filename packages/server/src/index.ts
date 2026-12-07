@@ -272,36 +272,86 @@ async function loadCardsPage(adapter: SourceAdapter, context: FetchContext): Pro
 /** The same page, from the route's cache when it has one. */
 function cardsPageFor(binding: CardsBinding, context: FetchContext): Promise<CardsPayload> {
   if (binding.cache === undefined) return loadCardsPage(binding.adapter, context)
-  const key = `${context.query ?? ''}\u0000${context.cursor ?? ''}`
+  const key = [
+    context.query ?? '',
+    context.cursor ?? '',
+    JSON.stringify(context.filters ?? {}),
+  ].join('\u0000')
   return binding.cache.get(key, () => loadCardsPage(binding.adapter, context))
 }
 
+type FiltersParse = { ok: true; filters?: Record<string, unknown> } | { ok: false; message: string }
+
 /**
- * Adapter pages as one candidate pool. A page is usually smaller than the deck's
- * `limit` (arXiv sends 30 at a time), so the route follows `nextCursor` until it
- * has enough cards the actor has not seen, the source runs out, or the page cap
- * is reached. A cursor that repeats ends the walk too, so a source that echoes
- * its own cursor cannot loop here.
+ * `?filters=<JSON object>` as the adapter's `FetchContext.filters`. The adapter
+ * declares which names it understands, so a typo is a 400 naming the ones it
+takes rather than a silently ignored filter. Values stay flat scalars: a nested
+ * object is not a filter an adapter can put in a URL.
+ */
+function filtersFrom(url: URL, adapter: SourceAdapter): FiltersParse {
+  const raw = url.searchParams.get('filters')?.trim()
+  if (raw === undefined || raw === '') return { ok: true }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return { ok: false, message: 'filters must be a JSON object' }
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, message: 'filters must be a JSON object' }
+  }
+
+  const declared = adapter.capabilities.filters ?? []
+  const filters: Record<string, unknown> = {}
+  for (const [name, value] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!declared.includes(name)) {
+      return {
+        ok: false,
+        message:
+          declared.length === 0
+            ? `the ${adapter.id} adapter declares no filters`
+            : `the ${adapter.id} adapter filters on ${declared.join(', ')}; got ${name}`,
+      }
+    }
+    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+      return { ok: false, message: `filters.${name} must be a string, number or boolean` }
+    }
+    filters[name] = value
+  }
+  return { ok: true, filters }
+}
+
+/**
+ * Adapter pages as one candidate pool, plus where a caller can continue. A page
+ * is usually smaller than the deck's `limit` (arXiv sends 30 at a time), so the
+ * route follows `nextCursor` until it has enough cards the actor has not seen,
+ * the source runs out, or the page cap is reached. A cursor that repeats ends
+ * the walk too, so a source that echoes its own cursor cannot loop here.
  */
 async function deckCandidates(
   binding: CardsBinding,
   context: FetchContext,
   limit: number,
   seen: ReadonlySet<string>,
-): Promise<Card[]> {
+): Promise<{ cards: Card[]; nextCursor?: string }> {
   const byId = new Map<string, Card>()
-  const base = context.query === undefined ? {} : { query: context.query }
-  let cursor: string | undefined
+  const base: FetchContext = {}
+  if (context.query !== undefined) base.query = context.query
+  if (context.filters !== undefined) base.filters = context.filters
+  let cursor = context.cursor
+  let resume: string | undefined
   for (let page = 0; page < MAX_DECK_PAGES; page += 1) {
     const loaded = await cardsPageFor(binding, cursor === undefined ? base : { ...base, cursor })
     for (const card of loaded.cards) byId.set(card.id, card)
     let unseen = 0
     for (const id of byId.keys()) if (!seen.has(id)) unseen += 1
-    if (unseen >= limit) break
-    if (loaded.nextCursor === undefined || loaded.nextCursor === cursor) break
-    cursor = loaded.nextCursor
+    // The cursor just used would read this page again, so it is not a resume point.
+    resume = loaded.nextCursor === cursor ? undefined : loaded.nextCursor
+    if (unseen >= limit || resume === undefined) break
+    cursor = resume
   }
-  return [...byId.values()]
+  return { cards: [...byId.values()], ...(resume === undefined ? {} : { nextCursor: resume }) }
 }
 
 /**
@@ -315,11 +365,17 @@ async function cardsPage(
   response: ServerResponse,
   cors: Record<string, string>,
 ): Promise<void> {
+  const filters = filtersFrom(url, binding.adapter)
+  if (!filters.ok) {
+    sendJson(response, 400, { error: filters.message }, cors)
+    return
+  }
   const context: FetchContext = {}
   const query = url.searchParams.get('query')?.trim()
   const cursor = url.searchParams.get('cursor')
   if (query) context.query = query
   if (cursor) context.cursor = cursor
+  if (filters.filters !== undefined) context.filters = filters.filters
   try {
     const payload = await cardsPageFor(binding, context)
     const maxAge = binding.cache === undefined ? 0 : Math.floor(binding.cache.ttlSeconds)
@@ -342,9 +398,17 @@ function cardsPathDocument(): Record<string, unknown> {
       parameters: [
         { name: 'query', in: 'query', schema: { type: 'string' } },
         { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'filters',
+          in: 'query',
+          schema: { type: 'string' },
+          description:
+            'A JSON object of the filter names the adapter declares, for example {"genre":"drama"}.',
+        },
       ],
       responses: {
         '200': { description: 'Cards in source order, with an optional nextCursor' },
+        '400': { description: 'filters is not a JSON object of declared scalar filters' },
         '502': { description: 'The source refused or failed' },
         '429': { description: 'Request budget spent; retry after Retry-After' },
       },
@@ -438,9 +502,27 @@ function openApiDocument(version: string, cardsPaths: readonly string[]): Record
               description:
                 'Narrow the candidate pool when the deck is ranked from a cards adapter; an item store ignores it.',
             },
+            {
+              name: 'cursor',
+              in: 'query',
+              schema: { type: 'string' },
+              description:
+                'Resume an adapter-backed deck at a nextCursor from an earlier answer; an item store ignores it.',
+            },
+            {
+              name: 'filters',
+              in: 'query',
+              schema: { type: 'string' },
+              description:
+                'A JSON object of the filter names the adapter declares; an item store ignores it.',
+            },
           ],
           responses: {
-            '200': { description: 'Cards in rank order, with optional reasons' },
+            '200': {
+              description:
+                'Cards in rank order, with optional reasons and, for an adapter-backed deck, a nextCursor',
+            },
+            '400': { description: 'filters is not a JSON object of declared scalar filters' },
             '501': { description: 'No item store, and no cards adapter with this deck id' },
             '502': { description: 'The cards adapter failed' },
             '429': { description: 'Request budget spent; retry after Retry-After' },
@@ -671,22 +753,37 @@ export function createServer(options: ServerOptions): SwipelineServer {
     const events = await options.events.query({ actor: resolved.actor, deckId })
     const seen = new Set(events.map((event) => event.cardId))
     const query = url.searchParams.get('query')?.trim()
+    const cursor = url.searchParams.get('cursor') ?? undefined
     const items = options.items
     // A deck can also be ranked straight from a cards adapter with the same id,
     // so `swipeline serve --cards arxiv` answers /deck/arxiv/next without an
     // item store. The adapter's pages are the candidate pool, narrowed by
-    // `query` and filtered to what this actor has not swiped yet.
+    // `query` and `filters`, started at `cursor`, and filtered to what this
+    // actor has not swiped yet. `nextCursor` lets a client continue past the
+    // page cap instead of starting the walk over.
     const cardsSource =
       items === undefined
         ? [...(cardsRoutes?.values() ?? [])].find((binding) => binding.adapter.id === deckId)
         : undefined
+    const filters = cardsSource === undefined ? undefined : filtersFrom(url, cardsSource.adapter)
+    if (filters !== undefined && !filters.ok) {
+      sendJson(response, 400, { error: filters.message }, cors)
+      return
+    }
 
     let allCards: readonly Card[]
+    let nextCursor: string | undefined
     if (items !== undefined) {
       allCards = await items.list()
     } else if (cardsSource !== undefined) {
+      const context: FetchContext = {}
+      if (query) context.query = query
+      if (cursor) context.cursor = cursor
+      if (filters?.filters !== undefined) context.filters = filters.filters
       try {
-        allCards = await deckCandidates(cardsSource, query ? { query } : {}, limit, seen)
+        const pool = await deckCandidates(cardsSource, context, limit, seen)
+        allCards = pool.cards
+        nextCursor = pool.nextCursor
       } catch (cause) {
         sendJson(response, 502, { error: messageOf(cause) }, cors)
         return
@@ -730,7 +827,13 @@ export function createServer(options: ServerOptions): SwipelineServer {
     sendJson(
       response,
       200,
-      { deckId, actor: resolved.actor, cards: chosen.map((candidate) => candidate.card), reasons },
+      {
+        deckId,
+        actor: resolved.actor,
+        cards: chosen.map((candidate) => candidate.card),
+        reasons,
+        ...(nextCursor === undefined ? {} : { nextCursor }),
+      },
       cors,
     )
   }

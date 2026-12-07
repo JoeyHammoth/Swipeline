@@ -23,6 +23,11 @@ const running = await server.listen(8787)
 { "cards": [{ "schemaVersion": 1, "id": "arxiv:2401.00001", "title": "…" }], "nextCursor": "30" }
 ```
 
+`filters` takes a JSON object of the names the adapter declares in
+`capabilities.filters` — `?filters={"genre":"drama"}` — with flat scalar values.
+A name the adapter does not declare is a 400 naming the ones it takes, rather
+than a filter that quietly did nothing.
+
 Pass `path` to serve somewhere other than `/cards`. The route appears in
 `GET /openapi.json` only when `cards` is set, so the document keeps describing
 exactly what the process implements.
@@ -81,10 +86,13 @@ GET /deck/arxiv/next?actor=reader&limit=10&query=privacy
 ```
 
 Five pages is a source call per page, so a deeper deck wants `items` (preloaded
-cards) rather than a longer walk. An item store ignores `query`. The route answers
-501 when neither an item store nor a matching adapter exists, and 502 when the
-source fails. With a route cache configured, the deck and `GET /cards` share the
-stored pages.
+cards) rather than a longer walk. When the walk stops before the source runs out,
+the answer carries the adapter's `nextCursor`, and `?cursor=` resumes from it — a
+client can go past the five-page cap without starting over. `filters` works on
+this route too. An item store ignores `query`, `cursor` and `filters`. The route
+answers 501 when neither an item store nor a matching adapter exists, and 502
+when the source fails. With a route cache configured, the deck and `GET /cards`
+share the stored pages.
 
 ## From the command line
 
@@ -202,4 +210,5 @@ export const source: SourceAdapter<Thing> = {
   routes
 - [Write a source adapter](./write-an-adapter) for the `normalize` contract
 - [`examples/papers-html`](https://github.com/JoeyHammoth/Swipeline/tree/main/examples/papers-html)
-  mounts this route against arXiv with no key at all
+  mounts this route against arXiv with no key at all; its `/search.html` page
+  queries it and walks `nextCursor` in the browser

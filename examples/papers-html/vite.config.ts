@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { createArxivAdapter } from '@swipeline/adapter-arxiv'
 import { MemoryEventStore } from '@swipeline/core'
 import { createServer } from '@swipeline/server'
@@ -41,4 +42,14 @@ function arxivCards(): Plugin {
 export default defineConfig({
   plugins: [arxivCards()],
   resolve: { alias: workspaceAliases },
+  // Two pages: the swipe deck at `/`, and a search that pages through `/cards`
+  // at `/search.html`. Both are served by the same route above.
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        search: fileURLToPath(new URL('./search.html', import.meta.url)),
+      },
+    },
+  },
 })

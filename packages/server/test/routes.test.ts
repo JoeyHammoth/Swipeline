@@ -237,6 +237,71 @@ describe('GET /deck/:id/next', () => {
     expect(body.cards).toHaveLength(5)
   })
 
+  it('answers with a nextCursor and resumes an adapter-backed deck from it', async () => {
+    const cursors: (string | undefined)[] = []
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          id: 'shelf',
+          async fetch(ctx) {
+            cursors.push(ctx.cursor)
+            const page = ctx.cursor === undefined ? 1 : Number(ctx.cursor)
+            return { items: [`p${page}`], ...(page < 3 ? { nextCursor: String(page + 1) } : {}) }
+          },
+        }),
+      },
+      rank: byTitle,
+      rng: () => 0.5,
+    })
+
+    const first = await fetch(`${base}/deck/shelf/next?actor=reader&limit=1`)
+    const firstBody = (await first.json()) as { cards: Card[]; nextCursor?: string }
+    expect(firstBody.cards.map((entry) => entry.id)).toEqual(['test:p1'])
+    expect(firstBody.nextCursor).toBe('2')
+
+    const second = await fetch(
+      `${base}/deck/shelf/next?actor=reader&limit=1&cursor=${firstBody.nextCursor}`,
+    )
+    const secondBody = (await second.json()) as { cards: Card[]; nextCursor?: string }
+    expect(secondBody.cards.map((entry) => entry.id)).toEqual(['test:p2'])
+    expect(secondBody.nextCursor).toBe('3')
+    expect(cursors).toEqual([undefined, '2'])
+  })
+
+  it('forwards declared filters and refuses one the adapter does not declare', async () => {
+    const seen: FetchContext[] = []
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          id: 'shelf',
+          capabilities: { pagination: 'offset', search: true, filters: ['genre'] },
+          async fetch(ctx) {
+            seen.push(ctx)
+            return { items: ['one'] }
+          },
+        }),
+      },
+      rank: byTitle,
+      rng: () => 0.5,
+    })
+
+    const response = await fetch(
+      `${base}/deck/shelf/next?actor=reader&filters=${encodeURIComponent('{"genre":"drama"}')}`,
+    )
+    expect(response.status).toBe(200)
+    expect(seen).toEqual([{ filters: { genre: 'drama' } }])
+
+    const unknown = await fetch(
+      `${base}/deck/shelf/next?actor=reader&filters=${encodeURIComponent('{"year":2020}')}`,
+    )
+    expect(unknown.status).toBe(400)
+    expect(((await unknown.json()) as { error: string }).error).toContain('genre')
+
+    const broken = await fetch(`${base}/deck/shelf/next?actor=reader&filters=nope`)
+    expect(broken.status).toBe(400)
+    expect(((await broken.json()) as { error: string }).error).toBe('filters must be a JSON object')
+  })
+
   it('still needs a source for a deck no adapter answers for', async () => {
     const base = await start({ cards: { adapter: testAdapter({ id: 'shelf' }) } })
     const response = await fetch(`${base}/deck/books/next?actor=reader`)
@@ -499,6 +564,42 @@ describe('GET /cards', () => {
     await new Promise((resolve) => setTimeout(resolve, 80))
     await (await fetch(`${base}/cards`)).json()
     expect(calls).toBe(2)
+  })
+
+  it('forwards declared filters, refuses an undeclared one, and caches per filter set', async () => {
+    let calls = 0
+    const seen: FetchContext[] = []
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          capabilities: { pagination: 'offset', search: true, filters: ['genre'] },
+          async fetch(ctx) {
+            calls += 1
+            seen.push(ctx)
+            return { items: ['one'] }
+          },
+        }),
+        cache: { ttlSeconds: 60 },
+      },
+    })
+
+    const filtered = await fetch(`${base}/cards?filters=${encodeURIComponent('{"genre":"drama"}')}`)
+    expect(filtered.status).toBe(200)
+    await filtered.json()
+    expect(seen).toEqual([{ filters: { genre: 'drama' } }])
+
+    await (await fetch(`${base}/cards?filters=${encodeURIComponent('{"genre":"drama"}')}`)).json()
+    expect(calls).toBe(1)
+
+    await (await fetch(`${base}/cards?filters=${encodeURIComponent('{"genre":"comedy"}')}`)).json()
+    expect(calls).toBe(2)
+
+    const unknown = await fetch(`${base}/cards?filters=${encodeURIComponent('{"year":2020}')}`)
+    expect(unknown.status).toBe(400)
+    expect(((await unknown.json()) as { error: string }).error).toContain('genre')
+
+    const notAnObject = await fetch(`${base}/cards?filters=%5B%5D`)
+    expect(notAnObject.status).toBe(400)
   })
 })
 

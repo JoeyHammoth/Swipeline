@@ -51,9 +51,9 @@ Postgres is the same shape with `createPostgresStores({ client: pool })` from
 | `GET` | `/export/:actor?deckId=&since=&until=&afterId=&limit=` | Implemented — JSONL |
 | `DELETE` | `/actors/:actor` | Implemented |
 | `GET` | `/health` | Implemented |
-| `GET` | `/deck/:id/next?actor=…&limit=…&query=…` | Implemented — ranked cards; needs `items`, or a cards adapter whose id is the deck id (`query` narrows that adapter's pool) |
+| `GET` | `/deck/:id/next?actor=…&limit=…&query=…&cursor=…&filters=…` | Implemented — ranked cards; needs `items`, or a cards adapter whose id is the deck id (`query`, `cursor` and `filters` apply to that adapter's pool) |
 | `GET` | `/collections/:id?actor=…` | Implemented — `later` today |
-| `GET` | `/cards?query=…&cursor=…` | Implemented when `cards` names an adapter — normalized cards, with the query and cursor passed through; `/cards/<adapter id>` when several are configured |
+| `GET` | `/cards?query=…&cursor=…&filters=…` | Implemented when `cards` names an adapter — normalized cards, with the query, cursor and declared filters passed through; `/cards/<adapter id>` when several are configured |
 | `GET` | `/openapi.json` | Implemented — OpenAPI 3.1 for the routes above |
 
 `POST /events` accepts an array or `{ "events": [...] }`. Duplicate ids are
@@ -65,11 +65,13 @@ and the route returns them in rank order, skipping anything the actor already
 swiped, with `reasons` where a stage added them. Without an item store, a cards
 adapter whose id is the deck id is ranked instead: its pages are the candidates,
 the route follows `nextCursor` up to five pages until `limit` unseen cards are
-available, and `?query=` narrows the pool first. With neither, the route answers
-501 rather than pretending the deck is empty.
+available, `?query=` and `?filters=` narrow the pool first, and the answer's
+`nextCursor` lets `?cursor=` continue where it stopped. With neither, the route
+answers 501 rather than pretending the deck is empty.
 
 `GET /cards` serves one adapter's normalized cards when you pass `cards`, with
-`query` and `cursor` passed through and records `normalize` rejects dropped. A
+`query`, `cursor` and the filters the adapter declares passed through, and
+records `normalize` rejects dropped. A
 browser cannot read a source that sends no CORS header, and a key must stay
 server-side, so this is the route the example apps' dev middleware stands in
 for:

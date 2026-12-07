@@ -42,7 +42,9 @@ error state.
 `cards` option, which runs the adapter in Node and answers `/cards` with
 normalized cards. The dev and preview servers both mount that one route, so
 `pnpm build && pnpm preview` exercises the built app and nothing is reimplemented
-for development.
+for development. Its `/search.html` page shows the other half of the route: a
+query is sent as `?query=`, and **More results** follows `nextCursor` with
+`?cursor=`, so both the search and the paging are visible in a browser.
 
 ## Browser conformance
 
