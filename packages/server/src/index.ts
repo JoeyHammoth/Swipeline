@@ -4,12 +4,15 @@ import {
   type ServerResponse,
 } from 'node:http'
 import {
+  type Card,
   compareEvents,
   type EventQuery,
   type EventStore,
+  type FetchContext,
   type ItemStore,
   parseSwipeEvent,
   rebuildProfile,
+  type SourceAdapter,
   type SwipeAction,
   type SwipeEvent,
 } from '@swipeline/core'
@@ -32,6 +35,16 @@ export interface ServerOptions {
   events: EventStore
   /** Card cache. Required by `GET /deck/:id/next` and `GET /collections/:id`. */
   items?: ItemStore
+  /**
+   * Serve normalized cards from one adapter at `GET /cards`, passing `query` and
+   * `cursor` through. A browser cannot read a source that sends no CORS header,
+   * and this route keeps the adapter — and any key it holds — in Node.
+   */
+  cards?: {
+    adapter: SourceAdapter
+    /** Path to serve on. Defaults to `/cards`. */
+    path?: string
+  }
   /** Ranking pipeline. Defaults to `defaultPipeline()` from `@swipeline/rank`. */
   rank?: RankStage
   /** Injected RNG, so ranking is reproducible in tests. Defaults to `Math.random`. */
@@ -81,6 +94,7 @@ export interface SwipelineServer {
 
 const DEFAULT_MAX_BODY = 1024 * 1024
 const DEFAULT_DECK_LIMIT = 20
+const DEFAULT_CARDS_PATH = '/cards'
 /** `localhost`, the IPv6 loopback, and the whole IPv4 loopback block. */
 const LOOPBACK_HOST =
   /^(?:localhost|::1|\[::1\]|::ffff:127(?:\.\d{1,3}){3}|127(?:\.\d{1,3}){1,3})$/i
@@ -98,6 +112,11 @@ class BodyTooLargeError extends Error {
 /** True for an address that only this machine can reach. */
 export function isLoopbackHost(host: string): boolean {
   return LOOPBACK_HOST.test(host.trim())
+}
+
+/** One leading slash and no trailing one, so a route can compare pathnames. */
+function normalizeCardsPath(path: string): string {
+  return `/${path.trim().replace(/^\/+/, '').replace(/\/+$/, '')}`
 }
 
 function messageOf(cause: unknown): string {
@@ -184,8 +203,59 @@ function methodNotAllowed(
   sendJson(response, 405, { error: 'method not allowed' }, { ...cors, allow })
 }
 
+/**
+ * One adapter page as Cards. `query` and `cursor` go to the adapter unchanged, and
+ * a failing source answers 502 rather than an empty page: an empty deck and a
+ * broken source are different things to a person looking at the screen.
+ */
+async function cardsPage(
+  adapter: SourceAdapter,
+  url: URL,
+  response: ServerResponse,
+  cors: Record<string, string>,
+): Promise<void> {
+  const context: FetchContext = {}
+  const query = url.searchParams.get('query')?.trim()
+  const cursor = url.searchParams.get('cursor')
+  if (query) context.query = query
+  if (cursor) context.cursor = cursor
+
+  try {
+    const page = await adapter.fetch(context)
+    const cards = page.items
+      .map((row) => adapter.normalize(row))
+      .filter((card): card is Card => card !== null)
+    sendJson(
+      response,
+      200,
+      page.nextCursor === undefined ? { cards } : { cards, nextCursor: page.nextCursor },
+      cors,
+    )
+  } catch (cause) {
+    sendJson(response, 502, { error: messageOf(cause) }, cors)
+  }
+}
+
+/** One path object for the optional `/cards` route. */
+function cardsPathDocument(): Record<string, unknown> {
+  return {
+    get: {
+      summary: 'Normalized cards from the configured adapter',
+      parameters: [
+        { name: 'query', in: 'query', schema: { type: 'string' } },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'Cards in source order, with an optional nextCursor' },
+        '502': { description: 'The source refused or failed' },
+        '429': { description: 'Request budget spent; retry after Retry-After' },
+      },
+    },
+  }
+}
+
 /** The OpenAPI document for the routes this server actually implements. */
-function openApiDocument(version: string): Record<string, unknown> {
+function openApiDocument(version: string, cardsPath?: string): Record<string, unknown> {
   const actorQuery = {
     name: 'actor',
     in: 'query',
@@ -201,6 +271,7 @@ function openApiDocument(version: string): Record<string, unknown> {
       license: { name: 'Apache-2.0', identifier: 'Apache-2.0' },
     },
     paths: {
+      ...(cardsPath === undefined ? {} : { [cardsPath]: cardsPathDocument() }),
       '/health': {
         get: {
           summary: 'Liveness and version',
@@ -427,7 +498,10 @@ export function createServer(options: ServerOptions): SwipelineServer {
     sendJson(response, 200, { erased }, cors)
   }
 
-  const openApi = openApiDocument(options.version ?? '0.0.0')
+  const cards = options.cards
+  const cardsPath =
+    cards === undefined ? undefined : normalizeCardsPath(cards.path ?? DEFAULT_CARDS_PATH)
+  const openApi = openApiDocument(options.version ?? '0.0.0', cardsPath)
 
   type ActorResolution = { ok: true; actor: string } | { ok: false }
 
@@ -643,6 +717,16 @@ export function createServer(options: ServerOptions): SwipelineServer {
       if (parts.length === 2 && parts[0] === 'collections') {
         if (request.method !== 'GET') return methodNotAllowed(response, 'GET', cors)
         await collection(decodeURIComponent(parts[1] ?? ''), url, request, response, cors)
+        return
+      }
+
+      if (
+        cards !== undefined &&
+        cardsPath !== undefined &&
+        url.pathname.replace(/\/+$/, '') === cardsPath
+      ) {
+        if (request.method !== 'GET') return methodNotAllowed(response, 'GET', cors)
+        await cardsPage(cards.adapter, url, response, cors)
         return
       }
 

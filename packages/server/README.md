@@ -23,6 +23,7 @@ console.log(running.url) // http://127.0.0.1:8787
 | `DELETE` | `/actors/:actor` | Implemented |
 | `GET` | `/deck/:id/next` | Implemented — ranked cards, needs `items` in the options |
 | `GET` | `/collections/:id` | Implemented — `later` today |
+| `GET` | `/cards` | Implemented when `cards` names an adapter — normalized cards, with `query` and `cursor` passed through |
 | `GET` | `/openapi.json` | Implemented — OpenAPI 3.1 for the routes above |
 
 `POST /events` accepts either an array or `{ "events": [...] }`.
@@ -92,6 +93,24 @@ effective action was `later`, with undo taken into account.
 ```ts
 createServer({ events, items, rank: myPipeline })
 ```
+
+## Serving cards
+
+A browser cannot read a feed that sends no CORS header, and a key must not reach
+the bundle. Pass the adapter and the server serves its cards, so the app fetches
+one route on its own origin instead of growing a proxy:
+
+```ts
+createServer({ events, cards: { adapter: createArxivAdapter({ limit: 30 }) } })
+// GET /cards?query=transformer&cursor=30 -> { cards, nextCursor? }
+```
+
+`query` and `cursor` go to the adapter unchanged, records `normalize` rejects
+are dropped, and a failing source answers 502 rather than an empty page — an
+empty deck and a broken source are different things to a person looking at the
+screen. Pass `path` to serve on something other than `/cards`. The example apps
+reach the same shape through their dev server's middleware today; this route is
+what a deployment answers with instead.
 
 ## Not here yet
 

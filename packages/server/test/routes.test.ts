@@ -1,8 +1,10 @@
 import {
   type Card,
   createUlid,
+  type FetchContext,
   type ItemStore,
   MemoryEventStore,
+  type SourceAdapter,
   type SwipeEvent,
 } from '@swipeline/core'
 import type { RankStage } from '@swipeline/rank'
@@ -42,6 +44,25 @@ function event(overrides: Partial<SwipeEvent> = {}): SwipeEvent {
     action: 'like',
     position: 0,
     ts: new Date(Date.UTC(2026, 10, 24, 12, 0, 0)).toISOString(),
+    ...overrides,
+  }
+}
+
+/** A source that pages once, drops one unmappable record, and can be told to fail. */
+function testAdapter(overrides: Partial<SourceAdapter<string>> = {}): SourceAdapter<string> {
+  return {
+    id: 'test',
+    capabilities: { pagination: 'offset', search: true },
+    async fetch(ctx) {
+      if (ctx.query === 'boom') throw new Error('source is down')
+      return {
+        items: ['one', ''],
+        ...(ctx.cursor === undefined ? { nextCursor: 'page-2' } : {}),
+      }
+    },
+    normalize(raw) {
+      return raw === '' ? null : card(`test:${raw}`, `Card ${raw}`)
+    },
     ...overrides,
   }
 }
@@ -191,6 +212,57 @@ describe('GET /collections/:id', () => {
   })
 })
 
+describe('GET /cards', () => {
+  it('serves normalized cards and passes the query and cursor through', async () => {
+    const seen: FetchContext[] = []
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          fetch: async (ctx) => {
+            seen.push(ctx)
+            return { items: ['one'] }
+          },
+        }),
+      },
+    })
+
+    const response = await fetch(`${base}/cards?query=la&cursor=second`)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { cards: Card[] }
+    expect(body.cards.map((entry) => entry.id)).toEqual(['test:one'])
+    expect(seen).toEqual([{ query: 'la', cursor: 'second' }])
+  })
+
+  it('reports the next cursor and drops records normalize rejects', async () => {
+    const base = await start({ cards: { adapter: testAdapter() } })
+    const body = (await (await fetch(`${base}/cards`)).json()) as {
+      cards: Card[]
+      nextCursor?: string
+    }
+    expect(body.cards.map((entry) => entry.id)).toEqual(['test:one'])
+    expect(body.nextCursor).toBe('page-2')
+  })
+
+  it('serves a custom path, and only that path and method', async () => {
+    const base = await start({ cards: { adapter: testAdapter(), path: '/api/cards/' } })
+    expect((await fetch(`${base}/api/cards`)).status).toBe(200)
+    expect((await fetch(`${base}/cards`)).status).toBe(404)
+    expect((await fetch(`${base}/api/cards`, { method: 'POST' })).status).toBe(405)
+  })
+
+  it('answers 502 rather than an empty page when the source fails', async () => {
+    const base = await start({ cards: { adapter: testAdapter() } })
+    const response = await fetch(`${base}/cards?query=boom`)
+    expect(response.status).toBe(502)
+    expect(((await response.json()) as { error: string }).error).toContain('down')
+  })
+
+  it('is absent without a cards option', async () => {
+    const base = await start()
+    expect((await fetch(`${base}/cards`)).status).toBe(404)
+  })
+})
+
 describe('GET /openapi.json', () => {
   it('describes the routes the server implements', async () => {
     const base = await start({ version: '9.9.9' })
@@ -212,5 +284,13 @@ describe('GET /openapi.json', () => {
       '/export/{actor}',
       '/health',
     ])
+  })
+
+  it('documents /cards only when a cards option is set', async () => {
+    const base = await start({ cards: { adapter: testAdapter() } })
+    const document = (await (await fetch(`${base}/openapi.json`)).json()) as {
+      paths: Record<string, unknown>
+    }
+    expect(Object.keys(document.paths)).toContain('/cards')
   })
 })

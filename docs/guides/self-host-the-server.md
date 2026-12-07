@@ -53,6 +53,7 @@ Postgres is the same shape with `createPostgresStores({ client: pool })` from
 | `GET` | `/health` | Implemented |
 | `GET` | `/deck/:id/next?actor=…&limit=…` | Implemented — ranked cards; needs `items` in the server options |
 | `GET` | `/collections/:id?actor=…` | Implemented — `later` today |
+| `GET` | `/cards?query=…&cursor=…` | Implemented when `cards` names an adapter — normalized cards, with the query and cursor passed through |
 | `GET` | `/openapi.json` | Implemented — OpenAPI 3.1 for the routes above |
 
 `POST /events` accepts an array or `{ "events": [...] }`. Duplicate ids are
@@ -63,6 +64,20 @@ is consistent across devices. Pass `items` (an `ItemStore` loaded with the cards
 and the route returns them in rank order, skipping anything the actor already
 swiped, with `reasons` where a stage added them. Without an item store the route
 answers 501 rather than pretending the deck is empty.
+
+`GET /cards` serves one adapter's normalized cards when you pass `cards`, with
+`query` and `cursor` passed through and records `normalize` rejects dropped. A
+browser cannot read a source that sends no CORS header, and a key must stay
+server-side, so this is the route the example apps' dev middleware stands in
+for:
+
+```ts
+createServer({ events, cards: { adapter: createArxivAdapter({ limit: 30 }) } })
+// GET /cards -> { cards, nextCursor? }
+```
+
+A failing source answers 502 rather than an empty page: an empty deck and a
+broken source are different things to a person looking at the screen.
 
 ## Authentication
 
