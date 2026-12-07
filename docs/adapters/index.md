@@ -60,7 +60,8 @@ Two adapters publish their filter values from a live catalogue, so each has a
 checker for drift: `pnpm arxiv:taxonomy` prints what arXiv's list is missing or
 still carries, `pnpm themealdb:values` does the same for TheMealDB's categories
 and cuisines, and `pnpm values:check` runs both. They need the network, so CI runs
-their offline tests rather than the checkers.
+their offline tests rather than the checkers, and `values.yml` runs the checkers
+themselves every Monday.
 
 ## Writing one
 

@@ -15,8 +15,16 @@ const APPS = [
   { name: 'breweries-html', port: 4185 },
 ] as const
 
+/**
+ * The audit page records how many pages this suite scans, and
+ * `pnpm audit:docs --examples` counts the tests carrying this title. A test that
+ * checks something else — the recipes filter URL, say — is fine here and cannot
+ * inflate the recorded page count.
+ */
+const AUDIT_TITLE = 'passes the WCAG A/AA rules'
+
 for (const app of APPS) {
-  test(`${app.name}: the deck page passes the WCAG A/AA rules`, async ({ page, request }) => {
+  test(`${app.name}: the deck page ${AUDIT_TITLE}`, async ({ page, request }) => {
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
 

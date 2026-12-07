@@ -70,6 +70,31 @@ function codedExampleApps(source) {
   return [...source.matchAll(/name:\s*'([^']+)'\s*,\s*port:\s*\d+/g)].map((match) => match[1])
 }
 
+/**
+ * The title every page-scanning test in the example suite carries. A test that
+ * checks something else — a URL, a Back button — runs in the same suite and is
+ * not a page, so the count the page records must not include it.
+ */
+function codedAuditTitle(source) {
+  const match = source.match(/AUDIT_TITLE\s*=\s*'([^']+)'/)
+  return match ? match[1] : undefined
+}
+
+/** The specs in a run whose title carries the audit marker. */
+function auditedTests(report, marker) {
+  let count = 0
+  const walk = (suites = []) => {
+    for (const suite of suites) {
+      for (const spec of suite.specs ?? []) {
+        if (String(spec.title ?? '').includes(marker)) count += 1
+      }
+      walk(suite.suites ?? [])
+    }
+  }
+  walk(report?.suites)
+  return count
+}
+
 /** Tests the report says were skipped, with the file each one came from. */
 function skippedTests(report) {
   const skipped = []
@@ -133,7 +158,12 @@ export function checkAuditDocs(root, { report, examples = false, docs = false } 
   }
 
   const pages = ratio(markdown, /(\d+)\/(\d+) pages, 0 violations/, 'pages')
-  const apps = codedExampleApps(readFileSync(join(root, EXAMPLES), 'utf8'))
+  const examplesSource = readFileSync(join(root, EXAMPLES), 'utf8')
+  const apps = codedExampleApps(examplesSource)
+  const auditTitle = codedAuditTitle(examplesSource)
+  if (examples && !auditTitle) {
+    problems.push(`${EXAMPLES}: no AUDIT_TITLE to count the pages the run scanned`)
+  }
   if (!pages) {
     problems.push(`${DOC}: no "N/N pages" result to compare`)
   } else if (pages.value !== pages.total) {
@@ -201,10 +231,20 @@ export function checkAuditDocs(root, { report, examples = false, docs = false } 
   if (stats.skipped > 0) {
     problems.push(`${suite} run: ${stats.skipped} test${stats.skipped === 1 ? '' : 's'} skipped`)
   }
-  if (documented !== undefined && stats.expected !== documented) {
+  if (!examples && documented !== undefined && stats.expected !== documented) {
     problems.push(
-      `${DOC} records ${documented} ${examples ? 'example pages' : 'fixture tests'}; the ${suite} run executed ${stats.expected}`,
+      `${DOC} records ${documented} fixture tests; the fixture run executed ${stats.expected}`,
     )
+  }
+  // An example run holds page scans and other checks alike, so what it proves
+  // about the page count is the specs whose title says they scan a page.
+  if (examples && documented !== undefined && auditTitle !== undefined) {
+    const scanned = auditedTests(report, auditTitle)
+    if (scanned !== documented) {
+      problems.push(
+        `${DOC} records ${documented} example pages; the example run scanned ${scanned}`,
+      )
+    }
   }
 
   return { problems }

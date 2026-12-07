@@ -100,6 +100,7 @@ export function mountPapersList(options: PapersListOptions): void {
   let exhausted = false
   let failed = false
   let loading = false
+  let pending = false
 
   function writeUrl(): void {
     const url = new URL(location.href)
@@ -131,7 +132,12 @@ export function mountPapersList(options: PapersListOptions): void {
 
   /** One page from the route; `reset` drops the previous results and the cursor. */
   async function load(reset: boolean): Promise<void> {
-    if (loading) return
+    // A Back or a pick that arrives while a page is in flight is not dropped: it
+    // is replayed once this one settles, with whatever the address asked for.
+    if (loading) {
+      pending = true
+      return
+    }
     loading = true
     more.disabled = true
     results.setAttribute('aria-busy', 'true')
@@ -168,13 +174,18 @@ export function mountPapersList(options: PapersListOptions): void {
       // needs to see here (a 400 names the values it accepts).
       failed = true
       status.textContent = `Could not load papers: ${cause instanceof Error ? cause.message : String(cause)}`
-      return
     } finally {
       loading = false
       results.removeAttribute('aria-busy')
       more.disabled = exhausted || failed
     }
-    describe()
+    // A failed page keeps the route's own message on screen, so only a page that
+    // loaded is described again.
+    if (!failed) describe()
+    if (pending) {
+      pending = false
+      await load(true)
+    }
   }
 
   form.addEventListener('submit', (event) => {

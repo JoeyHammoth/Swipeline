@@ -30,6 +30,8 @@ const EXAMPLES = `const APPS = [
   { name: 'papers-html', port: 4184 },
 ] as const
 
+const AUDIT_TITLE = 'passes the WCAG A/AA rules'
+
 // A locator names an element, not a page, and must not inflate the count.
 const list = page.getByRole('list', { name: 'Papers' })`
 
@@ -63,6 +65,21 @@ function withFixture(run, overrides) {
 }
 
 const report = (stats) => ({ stats: { expected: 24, unexpected: 0, skipped: 0, ...stats } })
+
+const SCAN = 'recipes-react: the deck page passes the WCAG A/AA rules'
+
+/** A report for the example suite: one spec per test title, as the reporter writes it. */
+const examplesReport = (titles, stats = {}) => ({
+  stats: { expected: titles.length, unexpected: 0, skipped: 0, ...stats },
+  suites: [
+    {
+      title: 'example-apps.spec.ts',
+      file: 'example-apps.spec.ts',
+      specs: titles.map((title) => ({ title })),
+      suites: [],
+    },
+  ],
+})
 
 const docsReport = ({ expected = 36, unexpected = 0, skipped = 0, specs = [] } = {}) => ({
   stats: { expected, unexpected, skipped },
@@ -230,7 +247,10 @@ test('fails when the page records no docs counts', () => {
 test('compares the example run with the recorded page count', () => {
   withFixture((root) => {
     assert.deepEqual(
-      checkAuditDocs(root, { report: report({ expected: 4 }), examples: true }).problems,
+      checkAuditDocs(root, {
+        report: examplesReport([SCAN, SCAN, SCAN, SCAN]),
+        examples: true,
+      }).problems,
       [],
     )
   })
@@ -238,11 +258,54 @@ test('compares the example run with the recorded page count', () => {
 
 test('fails when the example run covered fewer pages than recorded', () => {
   withFixture((root) => {
-    const { problems } = checkAuditDocs(root, { report: report({ expected: 3 }), examples: true })
+    const { problems } = checkAuditDocs(root, {
+      report: examplesReport([SCAN, SCAN, SCAN]),
+      examples: true,
+    })
     assert.deepEqual(problems, [
-      'docs/reference/a11y-audit.md records 4 example pages; the example run executed 3',
+      'docs/reference/a11y-audit.md records 4 example pages; the example run scanned 3',
     ])
   })
+})
+
+test('a test that checks something other than a page does not change the count', () => {
+  withFixture((root) => {
+    assert.deepEqual(
+      checkAuditDocs(root, {
+        report: examplesReport([
+          SCAN,
+          SCAN,
+          SCAN,
+          SCAN,
+          'recipes-react: a shared filter link and Back restore the deck',
+        ]),
+        examples: true,
+      }).problems,
+      [],
+    )
+  })
+})
+
+test('fails when the suite has no audit title to count', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, {
+        report: examplesReport([SCAN, SCAN, SCAN, SCAN]),
+        examples: true,
+      })
+      assert.deepEqual(problems, [
+        'e2e/examples/example-apps.spec.ts: no AUDIT_TITLE to count the pages the run scanned',
+      ])
+    },
+    {
+      'e2e/examples/example-apps.spec.ts': `const APPS = [
+  { name: 'books-react', port: 4181 },
+  { name: 'recipes-react', port: 4182 },
+  { name: 'movies-tmdb', port: 4183 },
+  { name: 'papers-html', port: 4184 },
+] as const`,
+    },
+  )
 })
 
 test('fails when the page has no counts left to compare', () => {

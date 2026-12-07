@@ -1,0 +1,43 @@
+name: Adapter values
+
+# Two adapters publish the filter values they accept: arXiv's subject categories
+# and TheMealDB's categories and cuisines. Both lists come from the source, so
+# neither can be checked on a pull request — the tests there are offline by rule.
+# A schedule is where the live comparison belongs: a value the source dropped is
+# a page of 400s for anybody still sending it.
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: values-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Published values still match their source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Both checkers import the adapter's `values.ts` directly, so no build step
+      # is needed; each prints what it compared and exits non-zero on drift.
+      - name: arXiv taxonomy and TheMealDB values
+        run: pnpm values:check
