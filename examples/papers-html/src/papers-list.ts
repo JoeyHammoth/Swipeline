@@ -24,8 +24,8 @@ export interface PapersListOptions {
 
 /**
  * Fills the picker from the values the adapter publishes, grouped by archive, so
- * the page cannot offer a category the route would refuse. An archive with
- * subcategories is a group whose first entry is the whole archive.
+ * the page cannot offer a category the route would refuse. An archive is only a
+ * heading: arXiv answers `cat:cs` with nothing, so it is not an option.
  */
 function fillCategories(picker: HTMLSelectElement): void {
   const values = createArxivAdapter().capabilities.filterValues?.category ?? []
@@ -35,14 +35,19 @@ function fillCategories(picker: HTMLSelectElement): void {
     element.textContent = text
     return element
   }
+  const groups = new Map<string, string[]>()
+  for (const value of values) {
+    const dot = value.indexOf('.')
+    const archive = dot === -1 ? value : value.slice(0, dot)
+    const subjects = groups.get(archive) ?? []
+    subjects.push(value)
+    groups.set(archive, subjects)
+  }
   picker.replaceChildren(option('', 'All categories'))
-  for (const archive of values.filter((value) => !value.includes('.'))) {
+  for (const [archive, subjects] of groups) {
     const group = document.createElement('optgroup')
     group.label = archive
-    group.append(option(archive, `all of ${archive}`))
-    for (const subject of values) {
-      if (subject.startsWith(`${archive}.`)) group.append(option(subject, subject))
-    }
+    for (const subject of subjects) group.append(option(subject, subject))
     picker.append(group)
   }
 }
@@ -81,11 +86,25 @@ export function mountPapersList(options: PapersListOptions): void {
   const { form, input, status, results, more, category: picker, pageUrl } = options
   if (picker) fillCategories(picker)
   let query = ''
+  // A filtered list is worth sharing, so the category lives in the URL: read it
+  // on load, rewrite it on change. A value the picker does not offer is ignored
+  // rather than sent, because the route would only answer 400.
+  const requested = new URLSearchParams(location.search).get('category') ?? ''
+  if (picker && [...picker.options].some((option) => option.value === requested)) {
+    picker.value = requested
+  }
   let category = picker?.value ?? ''
   let cursor: string | undefined
   let exhausted = false
   let failed = false
   let loading = false
+
+  function writeCategory(value: string): void {
+    const url = new URL(location.href)
+    if (value === '') url.searchParams.delete('category')
+    else url.searchParams.set('category', value)
+    if (url.href !== location.href) history.replaceState(null, '', url)
+  }
 
   function describe(): void {
     const scope = category === '' ? '' : ` in ${category}`
@@ -162,6 +181,7 @@ export function mountPapersList(options: PapersListOptions): void {
     // category beside a typed query is one action rather than two.
     category = picker.value
     query = input.value.trim()
+    writeCategory(category)
     void load(true)
   })
 

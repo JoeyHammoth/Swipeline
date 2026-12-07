@@ -78,7 +78,13 @@ describe('arxiv adapter', () => {
     const values = adapter.capabilities.filterValues?.category ?? []
     expect(values).toContain('cs.LG')
     expect(values).toContain('physics.flu-dyn')
+    expect(values).toContain('physics.optics')
     expect(new Set(values).size).toBe(values.length)
+    // Group archives are not values — arXiv answers `cat:cs` with nothing — but
+    // an archive with no subcategories is a category of its own.
+    expect(values).not.toContain('cs')
+    expect(values).toContain('gr-qc')
+    expect(values).toContain('quant-ph')
 
     await adapter.fetch({ filters: { category: 'cs.IR' } })
     let url = new URL(String(fetch.mock.calls[0]?.[0]))

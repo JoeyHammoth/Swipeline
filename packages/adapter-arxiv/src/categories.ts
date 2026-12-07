@@ -1,47 +1,188 @@
 /**
- * The arXiv taxonomy as of December 2026, archive by archive. A `category`
- * filter is validated against this list, so a typo is a 400 instead of an empty
- * page; a category arXiv adds later needs a line here.
+ * The arXiv category taxonomy, as published at
+ * https://arxiv.org/category_taxonomy (December 2026). A `category` filter is
+ * validated against this list, so a typo is a 400 instead of an empty page;
+ * `pnpm arxiv:taxonomy` compares it with the published page and reports drift.
  *
- * Kept internal: `capabilities.filterValues` is where the adapter publishes it,
- * so the package surface does not grow a second list to keep in step.
+ * The group archives (`cs`, `math`, `physics`, …) are not values: arXiv answers
+ * `cat:cs` with no results. An archive with no subcategories (`gr-qc`, `quant-ph`,
+ * …) is a category of its own, so those are here. Kept internal to this module —
+ * `capabilities.filterValues` is how the adapter publishes them.
  */
-const TAXONOMY: ReadonlyArray<readonly [archive: string, subjects: string]> = [
-  [
-    'cs',
-    'AI AR CC CE CG CL CR CV CY DB DC DL DM DS ET FL GL GR GT HC IR IT LG LO MA MM MS NA NE NI OH OS PF PL RO SC SD SE SF SI SY',
-  ],
-  ['econ', 'EM GN TH'],
-  ['eess', 'AS IV SP SY'],
-  [
-    'math',
-    'AC AG AP AT CA CO CT CV DG DS FA GM GN GR GT HO IT KT LO MG MP NA NT OA OC PR QA RA RT SG SP ST',
-  ],
-  ['astro-ph', 'CO EP GA HE IM SR'],
-  ['cond-mat', 'dis-nn mes-hall mtrl-sci other quant-gas soft stat-mech str-el supr-con'],
-  ['gr-qc', ''],
-  ['hep-ex', ''],
-  ['hep-lat', ''],
-  ['hep-ph', ''],
-  ['hep-th', ''],
-  ['math-ph', ''],
-  ['nlin', 'AO CD CG SI'],
-  ['nucl-ex', ''],
-  ['nucl-th', ''],
-  [
-    'physics',
-    'acc-ph ao-ph app-ph atm-clus atom-ph bio-ph chem-ph class-ph comp-ph data-an ed-ph flu-dyn gen-ph geo-ph hist-ph ins-det med-ph optics opt-ph plasma pop-ph soc-ph space-ph',
-  ],
-  ['quant-ph', ''],
-  ['q-bio', 'BM CB GN MN NC OT PE QM SC TO'],
-  ['q-fin', 'CP EC GN MF PM RM ST TR'],
-  ['stat', 'AP CO ME ML OT TH'],
+export const ARXIV_CATEGORIES: readonly string[] = [
+  // astro-ph
+  'astro-ph.CO',
+  'astro-ph.EP',
+  'astro-ph.GA',
+  'astro-ph.HE',
+  'astro-ph.IM',
+  'astro-ph.SR',
+  // cond-mat
+  'cond-mat.dis-nn',
+  'cond-mat.mes-hall',
+  'cond-mat.mtrl-sci',
+  'cond-mat.other',
+  'cond-mat.quant-gas',
+  'cond-mat.soft',
+  'cond-mat.stat-mech',
+  'cond-mat.str-el',
+  'cond-mat.supr-con',
+  // cs
+  'cs.AI',
+  'cs.AR',
+  'cs.CC',
+  'cs.CE',
+  'cs.CG',
+  'cs.CL',
+  'cs.CR',
+  'cs.CV',
+  'cs.CY',
+  'cs.DB',
+  'cs.DC',
+  'cs.DL',
+  'cs.DM',
+  'cs.DS',
+  'cs.ET',
+  'cs.FL',
+  'cs.GL',
+  'cs.GR',
+  'cs.GT',
+  'cs.HC',
+  'cs.IR',
+  'cs.IT',
+  'cs.LG',
+  'cs.LO',
+  'cs.MA',
+  'cs.MM',
+  'cs.MS',
+  'cs.NA',
+  'cs.NE',
+  'cs.NI',
+  'cs.OH',
+  'cs.OS',
+  'cs.PF',
+  'cs.PL',
+  'cs.RO',
+  'cs.SC',
+  'cs.SD',
+  'cs.SE',
+  'cs.SI',
+  'cs.SY',
+  // econ
+  'econ.EM',
+  'econ.GN',
+  'econ.TH',
+  // eess
+  'eess.AS',
+  'eess.IV',
+  'eess.SP',
+  'eess.SY',
+  // gr-qc
+  'gr-qc',
+  // hep-ex
+  'hep-ex',
+  // hep-lat
+  'hep-lat',
+  // hep-ph
+  'hep-ph',
+  // hep-th
+  'hep-th',
+  // math-ph
+  'math-ph',
+  // math
+  'math.AC',
+  'math.AG',
+  'math.AP',
+  'math.AT',
+  'math.CA',
+  'math.CO',
+  'math.CT',
+  'math.CV',
+  'math.DG',
+  'math.DS',
+  'math.FA',
+  'math.GM',
+  'math.GN',
+  'math.GR',
+  'math.GT',
+  'math.HO',
+  'math.IT',
+  'math.KT',
+  'math.LO',
+  'math.MG',
+  'math.MP',
+  'math.NA',
+  'math.NT',
+  'math.OA',
+  'math.OC',
+  'math.PR',
+  'math.QA',
+  'math.RA',
+  'math.RT',
+  'math.SG',
+  'math.SP',
+  'math.ST',
+  // nlin
+  'nlin.AO',
+  'nlin.CD',
+  'nlin.CG',
+  'nlin.PS',
+  'nlin.SI',
+  // nucl-ex
+  'nucl-ex',
+  // nucl-th
+  'nucl-th',
+  // physics
+  'physics.acc-ph',
+  'physics.ao-ph',
+  'physics.app-ph',
+  'physics.atm-clus',
+  'physics.atom-ph',
+  'physics.bio-ph',
+  'physics.chem-ph',
+  'physics.class-ph',
+  'physics.comp-ph',
+  'physics.data-an',
+  'physics.ed-ph',
+  'physics.flu-dyn',
+  'physics.gen-ph',
+  'physics.geo-ph',
+  'physics.hist-ph',
+  'physics.ins-det',
+  'physics.med-ph',
+  'physics.optics',
+  'physics.plasm-ph',
+  'physics.pop-ph',
+  'physics.soc-ph',
+  'physics.space-ph',
+  // q-bio
+  'q-bio.BM',
+  'q-bio.CB',
+  'q-bio.GN',
+  'q-bio.MN',
+  'q-bio.NC',
+  'q-bio.OT',
+  'q-bio.PE',
+  'q-bio.QM',
+  'q-bio.SC',
+  'q-bio.TO',
+  // q-fin
+  'q-fin.CP',
+  'q-fin.EC',
+  'q-fin.GN',
+  'q-fin.MF',
+  'q-fin.PM',
+  'q-fin.PR',
+  'q-fin.RM',
+  'q-fin.ST',
+  'q-fin.TR',
+  // quant-ph
+  'quant-ph',
+  // stat
+  'stat.AP',
+  'stat.CO',
+  'stat.ME',
+  'stat.ML',
+  'stat.OT',
+  'stat.TH',
 ]
-
-export const ARXIV_CATEGORIES: readonly string[] = TAXONOMY.flatMap(([archive, subjects]) => [
-  archive,
-  ...subjects
-    .split(' ')
-    .filter(Boolean)
-    .map((subject) => `${archive}.${subject}`),
-])

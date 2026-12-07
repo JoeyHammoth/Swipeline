@@ -186,6 +186,43 @@ describe('GET /deck/:id/next', () => {
     expect(seen).toEqual([{ query: 'privacy' }])
   })
 
+  it('refuses a filter value the adapter does not publish, without fetching', async () => {
+    const seen: FetchContext[] = []
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          id: 'shelf',
+          capabilities: {
+            pagination: 'offset',
+            search: true,
+            filters: ['genre'],
+            filterValues: { genre: ['drama', 'comedy'] },
+          },
+          async fetch(ctx) {
+            seen.push(ctx)
+            return { items: ['one'] }
+          },
+        }),
+      },
+      rank: byTitle,
+      rng: () => 0.5,
+    })
+
+    const refused = await fetch(
+      `${base}/deck/shelf/next?actor=reader&filters=${encodeURIComponent('{"genre":"western"}')}`,
+    )
+    expect(refused.status).toBe(400)
+    expect(((await refused.json()) as { error: string }).error).toContain('drama, comedy')
+    // The deck route validates where the cards route does, so a source is never
+    // called for a value that cannot match.
+    expect(seen).toEqual([])
+
+    const accepted = await fetch(
+      `${base}/deck/shelf/next?actor=reader&filters=${encodeURIComponent('{"genre":"Drama"}')}`,
+    )
+    expect(accepted.status).toBe(200)
+  })
+
   it('follows nextCursor until there are enough cards the actor has not seen', async () => {
     const cursors: (string | undefined)[] = []
     const base = await start({

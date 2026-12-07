@@ -112,6 +112,12 @@ jobs:
       - name: Audit docs checker regression tests
         run: pnpm audit:docs:test
 
+      # `arxiv:taxonomy` needs the network and arXiv's page, so the offline half
+      # runs here: a page that parses to nothing or a drift rule that inverts
+      # would otherwise only show up the next time somebody remembered to run it.
+      - name: arXiv taxonomy checker regression tests
+        run: pnpm arxiv:taxonomy:test
+
       # The docs suite is served at a base that is not `/`. A spec that writes that
       # base into a URL passes on a case-insensitive checkout and 404s on the
       # runner, so the rule is checked rather than remembered.

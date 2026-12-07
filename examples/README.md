@@ -50,9 +50,11 @@ normalized cards. The dev and preview servers both mount that one route, so
 for development. Its `/search.html` page shows the other half of the route: a
 query is sent as `?query=`, the category picker sends the adapter's declared
 filter as `?filters=`, and **More results** follows `nextCursor` with `?cursor=`.
-`/ranked.html` runs the same list against `/deck/arxiv/next`, which ranks the
-adapter's pages and hands back its own cursor, so the deck route is visible in a
-browser too.
+The picker is filled from the adapter's published values, and the chosen one is
+kept in the page URL (`?category=cs.IR`), so a filtered list can be shared or
+reloaded. `/ranked.html` runs the same list against `/deck/arxiv/next`, which
+ranks the adapter's pages and hands back its own cursor, so the deck route is
+visible in a browser too.
 
 ## Browser conformance
 

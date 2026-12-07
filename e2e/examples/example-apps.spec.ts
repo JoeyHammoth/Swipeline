@@ -68,6 +68,13 @@ for (const app of APPS) {
       await page.getByRole('combobox', { name: 'Category' }).selectOption('cs.IR')
       expect((await filtered).status()).toBe(200)
 
+      // The category is in the URL, so the filtered list can be shared or
+      // reloaded; the page reads it back instead of starting from scratch.
+      await expect(page).toHaveURL(/category=cs\.IR/)
+      await page.reload()
+      await expect(page.getByRole('status')).toContainText('in cs.IR')
+      await expect(list.getByRole('link').first()).toBeVisible()
+
       const before = await list.getByRole('listitem').count()
       const paged = page.waitForResponse((response) => {
         const url = new URL(response.url())
