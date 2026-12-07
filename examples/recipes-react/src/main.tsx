@@ -1,7 +1,7 @@
 import type { Card } from '@swipeline/core'
 import { SwipeDeck } from '@swipeline/react'
 import '@swipeline/react/styles.css'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createRecipesDeck, RECIPE_AREAS, RECIPE_CATEGORIES } from '../../shared/decks'
 import './app.css'
@@ -30,7 +30,7 @@ function writeFilters(category: string, area: string): void {
     if (value === '') url.searchParams.delete(name)
     else url.searchParams.set(name, value)
   }
-  if (url.href !== location.href) history.replaceState(null, '', url)
+  if (url.href !== location.href) history.pushState(null, '', url)
 }
 
 const initialCategory = initialValue('category', RECIPE_CATEGORIES)
@@ -87,6 +87,20 @@ if (initialCategory === '' && initialArea === '') {
 function App() {
   const [category, setCategory] = useState(initialCategory)
   const [area, setArea] = useState(initialArea)
+
+  // Back and Forward walk the chosen decks, so follow the address: the pickers
+  // first, then the filters the deck is browsing.
+  useEffect(() => {
+    const followUrl = (): void => {
+      const nextCategory = initialValue('category', RECIPE_CATEGORIES)
+      const nextArea = initialValue('area', RECIPE_AREAS)
+      setCategory(nextCategory)
+      setArea(nextArea)
+      store.dispatch({ type: 'setFilters', filters: filtersFor(nextCategory, nextArea) })
+    }
+    addEventListener('popstate', followUrl)
+    return () => removeEventListener('popstate', followUrl)
+  }, [])
 
   return (
     <>

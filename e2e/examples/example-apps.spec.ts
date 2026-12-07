@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Response, test } from '@playwright/test'
 import { accessibilityViolations } from '../axe'
 
 /**
@@ -108,6 +108,19 @@ for (const app of APPS) {
       await expect(page.getByRole('status')).toContainText('must be one of')
       await expect(page.getByRole('button', { name: 'More results' })).toBeDisabled()
 
+      // A pick is a step of its own, so Back returns to the category just left
+      // and the page follows the address rather than the failed state.
+      const restored = page.waitForResponse((response) => {
+        const url = new URL(response.url())
+        return (
+          url.pathname === '/cards' && url.searchParams.get('filters')?.includes('cs.IR') === true
+        )
+      })
+      await page.goBack()
+      expect((await restored).status()).toBe(200)
+      await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue('cs.IR')
+      await expect(page.getByRole('button', { name: 'More results' })).toBeEnabled()
+
       expect(await accessibilityViolations(page), `${app.name} (search page)`).toEqual([])
       expect(pageErrors).toEqual([])
 
@@ -142,3 +155,40 @@ for (const app of APPS) {
     }
   })
 }
+
+/**
+ * The recipes deck keeps its filters in the URL. Recipes has no route of its own
+ * to assert against, so the check is the API's own filter endpoint: a shared link
+ * must browse both values on arrival, and Back must return to the deck it named.
+ */
+test('recipes-react: a shared filter link and Back restore the deck', async ({ page }) => {
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+
+  const browsed = (name: string, value: string) => (response: Response) => {
+    const url = new URL(response.url())
+    return url.pathname.endsWith('filter.php') && url.searchParams.get(name) === value
+  }
+
+  const category = page.waitForResponse(browsed('c', 'Seafood'))
+  const cuisine = page.waitForResponse(browsed('a', 'Italian'))
+  await page.goto('http://127.0.0.1:4182/?category=Seafood&area=Italian')
+  expect((await category).status()).toBe(200)
+  expect((await cuisine).status()).toBe(200)
+
+  const categoryPicker = page.getByRole('combobox', { name: 'Category' })
+  const cuisinePicker = page.getByRole('combobox', { name: 'Cuisine' })
+  await expect(categoryPicker).toHaveValue('Seafood')
+  await expect(cuisinePicker).toHaveValue('Italian')
+
+  // A pick is a step of its own, so Back lands on the deck just left.
+  const japanese = page.waitForResponse(browsed('a', 'Japanese'))
+  await cuisinePicker.selectOption('Japanese')
+  expect((await japanese).status()).toBe(200)
+  await expect(page).toHaveURL(/area=Japanese/)
+
+  await page.goBack()
+  await expect(cuisinePicker).toHaveValue('Italian')
+  await expect(page).toHaveURL(/category=Seafood&area=Italian/)
+  expect(pageErrors).toEqual([])
+})

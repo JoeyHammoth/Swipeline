@@ -110,7 +110,7 @@ export function mountPapersList(options: PapersListOptions): void {
       if (value === '') url.searchParams.delete(name)
       else url.searchParams.set(name, value)
     }
-    if (url.href !== location.href) history.replaceState(null, '', url)
+    if (url.href !== location.href) history.pushState(null, '', url)
   }
 
   function describe(): void {
@@ -195,6 +195,20 @@ export function mountPapersList(options: PapersListOptions): void {
 
   more.addEventListener('click', () => {
     void load(false)
+  })
+
+  // Back and Forward walk the filters the reader chose, so the page follows the
+  // address rather than keeping whatever it rendered last. It is not written
+  // here: the address is already what the reader asked for.
+  addEventListener('popstate', () => {
+    const params = new URLSearchParams(location.search)
+    const previous = params.get('category') ?? ''
+    category =
+      picker && [...picker.options].some((option) => option.value === previous) ? previous : ''
+    if (picker) picker.value = category
+    input.value = params.get('query') ?? ''
+    query = input.value.trim()
+    void load(true)
   })
 
   void load(true)

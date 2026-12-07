@@ -73,6 +73,7 @@
     "arxiv:taxonomy:test": "node --test scripts/check-arxiv-taxonomy.test.mjs",
     "themealdb:values": "node scripts/check-themealdb-values.mjs",
     "themealdb:values:test": "node --test scripts/check-themealdb-values.test.mjs",
+    "values:check": "node scripts/check-arxiv-taxonomy.mjs && node scripts/check-themealdb-values.mjs",
     "quickstart:verify": "node scripts/check-templates.mjs",
     "cli:smoke": "node scripts/cli-smoke.mjs"
   },

@@ -56,6 +56,12 @@ form is the way to propose a source.
 | `filterValues` names a declared filter, with no empty or repeating values | The route validates values only for a declared filter |
 | Fixtures, not live calls, in tests | CI cannot depend on a third party |
 
+Two adapters publish their filter values from a live catalogue, so each has a
+checker for drift: `pnpm arxiv:taxonomy` prints what arXiv's list is missing or
+still carries, `pnpm themealdb:values` does the same for TheMealDB's categories
+and cuisines, and `pnpm values:check` runs both. They need the network, so CI runs
+their offline tests rather than the checkers.
+
 ## Writing one
 
 Start with [Write a source adapter](/guides/write-an-adapter). If a source's terms
