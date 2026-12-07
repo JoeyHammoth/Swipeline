@@ -3,6 +3,7 @@
   "compilerOptions": {
     "types": ["node"],
     "paths": {
+      "@swipeline/adapter-arxiv": ["../../packages/adapter-arxiv/src/index.ts"],
       "@swipeline/core": ["../../packages/core/src/index.ts"],
       "@swipeline/rank": ["../../packages/rank/src/index.ts"]
     }
