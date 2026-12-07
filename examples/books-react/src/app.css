@@ -35,14 +35,16 @@ body {
   line-height: 1.25;
 }
 
+/* The card sits on the binding's surface, which is the palette's, not this
+   page's. Card text therefore reads the tokens and keeps the page's own colours
+   for the chrome around it. */
 .book__author {
   margin: 0.25rem 0 0;
-  color: #c9c4ff;
+  color: var(--swl-color-muted, #4b5563);
 }
 
 .book__body {
   margin: 0.75rem 0 0;
-  color: #d8d5ec;
 }
 
 .book__tags {
@@ -56,15 +58,17 @@ body {
 
 .book__tags li {
   padding: 0.15rem 0.5rem;
+  border: 1px solid var(--swl-color-border, #8a8f9b);
   border-radius: 999px;
-  background: #2a2a4a;
+  background: var(--swl-color-bg, #ffffff);
+  color: var(--swl-color-muted, #4b5563);
   font-size: 0.75rem;
 }
 
 .book__attribution {
   margin: 0.75rem 0 0;
   font-size: 0.75rem;
-  color: #a5a0c8;
+  color: var(--swl-color-muted, #4b5563);
 }
 
 .book__attribution a {

@@ -154,6 +154,12 @@ jobs:
       - name: Docs link checker regression tests
         run: pnpm docs:links:test
 
+      # A card is painted on the binding's surface, not the page's, so a colour
+      # picked for the page is invisible on it. axe only sees the state a page
+      # settles in, which is how pale text on a white card shipped.
+      - name: Example card colours come from the palette
+        run: pnpm examples:colours && pnpm examples:colours:test
+
       - name: Changeset present
         if: matrix.node == 24 && github.event_name == 'pull_request'
         run: pnpm changeset status --since=origin/${{ github.base_ref }}

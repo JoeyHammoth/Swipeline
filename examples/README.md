@@ -59,4 +59,9 @@ binding, source and store. `breweries-html` is the exception that proves the
 point: its deck comes from [`shared/breweries.ts`](./shared/breweries.ts), a
 declarative config with no adapter package behind it.
 
+The same rule applies to colour. A custom card is painted on the binding's
+surface, not on the example's page, so `pnpm examples:colours` fails when a card
+style names a colour outside `var(--swl-color-…)` — pale text picked for a dark
+page is invisible on a white card.
+
 Examples are private workspace packages and are never published.

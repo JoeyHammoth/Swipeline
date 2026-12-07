@@ -37,7 +37,7 @@ body {
 
 .recipe__subtitle {
   margin: 0.25rem 0 0;
-  color: #c9c4ff;
+  color: var(--swl-color-muted, #c9c4ff);
 }
 
 .recipe__facts {
@@ -51,7 +51,7 @@ body {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #a5a0c8;
+  color: var(--swl-color-muted, #c9c4ff);
 }
 
 .recipe__facts dd {
@@ -61,13 +61,13 @@ body {
 
 .recipe__body {
   margin: 0.75rem 0 0;
-  color: #d8d5ec;
+  color: var(--swl-color-fg, #f4f2ff);
 }
 
 .recipe__attribution {
   margin: 0.75rem 0 0;
   font-size: 0.75rem;
-  color: #a5a0c8;
+  color: var(--swl-color-muted, #c9c4ff);
 }
 
 .recipe__attribution a {

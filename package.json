@@ -32,6 +32,8 @@
     "patch:upstream:test": "node --test scripts/check-upstream-fix.test.mjs scripts/file-upstream-reminder.test.mjs",
     "examples:typecheck": "pnpm --filter \"./examples/**\" -r run typecheck",
     "examples:build": "pnpm --filter \"./examples/**\" -r run build",
+    "examples:colours": "node scripts/check-example-colours.mjs",
+    "examples:colours:test": "node --test scripts/check-example-colours.test.mjs",
     "e2e": "playwright test",
     "e2e:docs": "playwright test --config playwright.docs.config.ts",
     "e2e:examples": "playwright test --config playwright.examples.config.ts",

@@ -5,17 +5,19 @@ import './app.css'
 
 // The element styles its own card; this style block travels with the custom
 // template because `renderCard` nodes live inside the element's shadow root.
+// Colours are the element's tokens with the light theme's values as fallbacks:
+// the card surface is the binding's near-white one, not the dark page behind it.
 const CARD_STYLES = `
   .paper { display: grid; gap: 0.6rem; }
   .paper__title { margin: 0; font-size: 1.25rem; line-height: 1.3; }
-  .paper__authors { margin: 0; color: #c9c4ff; }
-  .paper__body { margin: 0; color: #d8d5ec; }
+  .paper__authors { margin: 0; color: var(--swl-color-muted, #4b5563); }
+  .paper__body { margin: 0; }
   .paper__facts { display: flex; gap: 1.25rem; margin: 0; }
-  .paper__facts dt { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: #a5a0c8; }
+  .paper__facts dt { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--swl-color-muted, #4b5563); }
   .paper__facts dd { margin: 0.1rem 0 0; font-weight: 600; }
   .paper__tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
-  .paper__tags li { padding: 0.1rem 0.5rem; border-radius: 999px; background: #2a2a4a; font-size: 0.75rem; }
-  .paper__attribution { margin: 0; font-size: 0.75rem; color: #a5a0c8; }
+  .paper__tags li { padding: 0.1rem 0.5rem; border: 1px solid var(--swl-color-border, #8a8f9b); border-radius: 999px; background: var(--swl-color-bg, #ffffff); color: var(--swl-color-muted, #4b5563); font-size: 0.75rem; }
+  .paper__attribution { margin: 0; font-size: 0.75rem; color: var(--swl-color-muted, #4b5563); }
   .paper__attribution a { color: inherit; }
 `
 
