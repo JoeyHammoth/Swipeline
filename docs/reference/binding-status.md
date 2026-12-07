@@ -43,11 +43,13 @@ lockfile, plus nightly and on demand. The jsdom suites run in `ci.yml` on every 
   Chromium and fails on a React mismatch report or page error. That is React's
   own comparison, not a node-by-node diff, and no other binding has a
   server-rendered page to hydrate.
-- **Touch input and assistive technology.** Browser conformance runs Chromium
-  with mouse pointer events, and the native jobs drive the engine rather than a
-  finger. Both native jobs assert that at least three controls carry labels in the
-  platform's accessibility tree; how a screen reader speaks them is still a manual
-  pass.
+- **Touch input and assistive technology.** `e2e/touch-gestures.spec.ts` injects
+  finger touches through Chromium's DevTools protocol with touch emulation on, so
+  the four fixture pages advance on a browser-generated touch pointer event and
+  stay put on a short, slow drag. No physical device is involved, and the native
+  jobs drive the engine rather than a finger. Both native jobs assert that at
+  least three controls carry labels in the platform's accessibility tree; how a
+  screen reader speaks them is still a manual pass.
 - **React Native.** The binding has no jsdom or browser suite: React Native is
   Flow source that Node cannot load, so its render tests run against a mocked
   `react-native` module, and the drag itself is covered only through

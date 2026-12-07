@@ -64,6 +64,14 @@ jobs:
       - name: Benchmark comparison regression tests
         run: pnpm bench:report:test
 
+      # The docs page transcribes the baseline by hand; this fails when the two
+      # disagree, instead of leaving a stale table next to a fresh number.
+      - name: Benchmark page matches the recorded baseline
+        run: pnpm bench:docs
+
+      - name: Benchmark-docs checker regression tests
+        run: pnpm bench:docs:test
+
       - name: Typecheck example apps
         run: pnpm examples:typecheck
 

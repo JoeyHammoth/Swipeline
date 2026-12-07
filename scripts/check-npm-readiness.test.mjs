@@ -4,13 +4,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
+  alreadyFollowedUp,
   collect,
   comment,
+  FOLLOWUP_MARKER,
   fingerprint,
+  followupComment,
   MARKER,
   markerFingerprint,
   shouldComment,
   summary,
+  templateUnblocked,
   writeStepSummary,
 } from './check-npm-readiness.mjs'
 
@@ -130,4 +134,28 @@ test('a comment is posted only when the answer changed', () => {
   assert.equal(shouldComment('', current), true, 'no previous comment is worth one')
   assert.equal(shouldComment(current, current), false)
   assert.equal(shouldComment('published=0/2 @swipeline:missing', current), true)
+})
+
+test('the template nudge waits for a complete publish, not a partial one', () => {
+  assert.equal(templateUnblocked(state({ published: 0 })), false)
+  assert.equal(templateUnblocked(state({ published: 1 })), false)
+  assert.equal(templateUnblocked(state({ published: 2, missing: [] })), true)
+  assert.equal(
+    templateUnblocked({ published: 0, total: 0 }),
+    false,
+    'an empty workspace resolves nothing',
+  )
+})
+
+test('the template nudge carries its own marker and names the condition', () => {
+  const body = followupComment({ total: 31 })
+  assert.ok(body.startsWith(FOLLOWUP_MARKER))
+  assert.match(body, /31 of 31/)
+  assert.doesNotMatch(body, new RegExp(MARKER.slice(4, -3)), 'not the readiness comment')
+})
+
+test('the template nudge is posted once, whichever comments are there', () => {
+  assert.equal(alreadyFollowedUp([]), false)
+  assert.equal(alreadyFollowedUp(['## npm readiness (2026-12-07)']), false)
+  assert.equal(alreadyFollowedUp(['notes', followupComment({ total: 31 })]), true)
 })

@@ -33,7 +33,10 @@ A weekly workflow (`.github/workflows/npm-readiness.yml`) asks the registry for
 every manifest version and `npm org ls` for the scope, then comments on
 [#91](https://github.com/JoeyHammoth/Swipeline/issues/91) only when one of those
 answers changes — so that issue is a current statement rather than a stale one,
-and an unchanged week is silent.
+and an unchanged week is silent. The first week every manifest version resolves
+it also comments once on [#67](https://github.com/JoeyHammoth/Swipeline/issues/67):
+that is the deferred adapter template's cue to be built, since a scaffold can now
+install `@swipeline/core` from the registry.
 
 ## Rehearse against a local registry
 

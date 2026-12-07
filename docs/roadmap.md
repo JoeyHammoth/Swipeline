@@ -55,7 +55,10 @@ deck, no framework imports outside binding packages, playground v0 live.
 - [ ] Adapter template — deferred until after the first publish: a scaffold's
   output cannot install `@swipeline/core` from a registry before then, and the
   guide's declarative `http-json` route and manual package path are the supported
-  starting points today ([#67](https://github.com/JoeyHammoth/Swipeline/issues/67))
+  starting points today ([#67](https://github.com/JoeyHammoth/Swipeline/issues/67)).
+  The deferral ends on its own: the weekly npm readiness check comments on #67
+  the first week every manifest version resolves, so the template is picked up
+  rather than forgotten
 - [x] Nightly benchmark on `main` compared with
   [`packages/bench/baseline.json`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/bench/baseline.json),
   plus a diff comment on pull requests (`bench.yml`, 2026-12-07)

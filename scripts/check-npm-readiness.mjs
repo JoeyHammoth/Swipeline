@@ -8,6 +8,12 @@
  * and comments on the issue only when the answer differs from the last comment
  * it left. Unchanged weeks are silent.
  *
+ * It also watches the deferral the registry blocks: the adapter template waits
+ * until a scaffold's output can install `@swipeline/core` from npm (see the M2
+ * roadmap), so the first week every manifest version resolves it comments on
+ * #67 once. Without that, the deferral would end in a comment on a different
+ * issue that nobody necessarily reads.
+ *
  * Exit status is 0 even while blocked: this reports, it does not gate.
  *
  * Usage: node scripts/check-npm-readiness.mjs [--comment]
@@ -19,6 +25,9 @@ import { readManifests, registryLookup, scopeReport } from './check-publish.mjs'
 
 /** Tells this check's comments apart from everyone else's. */
 export const MARKER = '<!-- npm-readiness -->'
+
+/** Tells the one-time adapter-template nudge on #67 apart. */
+export const FOLLOWUP_MARKER = '<!-- adapter-template-ready -->'
 
 /** The two facts the check reports, on one line, so a change is a string change. */
 export function fingerprint({ published, total, scopes }) {
@@ -111,6 +120,38 @@ export function markerFingerprint(body) {
 }
 
 /**
+ * Whether the registry now makes the deferred scaffold possible: every manifest
+ * version resolves, so `npm create swipeline-adapter` can produce a package that
+ * installs `@swipeline/core`.
+ */
+export function templateUnblocked({ published, total }) {
+  return total > 0 && published === total
+}
+
+/** Whether the adapter-template nudge is already among a set of comment bodies. */
+export function alreadyFollowedUp(bodies) {
+  return bodies.some((body) => typeof body === 'string' && body.includes(FOLLOWUP_MARKER))
+}
+
+/** The one-time comment that ends the deferral recorded in the M2 roadmap. */
+export function followupComment({ total }) {
+  return `${FOLLOWUP_MARKER}
+
+The adapter template can be built now.
+
+**Every manifest version resolves on npm** (${total} of ${total}), so a scaffold's
+output can install \`@swipeline/core\` from the registry — the condition that
+deferred the template in the [M2 roadmap](https://github.com/JoeyHammoth/Swipeline/blob/main/docs/roadmap.md)
+is met.
+
+The starting points today are the guide's declarative \`http-json\` route and the
+manual package path; [Write an adapter](https://github.com/JoeyHammoth/Swipeline/blob/main/docs/guides/write-an-adapter.md)
+is where the scaffold would fit. This comment is posted once, by the weekly npm
+readiness check.
+`
+}
+
+/**
  * Append the summary to the run's step summary, so a blocked run can be read on
  * the run page without opening the issue it reports to.
  */
@@ -135,12 +176,14 @@ function repository() {
   return process.env.GITHUB_REPOSITORY ?? 'JoeyHammoth/Swipeline'
 }
 
-function previousFingerprint(issue) {
+function comments(issue) {
   const raw = gh(['api', `repos/${repository()}/issues/${issue}/comments?per_page=100`])
-  const mine = JSON.parse(raw).filter(
-    (entry) => typeof entry.body === 'string' && entry.body.includes(MARKER),
-  )
-  return mine.length === 0 ? '' : markerFingerprint(mine.at(-1).body)
+  return JSON.parse(raw).map((entry) => entry.body)
+}
+
+function previousFingerprint(issue) {
+  const mine = comments(issue).filter((body) => typeof body === 'string' && body.includes(MARKER))
+  return mine.length === 0 ? '' : markerFingerprint(mine.at(-1))
 }
 
 function postComment(issue, body) {
@@ -167,15 +210,25 @@ function main() {
   const issue = process.env.READINESS_ISSUE ?? '91'
   const current = fingerprint(state)
   const previous = previousFingerprint(issue)
-  if (!shouldComment(previous, current)) {
+  if (shouldComment(previous, current)) {
+    postComment(issue, comment({ ...state, date: today }))
+    console.log(
+      `\nPosted to #${issue}: ${current}${previous ? ` (was ${previous})` : ' (first comment)'}`,
+    )
+  } else {
     console.log(`\nNo change since the last comment (${current}); nothing posted.`)
-    return
   }
 
-  postComment(issue, comment({ ...state, date: today }))
-  console.log(
-    `\nPosted to #${issue}: ${current}${previous ? ` (was ${previous})` : ' (first comment)'}`,
-  )
+  // Independent of the readiness comment: the week the publish completes, this
+  // posts once to the issue that is holding the template.
+  if (!templateUnblocked(state)) return
+  const followup = process.env.FOLLOWUP_ISSUE ?? '67'
+  if (alreadyFollowedUp(comments(followup))) {
+    console.log(`The adapter-template nudge is already on #${followup}.`)
+    return
+  }
+  postComment(followup, followupComment(state))
+  console.log(`Posted the adapter-template nudge to #${followup}.`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()

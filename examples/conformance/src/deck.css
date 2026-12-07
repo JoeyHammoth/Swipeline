@@ -5,6 +5,15 @@
  * actually presented rather than unstyled markup. React's fixture imports the
  * stylesheet the package publishes instead.
  */
+/*
+ * React's published stylesheet sets this on the card. A consumer stylesheet that
+ * leaves it out hands a horizontal finger drag to the browser as a pan, which
+ * cancels the pointer before the gesture controller ever sees a `pointerup`.
+ */
+.swl-card {
+  touch-action: pan-y;
+}
+
 .swl-actions {
   display: flex;
   flex-wrap: wrap;

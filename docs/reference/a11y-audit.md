@@ -15,7 +15,7 @@ This page records results from a run, not intentions.
 
 ## Automated results
 
-Run on 2026-12-07, Chromium, `PLAYWRIGHT_CHANNEL=chrome pnpm e2e` — 25 tests, all
+Run on 2026-12-07, Chromium, `PLAYWRIGHT_CHANNEL=chrome pnpm e2e` — 33 tests, all
 passing. (The bundled Chromium cannot install on this machine; CI uses
 Playwright's pinned build.) `e2e.yml` runs the same specs on pull requests that
 touch the bindings, nightly and on demand.
@@ -45,6 +45,13 @@ tag or a skipped test fails the job until this page is updated.
 - **Reduced motion.** A key press still advances the deck with
   `prefers-reduced-motion: reduce` emulated.
 - **Binding conformance.** 7/7 checks per binding in the same run.
+- **Touch.** `e2e/touch-gestures.spec.ts` injects finger touches through
+  Chromium's DevTools protocol with touch emulation on, so the browser generates
+  touch `pointerdown`/`pointermove` events rather than a mouse standing in for a
+  finger. A 140 px horizontal swipe advances each of the four fixture pages, and
+  a 40 px drag over roughly 400 ms — under both the 96 px distance and the
+  0.6 px/ms flick threshold — leaves the deck where it was. The card's
+  `touch-action: pan-y` is what leaves a vertical pan to the page.
 - **Announcements.** After an advance the React live region holds the new card's
   title and position, and a state change that leaves the card in place leaves it
   unchanged. The React Native binding calls the platform announcement API once
@@ -281,5 +288,9 @@ a result.
   structural disagreement that reorders focusable elements is caught for React.
   No other binding ships a server-rendered page, so nothing compares their
   hydrated trees.
+- **A real finger.** The touch pass injects events through Chromium rather than
+  recording a phone; its timing is the protocol's, and no physical device was
+  involved. How a swipe that starts on text feels, and whether the browser pans
+  or commits when the user meant the other one, stays in the manual checklist.
 - **Assistive technology.** Everything in the manual checklist above is still
   open; no screen reader has been run against a deck in this repository.

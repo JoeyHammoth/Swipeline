@@ -97,6 +97,11 @@ node scripts/bench-report.mjs --out packages/bench/baseline.json
 
 The tolerances are guards, not a quality claim; the numbers remain synthetic.
 
+`pnpm bench:docs` keeps this page honest: it fails when the measured-results
+table, the run parameters above it or either precision margin no longer matches
+`packages/bench/baseline.json`, so regenerating the baseline has to move the page
+with it. `ci.yml` runs it on every pull request.
+
 ## What this proves and what it does not
 
 **Proves:** the mechanics work, changes are measurable and seeded, regressions in

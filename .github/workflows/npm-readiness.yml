@@ -26,8 +26,11 @@ jobs:
           node-version: 24
 
       # No install: the check reads package manifests and asks npm and GitHub.
+      # When the last version resolves it also comments once on #67, so the
+      # adapter template deferred until then is picked up rather than forgotten.
       - name: Ask npm whether anything is published and the scope exists
         run: node scripts/check-npm-readiness.mjs --comment
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           READINESS_ISSUE: "91"
+          FOLLOWUP_ISSUE: "67"
