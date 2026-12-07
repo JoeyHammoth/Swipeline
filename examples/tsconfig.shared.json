@@ -14,7 +14,9 @@
       "@swipeline/core": ["../packages/core/src/index.ts"],
       "@swipeline/element": ["../packages/element/src/index.ts"],
       "@swipeline/gestures": ["../packages/gestures/src/index.ts"],
+      "@swipeline/rank": ["../packages/rank/src/index.ts"],
       "@swipeline/react": ["../packages/react/src/index.tsx"],
+      "@swipeline/server": ["../packages/server/src/index.ts"],
       "@swipeline/store-indexeddb": ["../packages/store-indexeddb/src/index.ts"]
     }
   }

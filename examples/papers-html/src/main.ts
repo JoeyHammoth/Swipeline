@@ -76,15 +76,15 @@ function renderPaper(card: Card): Node {
 
 /**
  * arXiv sends no CORS header, so the browser cannot read its feed. This source
- * talks to the Vite route in `vite.config.ts`, which runs the adapter in Node and
- * returns cards — the shape a deployed backend would take.
+ * talks to `/cards`, the route `@swipeline/server` serves in `vite.config.ts` —
+ * the same route a deployment answers with.
  */
 const source: SourceAdapter<unknown> = {
   id: 'arxiv-proxy',
   capabilities: { pagination: 'offset', search: true },
   attribution: { text: 'Powered by arXiv', url: 'https://arxiv.org', required: true },
   async fetch(ctx) {
-    const url = new URL('/api/arxiv/cards', location.origin)
+    const url = new URL('/cards', location.origin)
     if (ctx.query) url.searchParams.set('query', ctx.query)
     if (ctx.cursor) url.searchParams.set('cursor', ctx.cursor)
     const init: RequestInit = ctx.signal ? { signal: ctx.signal } : {}

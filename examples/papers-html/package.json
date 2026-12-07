@@ -13,7 +13,8 @@
   "dependencies": {
     "@swipeline/adapter-arxiv": "workspace:*",
     "@swipeline/core": "workspace:*",
-    "@swipeline/element": "workspace:*"
+    "@swipeline/element": "workspace:*",
+    "@swipeline/server": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

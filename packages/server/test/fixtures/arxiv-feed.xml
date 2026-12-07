@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>arXiv Query: search_query=all:swipe</title>
+  <entry>
+    <id>http://arxiv.org/abs/2401.00001v2</id>
+    <title>Retrieval Augmented Deck Ranking</title>
+    <summary>We study ranking for swipe interfaces with a small preference budget.</summary>
+    <published>2024-01-02T18:00:00Z</published>
+    <author><name>Ada Lovelace</name></author>
+    <author><name>Alan Turing</name></author>
+    <link rel="alternate" href="http://arxiv.org/abs/2401.00001v2"/>
+    <category term="cs.LG"/>
+    <category term="cs.IR"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2401.00002v1</id>
+    <title>Local-First Recommendation &amp; Privacy</title>
+    <summary>A privacy-preserving design for on-device profiles.</summary>
+    <published>2024-01-03T09:00:00Z</published>
+    <author><name>Grace Hopper</name></author>
+    <category term="cs.CR"/>
+  </entry>
+</feed>

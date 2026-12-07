@@ -19,6 +19,8 @@ export const workspaceAliases: Record<string, string> = {
   '@swipeline/element': source('../packages/element/src/index.ts'),
   '@swipeline/gestures': source('../packages/gestures/src/index.ts'),
   '@swipeline/i18n': source('../packages/i18n/src/index.ts'),
+  '@swipeline/rank': source('../packages/rank/src/index.ts'),
+  '@swipeline/server': source('../packages/server/src/index.ts'),
   '@swipeline/theme': source('../packages/theme/src/index.ts'),
   '@swipeline/svelte': source('../packages/svelte/src/index.ts'),
   '@swipeline/vue': source('../packages/vue/src/index.ts'),

@@ -460,6 +460,9 @@ importers:
       '@swipeline/element':
         specifier: workspace:*
         version: link:../../packages/element
+      '@swipeline/server':
+        specifier: workspace:*
+        version: link:../../packages/server
     devDependencies:
       '@types/node':
         specifier: ^26.6.6
@@ -922,6 +925,9 @@ importers:
         specifier: workspace:*
         version: link:../rank
     devDependencies:
+      '@swipeline/adapter-arxiv':
+        specifier: workspace:*
+        version: link:../adapter-arxiv
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(postcss@8.5.33)(typescript@7.0.2)(yaml@2.9.1)

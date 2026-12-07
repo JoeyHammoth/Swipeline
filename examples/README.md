@@ -36,11 +36,11 @@ Its Vite middleware is a development stand-in for a backend route; the key never
 enters the browser bundle.
 
 `papers-html` uses the same shape without a key: arXiv sends no
-`Access-Control-Allow-Origin`, so its Vite route runs the arXiv adapter in Node
-and the browser only ever sees normalized cards. The dev and preview servers
-register the same handler, so `pnpm build && pnpm preview` exercises the built
-app; a deployment answers the same cards from its own server, or from
-`@swipeline/server`'s `cards` option.
+`Access-Control-Allow-Origin`, so the route comes from `@swipeline/server`'s
+`cards` option, which runs the adapter in Node and answers `/cards` with
+normalized cards. The dev and preview servers both mount that one route, so
+`pnpm build && pnpm preview` exercises the built app and nothing is reimplemented
+for development.
 
 ## Browser conformance
 
