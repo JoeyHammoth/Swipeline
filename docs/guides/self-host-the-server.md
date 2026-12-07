@@ -53,7 +53,7 @@ Postgres is the same shape with `createPostgresStores({ client: pool })` from
 | `GET` | `/health` | Implemented |
 | `GET` | `/deck/:id/next?actor=…&limit=…` | Implemented — ranked cards; needs `items` in the server options |
 | `GET` | `/collections/:id?actor=…` | Implemented — `later` today |
-| `GET` | `/cards?query=…&cursor=…` | Implemented when `cards` names an adapter — normalized cards, with the query and cursor passed through |
+| `GET` | `/cards?query=…&cursor=…` | Implemented when `cards` names an adapter — normalized cards, with the query and cursor passed through; `/cards/<adapter id>` when several are configured |
 | `GET` | `/openapi.json` | Implemented — OpenAPI 3.1 for the routes above |
 
 `POST /events` accepts an array or `{ "events": [...] }`. Duplicate ids are
@@ -77,12 +77,14 @@ createServer({ events, cards: { adapter: createArxivAdapter({ limit: 30 }) } })
 ```
 
 A failing source answers 502 rather than an empty page: an empty deck and a
-broken source are different things to a person looking at the screen.
+broken source are different things to a person looking at the screen. Pass an
+array of routes to serve several adapters from one process, an opt-in `cache` to
+reuse a page briefly — [Serve cards](./serve-cards) covers both.
 
 `swipeline serve --cards arxiv` mounts the same route for a first-party adapter,
 and `--cards ./source.mjs` for a module that exports a `SourceAdapter` as its
-default export or as `source`. [Serve cards](./serve-cards) covers both, including
-the names and a module with no package behind it.
+default export or as `source`; repeat the flag for several adapters. That guide
+covers the names and a module with no package behind it too.
 
 ## Authentication
 
