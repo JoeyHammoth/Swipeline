@@ -68,6 +68,38 @@ first scan while no card was on the surface; once a real brewery card rendered,
 its template's hand-picked light-on-dark colours failed contrast on the card
 surface the binding draws, which is why it now reads the palette tokens.
 
+### What an eye pass at 320 px found
+
+Rules catch what a rule can express; a person catches the rest. On 2026-12-07 the
+five example pages were opened in Chrome at 320×720 CSS px, again at 640 px with
+`zoom: 2` standing in for 200% browser zoom, and again with forced colours, and
+photographed. None of what follows is a rule violation — these are the things the
+rule set cannot see.
+
+- **320 px does not clip a deck.** `scrollWidth` equalled the viewport on all five
+  pages in all three modes. The zoom pass is a CSS approximation of browser zoom,
+  not the browser's own, so it is weaker evidence than the 320 px pass.
+- **A failed source looks like a blank card.** `movies-tmdb` without a key and
+  `papers-html` both draw a full white, empty card above their error line and
+  Retry button. axe passes that state — it is labelled and legible — but a person
+  reads a broken card rather than a failed request.
+- **Two decks cannot show a card at all.** arXiv sends no CORS header, so the
+  papers fetch always fails, and Open Library answers the books adapter's default
+  `q=*` with 422. The nightly run reports both pages as passing, because an error
+  state is one of the states it accepts. Filed as
+  [#100](https://github.com/JoeyHammoth/Swipeline/issues/100).
+- **The React preview is a second full card.** `.swl-preview` shares the card's
+  surface and stays in flow, so `recipes-react` shows the next recipe in full
+  beneath the current one, and a long card pushes the actions below the fold. It
+  is `aria-hidden` and `inert`, so nothing announces it. Filed as
+  [#101](https://github.com/JoeyHammoth/Swipeline/issues/101).
+- **Forced colours survive.** The card keeps a visible boundary and legible text;
+  the disabled Undo label takes the platform's disabled colour (dark red in
+  Chromium), which is the system's choice rather than a palette value.
+
+Still unverified by eye: the docs site under forced colours, real browser zoom
+rather than the CSS stand-in, and every screen reader in the checklist below.
+
 ## Docs site (every push)
 
 `pnpm e2e:docs` builds the site, serves it at its deploy base and drives it in a
@@ -141,6 +173,11 @@ regress the record.
 | `color-muted` on `color-bg` | 7.56:1 (AAA) | 12.08:1 (AAA) |
 | `color-accent` on `color-bg` | 8.72:1 (AAA) | 7.05:1 (AAA) |
 | `color-border` on `color-bg` | 3.24:1 | 3.77:1 |
+
+Example cards are held to the same values: `pnpm examples:colours` fails when a
+card style names a colour outside `var(--swl-color-…)`, which is how pale text on
+a white card was caught rather than waiting for a run where a card happened to
+render.
 
 Every text pair clears AAA, and both boundary pairs clear the 3:1 minimum. Two
 values changed to get there: light `color-accent` went `#2563eb → #1e40af`
