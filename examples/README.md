@@ -37,14 +37,21 @@ servers, so the key never enters the browser bundle and a build serves the same
 handler. Without `TMDB_API_KEY` the route answers 501 and the page shows its
 error state.
 
+`recipes-react` has a category picker. The TheMealDB adapter declares the
+`category` filter: browsing one sends it to the API's filter endpoint, and a
+category beside a query is applied to the full search rows.
+
 `papers-html` uses the same shape without a key: arXiv sends no
 `Access-Control-Allow-Origin`, so the route comes from `@swipeline/server`'s
 `cards` option, which runs the adapter in Node and answers `/cards` with
 normalized cards. The dev and preview servers both mount that one route, so
 `pnpm build && pnpm preview` exercises the built app and nothing is reimplemented
 for development. Its `/search.html` page shows the other half of the route: a
-query is sent as `?query=`, and **More results** follows `nextCursor` with
-`?cursor=`, so both the search and the paging are visible in a browser.
+query is sent as `?query=`, the category picker sends the adapter's declared
+filter as `?filters=`, and **More results** follows `nextCursor` with `?cursor=`.
+`/ranked.html` runs the same list against `/deck/arxiv/next`, which ranks the
+adapter's pages and hands back its own cursor, so the deck route is visible in a
+browser too.
 
 ## Browser conformance
 

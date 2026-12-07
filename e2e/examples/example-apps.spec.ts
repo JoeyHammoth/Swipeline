@@ -59,8 +59,16 @@ for (const app of APPS) {
 
       const list = page.getByRole('list', { name: 'Papers' })
       await expect(list.getByRole('link').first()).toBeVisible()
-      const before = await list.getByRole('listitem').count()
 
+      // The adapter declares `category`, and the route takes it as `?filters=`.
+      const filtered = page.waitForResponse((response) => {
+        const url = new URL(response.url())
+        return url.pathname === '/cards' && url.searchParams.get('filters') !== null
+      })
+      await page.getByRole('combobox', { name: 'Category' }).selectOption('cs.IR')
+      expect((await filtered).status()).toBe(200)
+
+      const before = await list.getByRole('listitem').count()
       const paged = page.waitForResponse((response) => {
         const url = new URL(response.url())
         return url.pathname === '/cards' && url.searchParams.get('cursor') !== null
@@ -70,6 +78,35 @@ for (const app of APPS) {
       await expect.poll(() => list.getByRole('listitem').count()).toBeGreaterThan(before)
 
       expect(await accessibilityViolations(page), `${app.name} (search page)`).toEqual([])
+      expect(pageErrors).toEqual([])
+
+      // The same list over the deck route, which ranks the adapter's pages and
+      // hands back its own cursor for More results.
+      await page.goto(`http://127.0.0.1:${app.port}/ranked.html`)
+      await expect(page.getByRole('heading', { name: 'Ranked arXiv papers' })).toBeVisible()
+      const rankedList = page.getByRole('list', { name: 'Papers' })
+      await expect(rankedList.getByRole('link').first()).toBeVisible()
+
+      const ranked = page.waitForResponse((response) => {
+        const url = new URL(response.url())
+        return url.pathname === '/deck/arxiv/next' && url.searchParams.get('query') === 'attention'
+      })
+      await page.getByRole('searchbox', { name: 'Search papers' }).fill('attention')
+      await page.getByRole('button', { name: 'Search' }).click()
+      expect((await ranked).status()).toBe(200)
+      const rankedBefore = await rankedList.getByRole('listitem').count()
+
+      const rankedMore = page.waitForResponse((response) => {
+        const url = new URL(response.url())
+        return url.pathname === '/deck/arxiv/next' && url.searchParams.get('cursor') !== null
+      })
+      await page.getByRole('button', { name: 'More results' }).click()
+      expect((await rankedMore).status()).toBe(200)
+      await expect
+        .poll(() => rankedList.getByRole('listitem').count())
+        .toBeGreaterThan(rankedBefore)
+
+      expect(await accessibilityViolations(page), `${app.name} (ranked page)`).toEqual([])
       expect(pageErrors).toEqual([])
     }
   })

@@ -22,8 +22,9 @@ function cardsRoute(server: ViteDevServer | PreviewServer): void {
   })
 
   server.middlewares.use((request, response, next) => {
-    const path = (request.url ?? '/').split('?')[0]
-    if (path !== CARDS_PATH) {
+    const path = (request.url ?? '/').split('?')[0] ?? ''
+    // Both the cards route and the ranked deck it feeds are the same handler.
+    if (path !== CARDS_PATH && !path.startsWith('/deck/')) {
       next()
       return
     }
@@ -42,13 +43,15 @@ function arxivCards(): Plugin {
 export default defineConfig({
   plugins: [arxivCards()],
   resolve: { alias: workspaceAliases },
-  // Two pages: the swipe deck at `/`, and a search that pages through `/cards`
-  // at `/search.html`. Both are served by the same route above.
+  // Three pages: the swipe deck at `/`, a search that pages through `/cards` at
+  // `/search.html`, and the same list ranked by `/deck/arxiv/next` at
+  // `/ranked.html`. All three are served by the route above.
   build: {
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         search: fileURLToPath(new URL('./search.html', import.meta.url)),
+        ranked: fileURLToPath(new URL('./ranked.html', import.meta.url)),
       },
     },
   },

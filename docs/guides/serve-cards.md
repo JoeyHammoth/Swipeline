@@ -199,8 +199,8 @@ export const source: SourceAdapter<Thing> = {
   and an adapter with a cache of its own is still the finer tool.
 - `GET /deck/<adapter id>/next` ranks the same adapter's pages — up to five — and
   skips what the actor already swiped; `/cards` itself stays in source order.
-- It does not forward `filters`, and every route serves one adapter. A filtered
-  deck needs its own route, or an adapter that takes the filter.
+- It forwards the filters the adapter declares, and every route serves one
+  adapter. Two sources in one deck needs two routes, not one filtered route.
 - Attribution travels with the cards, because the adapter sets it. Keep it in the
   UI: arXiv, Open Library and TMDB all require theirs.
 
@@ -210,5 +210,6 @@ export const source: SourceAdapter<Thing> = {
   routes
 - [Write a source adapter](./write-an-adapter) for the `normalize` contract
 - [`examples/papers-html`](https://github.com/JoeyHammoth/Swipeline/tree/main/examples/papers-html)
-  mounts this route against arXiv with no key at all; its `/search.html` page
-  queries it and walks `nextCursor` in the browser
+  mounts this route against arXiv with no key at all; `/search.html` queries it and
+  walks `nextCursor` (with the adapter's `category` filter), and `/ranked.html`
+  does the same over `/deck/arxiv/next`

@@ -73,7 +73,7 @@ TheMealDB source adapter for Swipeline: meals to Cards with images, area and cat
 
 | Symbol | Kind | Summary |
 | --- | --- | --- |
-| `createTheMealDbAdapter` | function | TheMealDB search endpoint as Cards. No pagination: a search returns the full |
+| `createTheMealDbAdapter` | function | TheMealDB endpoints as Cards. No pagination: a search returns the full result |
 | `MealDbRow` | interface |  |
 | `TheMealDbOptions` | interface |  |
 

@@ -117,15 +117,22 @@ export function createArxivAdapter(options: ArxivOptions = {}): SourceAdapter<Ar
 
   return {
     id: 'arxiv',
-    capabilities: { pagination: 'offset', search: true },
+    capabilities: { pagination: 'offset', search: true, filters: ['category'] },
     attribution: ATTRIBUTION,
     async fetch(ctx: FetchContext) {
       const start = ctx.cursor === undefined ? 0 : Number(ctx.cursor)
       const url = new URL(baseUrl)
       const query = ctx.query?.trim()
+      const category = typeof ctx.filters?.category === 'string' ? ctx.filters.category.trim() : ''
+      // `cat:` and the free-text expression compose with AND, which is what a
+      // reader who typed a query and picked a category expects. With neither,
+      // the configured categories are OR-ed instead.
+      const expression = [category === '' ? '' : `cat:${category}`, query ?? ''].filter(Boolean)
       url.searchParams.set(
         'search_query',
-        query || categories.map((category) => `cat:${category}`).join(' OR '),
+        expression.length > 0
+          ? expression.join(' AND ')
+          : categories.map((entry) => `cat:${entry}`).join(' OR '),
       )
       url.searchParams.set('start', String(start))
       url.searchParams.set('max_results', String(limit))

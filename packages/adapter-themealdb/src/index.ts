@@ -55,9 +55,15 @@ function delay(ms: number): Promise<void> {
 }
 
 /**
- * TheMealDB search endpoint as Cards. No pagination: a search returns the full
- * result set, so the adapter reports `none` and the engine marks the deck
- * exhausted after the first page.
+ * TheMealDB endpoints as Cards. No pagination: a search returns the full result
+ * set, so the adapter reports `none` and the engine marks the deck exhausted
+ * after the first page.
+ *
+ * `category` is the declared filter. Browsing a category alone uses `filter.php`,
+ * which is the endpoint that takes one and the only one that answers without a
+ * query; the rows it returns are the short form (id, name, photo). A query with a
+ * category stays on `search.php` — the full rows it returns carry `strCategory`,
+ * so the category is applied to them instead of throwing the details away.
  */
 export function createTheMealDbAdapter(options: TheMealDbOptions = {}): SourceAdapter<MealDbRow> {
   const fetchImpl = options.fetch ?? globalThis.fetch
@@ -90,14 +96,29 @@ export function createTheMealDbAdapter(options: TheMealDbOptions = {}): SourceAd
 
   return {
     id: 'themealdb',
-    capabilities: { pagination: 'none', search: true },
+    capabilities: { pagination: 'none', search: true, filters: ['category'] },
     attribution: ATTRIBUTION,
     async fetch(ctx: FetchContext) {
+      const query = ctx.query?.trim() ?? ''
+      const category = typeof ctx.filters?.category === 'string' ? ctx.filters.category.trim() : ''
+
+      if (category !== '' && query === '') {
+        const url = new URL(`${baseUrl}/${apiKey}/filter.php`)
+        url.searchParams.set('c', category)
+        const json = await request(url.toString(), ctx.signal)
+        const meals = Array.isArray(json.meals) ? (json.meals as MealDbRow[]) : []
+        return { items: meals }
+      }
+
       const url = new URL(`${baseUrl}/${apiKey}/search.php`)
-      url.searchParams.set('s', ctx.query?.trim() || '')
+      url.searchParams.set('s', query)
       const json = await request(url.toString(), ctx.signal)
       const meals = Array.isArray(json.meals) ? (json.meals as MealDbRow[]) : []
-      return { items: meals }
+      if (category === '') return { items: meals }
+      const wanted = category.toLowerCase()
+      return {
+        items: meals.filter((meal) => (meal.strCategory ?? '').trim().toLowerCase() === wanted),
+      }
     },
     normalize(raw: MealDbRow): Card | null {
       const id = asString(raw.idMeal)

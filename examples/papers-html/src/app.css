@@ -28,22 +28,40 @@ h1 {
 .papers-search form {
   display: flex;
   flex-wrap: wrap;
+  align-items: end;
   gap: 0.5rem;
 }
 
-.papers-search label {
-  flex-basis: 100%;
+.papers-field {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 0.25rem;
+}
+
+.papers-field label {
   font-weight: 600;
 }
 
-.papers-search input {
-  flex: 1 1 12rem;
+.papers-search input,
+.papers-search select {
+  box-sizing: border-box;
+  width: 100%;
   padding: 0.45rem 0.6rem;
   border: 1px solid #8a8f9b;
   border-radius: 0.4rem;
   background: #ffffff;
   color: #111827;
   font: inherit;
+}
+
+.papers-note {
+  margin: 0 0 0.75rem;
+  color: #d6d2ea;
+  font-size: 0.9rem;
+}
+
+.papers-note code {
+  font-size: 0.85rem;
 }
 
 .papers-search button,

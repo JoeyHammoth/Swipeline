@@ -10,14 +10,27 @@
       <h1>Search arXiv papers</h1>
       <search class="papers-search">
         <form id="search">
-          <label for="paper-query">Search papers</label>
-          <input
-            id="paper-query"
-            name="query"
-            type="search"
-            placeholder="e.g. attention"
-            autocomplete="off"
-          />
+          <div class="papers-field">
+            <label for="paper-query">Search papers</label>
+            <input
+              id="paper-query"
+              name="query"
+              type="search"
+              placeholder="e.g. attention"
+              autocomplete="off"
+            />
+          </div>
+          <div class="papers-field">
+            <label for="paper-category">Category</label>
+            <select id="paper-category" name="category">
+              <option value="">All categories</option>
+              <option value="cs.LG">Machine learning (cs.LG)</option>
+              <option value="cs.CL">Computation and language (cs.CL)</option>
+              <option value="cs.IR">Information retrieval (cs.IR)</option>
+              <option value="cs.CR">Cryptography and security (cs.CR)</option>
+              <option value="stat.ML">Statistics (stat.ML)</option>
+            </select>
+          </div>
           <button type="submit">Search</button>
         </form>
       </search>

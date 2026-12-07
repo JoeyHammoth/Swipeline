@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swipeline — ranked papers</title>
+  </head>
+  <body>
+    <main id="root">
+      <h1>Ranked arXiv papers</h1>
+      <search class="papers-search">
+        <form id="search">
+          <div class="papers-field">
+            <label for="paper-query">Search papers</label>
+            <input
+              id="paper-query"
+              name="query"
+              type="search"
+              placeholder="e.g. attention"
+              autocomplete="off"
+            />
+          </div>
+          <div class="papers-field">
+            <label for="paper-category">Category</label>
+            <select id="paper-category" name="category">
+              <option value="">All categories</option>
+              <option value="cs.LG">Machine learning (cs.LG)</option>
+              <option value="cs.CL">Computation and language (cs.CL)</option>
+              <option value="cs.IR">Information retrieval (cs.IR)</option>
+              <option value="cs.CR">Cryptography and security (cs.CR)</option>
+              <option value="stat.ML">Statistics (stat.ML)</option>
+            </select>
+          </div>
+          <button type="submit">Search</button>
+        </form>
+      </search>
+      <p class="papers-note">
+        Ranked by the local pipeline through <code>GET /deck/arxiv/next</code>; More results follows
+        the deck's own nextCursor.
+      </p>
+      <p id="status" class="papers-status" role="status">Loading the latest papers…</p>
+      <ul id="results" class="papers-results" aria-label="Papers"></ul>
+      <button id="more" class="papers-more" type="button" disabled>More results</button>
+      <p class="papers-attribution">Powered by <a href="https://arxiv.org">arXiv</a></p>
+    </main>
+    <script type="module" src="/src/ranked.ts"></script>
+  </body>
+</html>

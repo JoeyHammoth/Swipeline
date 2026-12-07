@@ -1,9 +1,13 @@
 import type { Card } from '@swipeline/core'
 import { SwipeDeck } from '@swipeline/react'
 import '@swipeline/react/styles.css'
+import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createRecipesDeck } from '../../shared/decks'
 import './app.css'
+
+/** The categories the adapter can browse; the API's own filter endpoint takes one. */
+const CATEGORIES = ['Beef', 'Chicken', 'Dessert', 'Pasta', 'Seafood', 'Vegetarian'] as const
 
 function RecipeCard({ card }: { card: Card }) {
   const photo = card.media?.find((media) => media.kind === 'image')
@@ -49,6 +53,39 @@ if (!rootElement) throw new Error('The example markup is missing #root')
 const store = createRecipesDeck()
 store.dispatch({ type: 'refill' })
 
-createRoot(rootElement).render(
-  <SwipeDeck store={store} label="Recipe deck" renderCard={(card) => <RecipeCard card={card} />} />,
-)
+function App() {
+  const [category, setCategory] = useState('')
+
+  return (
+    <>
+      <div className="recipes-filter">
+        <label htmlFor="recipe-category">Category</label>
+        <select
+          id="recipe-category"
+          value={category}
+          onChange={(event) => {
+            const next = event.target.value
+            setCategory(next)
+            // The engine forwards these to `fetch`, where the adapter turns
+            // `category` into the API's filter endpoint and resets the deck.
+            store.dispatch({ type: 'setFilters', filters: next === '' ? {} : { category: next } })
+          }}
+        >
+          <option value="">All recipes</option>
+          {CATEGORIES.map((entry) => (
+            <option key={entry} value={entry}>
+              {entry}
+            </option>
+          ))}
+        </select>
+      </div>
+      <SwipeDeck
+        store={store}
+        label="Recipe deck"
+        renderCard={(card) => <RecipeCard card={card} />}
+      />
+    </>
+  )
+}
+
+createRoot(rootElement).render(<App />)

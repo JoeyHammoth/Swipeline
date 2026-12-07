@@ -67,4 +67,25 @@ describe('arxiv adapter', () => {
     expect(url.searchParams.get('max_results')).toBe('2')
     expect(page.nextCursor).toBe('2')
   })
+
+  it('declares and sends a category filter beside the query', async () => {
+    const fetch = vi.fn(async (_input: string | URL, _init?: RequestInit) => xml(FEED))
+    const adapter = createArxivAdapter({
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      categories: ['cs.LG'],
+    })
+    expect(adapter.capabilities.filters).toEqual(['category'])
+
+    await adapter.fetch({ filters: { category: 'cs.IR' } })
+    let url = new URL(String(fetch.mock.calls[0]?.[0]))
+    expect(url.searchParams.get('search_query')).toBe('cat:cs.IR')
+
+    await adapter.fetch({ query: 'privacy', filters: { category: 'cs.IR' } })
+    url = new URL(String(fetch.mock.calls[1]?.[0]))
+    expect(url.searchParams.get('search_query')).toBe('cat:cs.IR AND privacy')
+
+    await adapter.fetch({ filters: { category: '   ' } })
+    url = new URL(String(fetch.mock.calls[2]?.[0]))
+    expect(url.searchParams.get('search_query')).toBe('cat:cs.LG')
+  })
 })

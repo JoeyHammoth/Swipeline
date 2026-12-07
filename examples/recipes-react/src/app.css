@@ -23,6 +23,27 @@ body {
   --swl-color-accent: #93c5fd;
 }
 
+.recipes-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.recipes-filter label {
+  font-weight: 600;
+}
+
+.recipes-filter select {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #6f74a8;
+  border-radius: 0.4rem;
+  background: #f4f2ff;
+  color: #0f1020;
+  font: inherit;
+}
+
 /* A card is a glance surface: the photo and the head of the instructions leave
    the actions in view at 320×720. The full text stays in the DOM, so a reader
    that needs it gets it. */
