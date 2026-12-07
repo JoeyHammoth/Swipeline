@@ -139,6 +139,54 @@ describe('GET /deck/:id/next', () => {
     expect(response.status).toBe(501)
   })
 
+  it('ranks a deck straight from a cards adapter with the deck id', async () => {
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          id: 'shelf',
+          fetch: async () => ({ items: ['one', 'two'] }),
+        }),
+        cache: { ttlSeconds: 60 },
+      },
+      rank: byTitle,
+      rng: () => 0.5,
+    })
+    await fetch(`${base}/events`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ events: [event({ deckId: 'shelf', cardId: 'test:one' })] }),
+    })
+
+    const response = await fetch(`${base}/deck/shelf/next?actor=reader`)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { deckId: string; cards: Card[] }
+    expect(body.deckId).toBe('shelf')
+    // test:one was swiped, so the adapter page is filtered before ranking.
+    expect(body.cards.map((entry) => entry.id)).toEqual(['test:two'])
+  })
+
+  it('still needs a source for a deck no adapter answers for', async () => {
+    const base = await start({ cards: { adapter: testAdapter({ id: 'shelf' }) } })
+    const response = await fetch(`${base}/deck/books/next?actor=reader`)
+    expect(response.status).toBe(501)
+  })
+
+  it('answers 502 when the deck’s cards adapter fails', async () => {
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          id: 'shelf',
+          async fetch() {
+            throw new Error('source is down')
+          },
+        }),
+      },
+    })
+    const response = await fetch(`${base}/deck/shelf/next?actor=reader`)
+    expect(response.status).toBe(502)
+    expect(((await response.json()) as { error: string }).error).toContain('down')
+  })
+
   it('needs an actor and refuses another one', async () => {
     const base = await start({ items: items([]) })
     expect((await fetch(`${base}/deck/books/next`)).status).toBe(400)

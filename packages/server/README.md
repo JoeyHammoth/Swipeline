@@ -21,7 +21,7 @@ console.log(running.url) // http://127.0.0.1:8787
 | `POST` | `/events` | Implemented — validates, is idempotent by event id, rejects a body over `maxBodyBytes` |
 | `GET` | `/export/:actor` | Implemented — JSONL, honours `deckId`, `since`, `until`, `afterId`, `limit` |
 | `DELETE` | `/actors/:actor` | Implemented |
-| `GET` | `/deck/:id/next` | Implemented — ranked cards, needs `items` in the options |
+| `GET` | `/deck/:id/next` | Implemented — ranked cards, from `items` or a cards adapter whose id is the deck id |
 | `GET` | `/collections/:id` | Implemented — `later` today |
 | `GET` | `/cards` | Implemented when `cards` names an adapter — normalized cards, with `query` and `cursor` passed through |
 | `GET` | `/openapi.json` | Implemented — OpenAPI 3.1 for the routes above |
@@ -89,6 +89,12 @@ server's `ItemStore` and the actor's events, so a client sees the same order on
 every device. Pass `rank` to substitute a pipeline and `rng`/`now` to make it
 reproducible. `GET /collections/:id` serves `later` — the cards whose most recent
 effective action was `later`, with undo taken into account.
+
+When no `ItemStore` is configured, a deck is ranked from the cards adapter whose
+id matches the deck id, so `swipeline serve --cards arxiv` answers
+`GET /deck/arxiv/next` with arXiv's page in rank order and the actor's swiped
+cards removed. One adapter page is the candidate pool; use `items` when the deck
+must be deeper than that.
 
 ```ts
 createServer({ events, items, rank: myPipeline })

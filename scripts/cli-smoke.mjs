@@ -13,16 +13,18 @@
  *   5. `GET /health` still answering 200 after that;
  *   6. SIGTERM stopping the process cleanly;
  *   7. `--cards <module>` loading a source file and answering `GET /cards`, with
- *      the startup line naming it and no bind warning on loopback.
+ *      the startup line naming it and no bind warning on loopback;
+ *   8. a repeated `--cards` mounting both sources at `/cards/<adapter id>`.
  *
  * It needs `pnpm build` first, because that is the artifact being tested, and
- * the cards source is a fixture with no network, so CI never reaches arXiv.
+ * the cards sources are fixtures with no network, so CI never reaches arXiv.
  */
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const CLI = fileURLToPath(new URL('../packages/cli/dist/cli.js', import.meta.url))
 const CARDS_SOURCE = fileURLToPath(new URL('./fixtures/cards-source.mjs', import.meta.url))
+const MEALS_SOURCE = fileURLToPath(new URL('./fixtures/meals-source.mjs', import.meta.url))
 const TIMEOUT_MS = 20_000
 const LISTENING = /swipeline server listening on http:\/\/[^:]+:(\d+)/
 const BUDGET_LINE =
@@ -139,6 +141,33 @@ second.child.kill('SIGTERM')
 const secondResult = await second.exited
 expect(secondResult.code === 0, `the cards process exited with code ${secondResult.code}`)
 
+// Phase 3: two sources in one process, each on its own path.
+const third = boot(['serve', '--port', '0', '--cards', CARDS_SOURCE, '--cards', MEALS_SOURCE])
+const thirdPort = await waitForListening(third)
+const thirdBase = `http://127.0.0.1:${thirdPort}`
+
+expect(
+  /Serving cards at \/cards\/fixture from .+cards-source\.mjs, \/cards\/meals from .+meals-source\.mjs\./.test(
+    third.output.stdout,
+  ),
+  'stdout is missing the line naming both cards paths',
+)
+
+const fixturePage = await (await fetch(`${thirdBase}/cards/fixture`)).json()
+expect(
+  JSON.stringify(fixturePage.cards?.map((card) => card.id)) === '["fixture:one","fixture:two"]',
+  `GET /cards/fixture returned ${JSON.stringify(fixturePage.cards?.map((card) => card.id))}`,
+)
+const mealsPage = await (await fetch(`${thirdBase}/cards/meals`)).json()
+expect(
+  JSON.stringify(mealsPage.cards?.map((card) => card.id)) === '["meals:one"]',
+  `GET /cards/meals returned ${JSON.stringify(mealsPage.cards?.map((card) => card.id))}`,
+)
+
+third.child.kill('SIGTERM')
+const thirdResult = await third.exited
+expect(thirdResult.code === 0, `the two-source process exited with code ${thirdResult.code}`)
+
 console.log(
-  `cli-smoke: listening on ${firstPort}, budget line present, bind warning on stderr, 429 with Retry-After ${retryAfter}s, /health exempt, clean stop; --cards served 2 cards at /cards.`,
+  `cli-smoke: listening on ${firstPort}, budget line present, bind warning on stderr, 429 with Retry-After ${retryAfter}s, /health exempt, clean stop; --cards served 2 cards at /cards; two --cards flags served /cards/fixture and /cards/meals.`,
 )

@@ -15,7 +15,9 @@ const CARDS_PATH = '/cards'
 function cardsRoute(server: ViteDevServer | PreviewServer): void {
   const api = createServer({
     events: new MemoryEventStore(),
-    cards: { adapter: createArxivAdapter({ limit: 30 }) },
+    // arXiv is a public feed that changes slowly: half a minute of reuse keeps a
+    // reload from spending another call, and the header says so to the browser.
+    cards: { adapter: createArxivAdapter({ limit: 30 }), cache: { ttlSeconds: 30 } },
   })
 
   server.middlewares.use((request, response, next) => {

@@ -255,6 +255,22 @@ function cardsBindings(cards: CardsRoute | readonly CardsRoute[]): Map<string, C
   return bindings
 }
 
+/** One adapter page, normalized: the shape both the cards route and the cache use. */
+async function loadCardsPage(adapter: SourceAdapter, context: FetchContext): Promise<CardsPayload> {
+  const page = await adapter.fetch(context)
+  const cards = page.items
+    .map((row) => adapter.normalize(row))
+    .filter((card): card is Card => card !== null)
+  return page.nextCursor === undefined ? { cards } : { cards, nextCursor: page.nextCursor }
+}
+
+/** The same page, from the route's cache when it has one. */
+function cardsPageFor(binding: CardsBinding, context: FetchContext): Promise<CardsPayload> {
+  if (binding.cache === undefined) return loadCardsPage(binding.adapter, context)
+  const key = `${context.query ?? ''}\u0000${context.cursor ?? ''}`
+  return binding.cache.get(key, () => loadCardsPage(binding.adapter, context))
+}
+
 /**
  * One adapter page as Cards. `query` and `cursor` go to the adapter unchanged, and
  * a failing source answers 502 rather than an empty page: an empty deck and a
@@ -271,18 +287,8 @@ async function cardsPage(
   const cursor = url.searchParams.get('cursor')
   if (query) context.query = query
   if (cursor) context.cursor = cursor
-  const key = `${context.query ?? ''}\u0000${context.cursor ?? ''}`
-
-  const load = async (): Promise<CardsPayload> => {
-    const page = await binding.adapter.fetch(context)
-    const cards = page.items
-      .map((row) => binding.adapter.normalize(row))
-      .filter((card): card is Card => card !== null)
-    return page.nextCursor === undefined ? { cards } : { cards, nextCursor: page.nextCursor }
-  }
-
   try {
-    const payload = binding.cache ? await binding.cache.get(key, load) : await load()
+    const payload = await cardsPageFor(binding, context)
     const maxAge = binding.cache === undefined ? 0 : Math.floor(binding.cache.ttlSeconds)
     sendJson(response, 200, payload, {
       ...cors,
@@ -383,7 +389,7 @@ function openApiDocument(version: string, cardsPaths: readonly string[]): Record
       },
       '/deck/{id}/next': {
         get: {
-          summary: 'Ranked cards for one actor and deck',
+          summary: 'Ranked cards for one actor and deck, from the item store or a cards adapter',
           parameters: [
             { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
             actorQuery,
@@ -395,7 +401,8 @@ function openApiDocument(version: string, cardsPaths: readonly string[]): Record
           ],
           responses: {
             '200': { description: 'Cards in rank order, with optional reasons' },
-            '501': { description: 'This server has no item store configured' },
+            '501': { description: 'No item store, and no cards adapter with this deck id' },
+            '502': { description: 'The cards adapter failed' },
             '429': { description: 'Request budget spent; retry after Retry-After' },
           },
         },
@@ -606,8 +613,32 @@ export function createServer(options: ServerOptions): SwipelineServer {
     if (!resolved.ok) return
 
     const items = options.items
-    if (!items) {
-      sendJson(response, 501, { error: 'GET /deck/:id/next needs an item store' }, cors)
+    // A deck can also be ranked straight from a cards adapter with the same id,
+    // so `swipeline serve --cards arxiv` answers /deck/arxiv/next without an
+    // item store. One adapter page is the candidate pool, and the ranker still
+    // skips the cards this actor has already swiped.
+    const cardsSource =
+      items === undefined
+        ? [...(cardsRoutes?.values() ?? [])].find((binding) => binding.adapter.id === deckId)
+        : undefined
+
+    let allCards: readonly Card[]
+    if (items !== undefined) {
+      allCards = await items.list()
+    } else if (cardsSource !== undefined) {
+      try {
+        allCards = (await cardsPageFor(cardsSource, {})).cards
+      } catch (cause) {
+        sendJson(response, 502, { error: messageOf(cause) }, cors)
+        return
+      }
+    } else {
+      sendJson(
+        response,
+        501,
+        { error: 'GET /deck/:id/next needs an item store or a cards adapter for this deck' },
+        cors,
+      )
       return
     }
 
@@ -627,7 +658,6 @@ export function createServer(options: ServerOptions): SwipelineServer {
       limit = parsed
     }
 
-    const allCards = await items.list()
     const events = await options.events.query({ actor: resolved.actor, deckId })
     const seen = new Set(events.map((event) => event.cardId))
     // Filtering here as well as in `seenFilter` keeps the route correct when a

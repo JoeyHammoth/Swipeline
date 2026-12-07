@@ -70,6 +70,7 @@ restart.
 | `--cors` | none | Allowed origin; repeat for more |
 | `--db` | none | SQLite file to persist the event log |
 | `--cards` | none | Adapter name, or a module exporting a `SourceAdapter`; its cards are served at `GET /cards` — repeat for several, each at `/cards/<adapter id>` |
+| `--cards-cache` | none | Seconds to reuse each cards page; needs `--cards` |
 
 `--cards` takes a first-party adapter name — `arxiv`, `books`/`openlibrary`,
 `mealdb`/`recipes`, `tmdb` (which needs `TMDB_API_KEY`) — or a file whose default
@@ -89,6 +90,15 @@ the server binds:
 ```bash
 swipeline serve --cards arxiv --cards mealdb
 # /cards/arxiv and /cards/themealdb
+```
+
+Each adapter also answers a ranked deck at `/deck/<adapter id>/next`, which drops
+the cards the actor already swiped. `--cards-cache <seconds>` reuses a page for
+that long:
+
+```bash
+swipeline serve --cards arxiv --cards-cache 30
+# GET /cards and GET /deck/arxiv/next, Cache-Control: public, max-age=30
 ```
 
 ## `swipeline validate`

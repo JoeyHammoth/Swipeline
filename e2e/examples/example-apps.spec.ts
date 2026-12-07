@@ -16,7 +16,7 @@ const APPS = [
 ] as const
 
 for (const app of APPS) {
-  test(`${app.name}: the deck page passes the WCAG A/AA rules`, async ({ page }) => {
+  test(`${app.name}: the deck page passes the WCAG A/AA rules`, async ({ page, request }) => {
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
 
@@ -32,5 +32,14 @@ for (const app of APPS) {
 
     expect(await accessibilityViolations(page), `${app.name} (${state})`).toEqual([])
     expect(pageErrors).toEqual([])
+
+    // Papers is the one that serves its cards from `@swipeline/server` in the dev
+    // server, so its route is checkable from here: the page fetched it already,
+    // and the cache the route was configured with must say so to the browser.
+    if (app.name === 'papers-html') {
+      const cards = await request.get(`http://127.0.0.1:${app.port}/cards`)
+      expect(cards.status()).toBe(200)
+      expect(cards.headers()['cache-control']).toBe('public, max-age=30')
+    }
   })
 }

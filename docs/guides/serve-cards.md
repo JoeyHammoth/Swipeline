@@ -61,6 +61,22 @@ window. Both settings are bounded: `maxEntries` defaults to 64 and the least
 recently used page goes first. The cache lives in the process, so several
 instances keep several caches.
 
+## A ranked deck from the same page
+
+`GET /cards` hands the cards back in source order. When a route's adapter id is
+also the deck id, `GET /deck/:id/next` ranks that adapter's page for the actor
+and drops the cards they already swiped — no `ItemStore` needed:
+
+```ts
+createServer({ events, cards: { adapter: createArxivAdapter({ limit: 30 }) } })
+// GET /deck/arxiv/next?actor=reader&limit=10 -> ranked cards, with reasons
+```
+
+One adapter page is the candidate pool, so a deck is as deep as that page; pass
+`items` when it must be deeper. The route answers 501 when neither an item store
+nor a matching adapter exists, and 502 when the source fails. With a route cache
+configured, the deck and `GET /cards` share the stored page.
+
 ## From the command line
 
 `swipeline serve --cards` takes a first-party adapter name:
@@ -88,6 +104,14 @@ cannot be served side by side:
 ```bash
 swipeline serve --cards arxiv --cards mealdb
 # /cards/arxiv and /cards/themealdb
+```
+
+Add `--cards-cache <seconds>` to reuse each page for that long. It needs at least
+one `--cards`, and the startup line says what is cached:
+
+```bash
+swipeline serve --cards arxiv --cards-cache 30
+# GET /cards and GET /deck/arxiv/next answer Cache-Control: public, max-age=30
 ```
 
 ## Your own adapter
@@ -147,6 +171,8 @@ export const source: SourceAdapter<Thing> = {
   `Retry-After`; `/health` stays exempt.
 - It caches only when `cache` is set; otherwise every request is a source call,
   and an adapter with a cache of its own is still the finer tool.
+- `GET /deck/<adapter id>/next` ranks one page of the same adapter and skips what
+  the actor already swiped; `/cards` itself stays in source order.
 - It does not forward `filters`, and every route serves one adapter. A filtered
   deck needs its own route, or an adapter that takes the filter.
 - Attribution travels with the cards, because the adapter sets it. Keep it in the

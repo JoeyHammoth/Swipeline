@@ -187,6 +187,24 @@ describe('swiline serve options', () => {
     })
   })
 
+  it('reads --cards-cache beside --cards', () => {
+    expect(parseServeOptions(['--cards', 'arxiv', '--cards-cache', '30'])).toEqual({
+      ok: true,
+      options: { port: 8787, host: '127.0.0.1', cors: [], cards: ['arxiv'], cardsCache: 30 },
+    })
+  })
+
+  it('rejects --cards-cache on its own and a non-numeric value', () => {
+    expect(parseServeOptions(['--cards-cache', '30'])).toEqual({
+      ok: false,
+      message: '--cards-cache needs --cards',
+    })
+    expect(parseServeOptions(['--cards', 'arxiv', '--cards-cache', 'soon'])).toEqual({
+      ok: false,
+      message: '--cards-cache needs a number',
+    })
+  })
+
   it('refuses two adapters that would serve the same cards path', async () => {
     const captured = capture()
     // `books` and `openlibrary` are the same adapter, so both default to

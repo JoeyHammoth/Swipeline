@@ -36,7 +36,7 @@ Usage:
   swipeline init [dir] [--template <name>] [--id <deckId>] [--force]
   swipeline source add <url> [--id <sourceId>] [--config <file>] [--deck <deckId>]
   swipeline dev [--config <file>] [--port <port>] [--db <file>] [--actor <id>]
-  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>] [--cards <adapter|module>]...
+  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>] [--cards <adapter|module>]... [--cards-cache <seconds>]
   swipeline validate <history.jsonl>
   swipeline export <swipes.db> [--actor <id>] [--deck <id>] [--since <iso>] [--until <iso>] [--after <ulid>] [--limit <n>] [--out <file>]
   swipeline import <swipes.db> <history.jsonl>
@@ -75,6 +75,8 @@ export interface ServeOptions {
    * it is the only one, and at `/cards/<adapter id>` otherwise.
    */
   cards?: string[]
+  /** Reuse each cards page for this many seconds. Off unless given. */
+  cardsCache?: number
 }
 
 export type ServeParse = { ok: true; options: ServeOptions } | { ok: false; message: string }
@@ -190,6 +192,7 @@ export function parseServeOptions(args: readonly string[]): ServeParse {
     cors: 'strings',
     db: 'string',
     cards: 'strings',
+    'cards-cache': 'integer',
   })
   if (!parsed.ok) return parsed
   const [extra] = parsed.positionals
@@ -209,6 +212,11 @@ export function parseServeOptions(args: readonly string[]): ServeParse {
   if (db !== undefined) options.db = db
   const cards = parsed.flags.cards
   if (Array.isArray(cards)) options.cards = cards
+  const cardsCache = numberFlag(parsed.flags, 'cards-cache')
+  if (cardsCache !== undefined) {
+    if (cards === undefined) return { ok: false, message: '--cards-cache needs --cards' }
+    options.cardsCache = cardsCache
+  }
   return { ok: true, options }
 }
 
@@ -251,14 +259,19 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
   }
 
   const specifiers = parsed.options.cards ?? []
-  const routes: { adapter: SourceAdapter }[] = []
+  const routes: { adapter: SourceAdapter; cache?: { ttlSeconds: number } }[] = []
   for (const specifier of specifiers) {
     const loaded = await loadCardsAdapter(specifier)
     if (!loaded.ok) {
       io.stderr(loaded.message)
       return 2
     }
-    routes.push({ adapter: loaded.adapter })
+    routes.push({
+      adapter: loaded.adapter,
+      ...(parsed.options.cardsCache === undefined
+        ? {}
+        : { cache: { ttlSeconds: parsed.options.cardsCache } }),
+    })
   }
   const cards: ServerOptions['cards'] =
     routes.length === 0 ? undefined : routes.length === 1 ? routes[0] : routes
@@ -299,6 +312,12 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
               .map((route, index) => `/cards/${route.adapter.id} from ${specifiers[index]}`)
               .join(', ')}.`,
       )
+      io.stdout(
+        `Ranked decks at /deck/<adapter id>/next: ${routes.map((route) => route.adapter.id).join(', ')}.`,
+      )
+      if (parsed.options.cardsCache !== undefined && parsed.options.cardsCache > 0) {
+        io.stdout(`Cards cache: ${parsed.options.cardsCache}s per page.`)
+      }
     }
     await waitForSignal()
     await running.close()

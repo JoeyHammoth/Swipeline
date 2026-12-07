@@ -51,7 +51,7 @@ Postgres is the same shape with `createPostgresStores({ client: pool })` from
 | `GET` | `/export/:actor?deckId=&since=&until=&afterId=&limit=` | Implemented — JSONL |
 | `DELETE` | `/actors/:actor` | Implemented |
 | `GET` | `/health` | Implemented |
-| `GET` | `/deck/:id/next?actor=…&limit=…` | Implemented — ranked cards; needs `items` in the server options |
+| `GET` | `/deck/:id/next?actor=…&limit=…` | Implemented — ranked cards; needs `items`, or a cards adapter whose id is the deck id |
 | `GET` | `/collections/:id?actor=…` | Implemented — `later` today |
 | `GET` | `/cards?query=…&cursor=…` | Implemented when `cards` names an adapter — normalized cards, with the query and cursor passed through; `/cards/<adapter id>` when several are configured |
 | `GET` | `/openapi.json` | Implemented — OpenAPI 3.1 for the routes above |
@@ -62,8 +62,10 @@ dropped by the store, so a client can retry a batch safely.
 `GET /deck/:id/next` runs the same `defaultPipeline` the client runs, so ranking
 is consistent across devices. Pass `items` (an `ItemStore` loaded with the cards)
 and the route returns them in rank order, skipping anything the actor already
-swiped, with `reasons` where a stage added them. Without an item store the route
-answers 501 rather than pretending the deck is empty.
+swiped, with `reasons` where a stage added them. Without an item store, a cards
+adapter whose id is the deck id is ranked instead — one adapter page of
+candidates, filtered the same way. With neither, the route answers 501 rather
+than pretending the deck is empty.
 
 `GET /cards` serves one adapter's normalized cards when you pass `cards`, with
 `query` and `cursor` passed through and records `normalize` rejects dropped. A
