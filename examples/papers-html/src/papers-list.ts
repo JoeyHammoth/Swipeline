@@ -85,24 +85,31 @@ function itemFor(card: Card): HTMLLIElement {
 export function mountPapersList(options: PapersListOptions): void {
   const { form, input, status, results, more, category: picker, pageUrl } = options
   if (picker) fillCategories(picker)
-  let query = ''
-  // A filtered list is worth sharing, so the category lives in the URL: read it
-  // on load, rewrite it on change. A value the picker does not offer is ignored
-  // rather than sent, because the route would only answer 400.
-  const requested = new URLSearchParams(location.search).get('category') ?? ''
-  if (picker && [...picker.options].some((option) => option.value === requested)) {
-    picker.value = requested
+  // A search is worth sharing, so the query and category live in the URL: read
+  // them on load, rewrite them when they change. A category the picker does not
+  // offer is ignored rather than sent, because the route would only answer 400.
+  const requested = new URLSearchParams(location.search)
+  const requestedCategory = requested.get('category') ?? ''
+  if (picker && [...picker.options].some((option) => option.value === requestedCategory)) {
+    picker.value = requestedCategory
   }
+  input.value = requested.get('query') ?? ''
+  let query = input.value.trim()
   let category = picker?.value ?? ''
   let cursor: string | undefined
   let exhausted = false
   let failed = false
   let loading = false
 
-  function writeCategory(value: string): void {
+  function writeUrl(): void {
     const url = new URL(location.href)
-    if (value === '') url.searchParams.delete('category')
-    else url.searchParams.set('category', value)
+    for (const [name, value] of [
+      ['query', query],
+      ['category', category],
+    ] as const) {
+      if (value === '') url.searchParams.delete(name)
+      else url.searchParams.set(name, value)
+    }
     if (url.href !== location.href) history.replaceState(null, '', url)
   }
 
@@ -173,6 +180,7 @@ export function mountPapersList(options: PapersListOptions): void {
   form.addEventListener('submit', (event) => {
     event.preventDefault()
     query = input.value.trim()
+    writeUrl()
     void load(true)
   })
 
@@ -181,7 +189,7 @@ export function mountPapersList(options: PapersListOptions): void {
     // category beside a typed query is one action rather than two.
     category = picker.value
     query = input.value.trim()
-    writeCategory(category)
+    writeUrl()
     void load(true)
   })
 

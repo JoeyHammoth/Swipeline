@@ -14,6 +14,28 @@ function filtersFor(category: string, area: string): Record<string, unknown> {
   return filters
 }
 
+/** The value at `name`, if the picker offers it: a stale link must not 400. */
+function initialValue(name: string, values: readonly string[]): string {
+  const value = new URLSearchParams(location.search).get(name) ?? ''
+  return values.includes(value) ? value : ''
+}
+
+/** Mirrors the pickers into the URL, so a chosen deck can be reloaded or shared. */
+function writeFilters(category: string, area: string): void {
+  const url = new URL(location.href)
+  for (const [name, value] of [
+    ['category', category],
+    ['area', area],
+  ] as const) {
+    if (value === '') url.searchParams.delete(name)
+    else url.searchParams.set(name, value)
+  }
+  if (url.href !== location.href) history.replaceState(null, '', url)
+}
+
+const initialCategory = initialValue('category', RECIPE_CATEGORIES)
+const initialArea = initialValue('area', RECIPE_AREAS)
+
 function RecipeCard({ card }: { card: Card }) {
   const photo = card.media?.find((media) => media.kind === 'image')
   return (
@@ -56,11 +78,15 @@ if (!rootElement) throw new Error('The example markup is missing #root')
 // No event store is passed: this example uses the engine's memory log, so a
 // reload starts a fresh deck. Swap in `createIndexedDbStores` to persist.
 const store = createRecipesDeck()
-store.dispatch({ type: 'refill' })
+if (initialCategory === '' && initialArea === '') {
+  store.dispatch({ type: 'refill' })
+} else {
+  store.dispatch({ type: 'setFilters', filters: filtersFor(initialCategory, initialArea) })
+}
 
 function App() {
-  const [category, setCategory] = useState('')
-  const [area, setArea] = useState('')
+  const [category, setCategory] = useState(initialCategory)
+  const [area, setArea] = useState(initialArea)
 
   return (
     <>
@@ -72,6 +98,7 @@ function App() {
           onChange={(event) => {
             const next = event.target.value
             setCategory(next)
+            writeFilters(next, area)
             // The engine forwards these to `fetch`, where the adapter browses the
             // API's filter endpoint (or applies them to a search) and resets the deck.
             store.dispatch({ type: 'setFilters', filters: filtersFor(next, area) })
@@ -91,6 +118,7 @@ function App() {
           onChange={(event) => {
             const next = event.target.value
             setArea(next)
+            writeFilters(category, next)
             store.dispatch({ type: 'setFilters', filters: filtersFor(category, next) })
           }}
         >

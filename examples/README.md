@@ -40,7 +40,8 @@ error state.
 `recipes-react` has category and cuisine pickers, both filled from the values the
 TheMealDB adapter declares. Browsing one sends it to the API's filter endpoint,
 two are intersected across two calls, and either beside a query is applied to the
-full search rows.
+full search rows. The chosen pair is kept in the page URL
+(`?category=Seafood&area=Italian`), so a deck can be reloaded or shared.
 
 `papers-html` uses the same shape without a key: arXiv sends no
 `Access-Control-Allow-Origin`, so the route comes from `@swipeline/server`'s

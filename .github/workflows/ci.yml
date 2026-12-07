@@ -118,6 +118,9 @@ jobs:
       - name: arXiv taxonomy checker regression tests
         run: pnpm arxiv:taxonomy:test
 
+      - name: TheMealDB value checker regression tests
+        run: pnpm themealdb:values:test
+
       # The docs suite is served at a base that is not `/`. A spec that writes that
       # base into a URL passes on a case-insensitive checkout and 404s on the
       # runner, so the rule is checked rather than remembered.

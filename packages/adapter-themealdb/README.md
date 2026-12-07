@@ -21,6 +21,9 @@ the API documents. With no query, one filter uses `filter.php` (whose rows are t
 short form: name, photo, id) and two are two calls whose ids are intersected. A
 filter beside a query stays on `search.php` and is applied to the full rows it
 returns, so the cards keep their cuisine, tags and instructions. The HTTP routes
-refuse a value outside the published set with a 400. Attribution to
+refuse a value outside the published set with a 400. The categories are the API's
+complete list; the cuisines are a curated subset of the nearly two hundred areas
+it publishes. `pnpm themealdb:values` checks both, and that every offered cuisine
+still exists. Attribution to
 TheMealDB is required; see
 [TheMealDB](https://www.themealdb.com/api.php) for terms.

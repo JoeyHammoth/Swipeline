@@ -56,6 +56,8 @@ for (const app of APPS) {
       await page.getByRole('searchbox', { name: 'Search papers' }).fill('attention')
       await page.getByRole('button', { name: 'Search' }).click()
       expect((await searched).status()).toBe(200)
+      // The query is in the URL, so the search itself can be shared.
+      await expect(page).toHaveURL(/query=attention/)
 
       const list = page.getByRole('list', { name: 'Papers' })
       await expect(list.getByRole('link').first()).toBeVisible()
