@@ -24,6 +24,13 @@ export interface SourceAdapter<TRaw = unknown> {
     pagination: 'cursor' | 'offset' | 'none'
     search?: boolean
     filters?: string[]
+    /**
+     * The values a declared filter accepts, when the set is finite. The HTTP
+     * routes refuse anything else with a 400, so a typo is a client error
+     * rather than an empty deck. Adapters do not have to declare it; when they
+     * do, every key must also appear in `filters`.
+     */
+    filterValues?: Readonly<Record<string, readonly string[]>>
   }
   attribution?: Card['attribution']
   fetch(ctx: FetchContext): Promise<{ items: TRaw[]; nextCursor?: string }>

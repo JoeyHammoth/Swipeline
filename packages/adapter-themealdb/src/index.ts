@@ -6,6 +6,7 @@ import {
   type SourceAdapter,
   safeParseCard,
 } from '@swipeline/core'
+import { MEAL_AREAS, MEAL_CATEGORIES } from './values.js'
 
 export interface TheMealDbOptions {
   fetch?: typeof globalThis.fetch
@@ -59,11 +60,13 @@ function delay(ms: number): Promise<void> {
  * set, so the adapter reports `none` and the engine marks the deck exhausted
  * after the first page.
  *
- * `category` is the declared filter. Browsing a category alone uses `filter.php`,
- * which is the endpoint that takes one and the only one that answers without a
- * query; the rows it returns are the short form (id, name, photo). A query with a
- * category stays on `search.php` — the full rows it returns carry `strCategory`,
- * so the category is applied to them instead of throwing the details away.
+ * `category` and `area` are the declared filters, each with the values the API
+ * documents. Browsing them alone uses `filter.php`, the endpoint that takes one
+ * and the only one that answers without a query; its rows are the short form
+ * (id, name, photo), so two filters are two calls whose ids are intersected. A
+ * query stays on `search.php` — the full rows it returns carry `strCategory` and
+ * `strArea`, so the filters are applied to them instead of throwing the details
+ * away.
  */
 export function createTheMealDbAdapter(options: TheMealDbOptions = {}): SourceAdapter<MealDbRow> {
   const fetchImpl = options.fetch ?? globalThis.fetch
@@ -72,6 +75,18 @@ export function createTheMealDbAdapter(options: TheMealDbOptions = {}): SourceAd
   const now = options.now ?? Date.now
   const sleep = options.retry?.sleep ?? delay
   const maxRetries = options.retry?.maxRetries ?? 2
+
+  /** One filter at a time through `filter.php`, whose rows are the short form. */
+  async function browse(
+    param: 'c' | 'a',
+    value: string,
+    signal?: AbortSignal,
+  ): Promise<MealDbRow[]> {
+    const url = new URL(`${baseUrl}/${apiKey}/filter.php`)
+    url.searchParams.set(param, value)
+    const json = await request(url.toString(), signal)
+    return Array.isArray(json.meals) ? (json.meals as MealDbRow[]) : []
+  }
 
   async function request(url: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
     let attempt = 0
@@ -96,28 +111,39 @@ export function createTheMealDbAdapter(options: TheMealDbOptions = {}): SourceAd
 
   return {
     id: 'themealdb',
-    capabilities: { pagination: 'none', search: true, filters: ['category'] },
+    capabilities: {
+      pagination: 'none',
+      search: true,
+      filters: ['category', 'area'],
+      filterValues: { category: MEAL_CATEGORIES, area: MEAL_AREAS },
+    },
     attribution: ATTRIBUTION,
     async fetch(ctx: FetchContext) {
       const query = ctx.query?.trim() ?? ''
       const category = typeof ctx.filters?.category === 'string' ? ctx.filters.category.trim() : ''
+      const area = typeof ctx.filters?.area === 'string' ? ctx.filters.area.trim() : ''
 
-      if (category !== '' && query === '') {
-        const url = new URL(`${baseUrl}/${apiKey}/filter.php`)
-        url.searchParams.set('c', category)
-        const json = await request(url.toString(), ctx.signal)
-        const meals = Array.isArray(json.meals) ? (json.meals as MealDbRow[]) : []
-        return { items: meals }
+      if (query === '' && (category !== '' || area !== '')) {
+        const pages: MealDbRow[][] = []
+        if (category !== '') pages.push(await browse('c', category, ctx.signal))
+        if (area !== '') pages.push(await browse('a', area, ctx.signal))
+        const [first, second] = pages
+        if (second === undefined) return { items: first ?? [] }
+        const ids = new Set(second.map((meal) => meal.idMeal))
+        return { items: (first ?? []).filter((meal) => ids.has(meal.idMeal)) }
       }
 
       const url = new URL(`${baseUrl}/${apiKey}/search.php`)
       url.searchParams.set('s', query)
       const json = await request(url.toString(), ctx.signal)
       const meals = Array.isArray(json.meals) ? (json.meals as MealDbRow[]) : []
-      if (category === '') return { items: meals }
-      const wanted = category.toLowerCase()
+      if (category === '' && area === '') return { items: meals }
+      const matches = (value: string | undefined, wanted: string): boolean =>
+        wanted === '' || (value ?? '').trim().toLowerCase() === wanted.toLowerCase()
       return {
-        items: meals.filter((meal) => (meal.strCategory ?? '').trim().toLowerCase() === wanted),
+        items: meals.filter(
+          (meal) => matches(meal.strCategory, category) && matches(meal.strArea, area),
+        ),
       }
     },
     normalize(raw: MealDbRow): Card | null {

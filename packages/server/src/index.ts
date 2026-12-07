@@ -317,6 +317,19 @@ function filtersFrom(url: URL, adapter: SourceAdapter): FiltersParse {
     if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
       return { ok: false, message: `filters.${name} must be a string, number or boolean` }
     }
+    // A finite value set is checked here, not in the adapter: the source should
+    // only be called with a value it can answer, and a typo is the caller's to fix.
+    const allowed = adapter.capabilities.filterValues?.[name]
+    if (
+      allowed !== undefined &&
+      !allowed.some((option) => option.toLowerCase() === String(value).toLowerCase())
+    ) {
+      const sample = allowed.slice(0, 10).join(', ')
+      return {
+        ok: false,
+        message: `filters.${name} must be one of the ${allowed.length} values the ${adapter.id} adapter declares (${sample}${allowed.length > 10 ? ', …' : ''}); got ${String(value)}`,
+      }
+    }
     filters[name] = value
   }
   return { ok: true, filters }

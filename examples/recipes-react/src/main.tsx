@@ -3,11 +3,16 @@ import { SwipeDeck } from '@swipeline/react'
 import '@swipeline/react/styles.css'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createRecipesDeck } from '../../shared/decks'
+import { createRecipesDeck, RECIPE_AREAS, RECIPE_CATEGORIES } from '../../shared/decks'
 import './app.css'
 
-/** The categories the adapter can browse; the API's own filter endpoint takes one. */
-const CATEGORIES = ['Beef', 'Chicken', 'Dessert', 'Pasta', 'Seafood', 'Vegetarian'] as const
+/** The engine's filters, built from the two pickers; an empty picker is left out. */
+function filtersFor(category: string, area: string): Record<string, unknown> {
+  const filters: Record<string, unknown> = {}
+  if (category !== '') filters.category = category
+  if (area !== '') filters.area = area
+  return filters
+}
 
 function RecipeCard({ card }: { card: Card }) {
   const photo = card.media?.find((media) => media.kind === 'image')
@@ -55,6 +60,7 @@ store.dispatch({ type: 'refill' })
 
 function App() {
   const [category, setCategory] = useState('')
+  const [area, setArea] = useState('')
 
   return (
     <>
@@ -66,13 +72,30 @@ function App() {
           onChange={(event) => {
             const next = event.target.value
             setCategory(next)
-            // The engine forwards these to `fetch`, where the adapter turns
-            // `category` into the API's filter endpoint and resets the deck.
-            store.dispatch({ type: 'setFilters', filters: next === '' ? {} : { category: next } })
+            // The engine forwards these to `fetch`, where the adapter browses the
+            // API's filter endpoint (or applies them to a search) and resets the deck.
+            store.dispatch({ type: 'setFilters', filters: filtersFor(next, area) })
           }}
         >
-          <option value="">All recipes</option>
-          {CATEGORIES.map((entry) => (
+          <option value="">All categories</option>
+          {RECIPE_CATEGORIES.map((entry) => (
+            <option key={entry} value={entry}>
+              {entry}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="recipe-area">Cuisine</label>
+        <select
+          id="recipe-area"
+          value={area}
+          onChange={(event) => {
+            const next = event.target.value
+            setArea(next)
+            store.dispatch({ type: 'setFilters', filters: filtersFor(category, next) })
+          }}
+        >
+          <option value="">All cuisines</option>
+          {RECIPE_AREAS.map((entry) => (
             <option key={entry} value={entry}>
               {entry}
             </option>

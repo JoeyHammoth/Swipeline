@@ -37,9 +37,10 @@ servers, so the key never enters the browser bundle and a build serves the same
 handler. Without `TMDB_API_KEY` the route answers 501 and the page shows its
 error state.
 
-`recipes-react` has a category picker. The TheMealDB adapter declares the
-`category` filter: browsing one sends it to the API's filter endpoint, and a
-category beside a query is applied to the full search rows.
+`recipes-react` has category and cuisine pickers, both filled from the values the
+TheMealDB adapter declares. Browsing one sends it to the API's filter endpoint,
+two are intersected across two calls, and either beside a query is applied to the
+full search rows.
 
 `papers-html` uses the same shape without a key: arXiv sends no
 `Access-Control-Allow-Origin`, so the route comes from `@swipeline/server`'s

@@ -37,7 +37,14 @@ interface Row {
 
 export const adapter: SourceAdapter<Row> = {
   id: 'my-source',
-  capabilities: { pagination: 'offset', search: true, filters: ['category'] },
+  capabilities: {
+    pagination: 'offset',
+    search: true,
+    filters: ['category'],
+    // Optional: the values `category` accepts. The HTTP routes refuse any other
+    // value with a 400 instead of calling the source for an empty page.
+    filterValues: { category: ['fiction', 'history'] },
+  },
 
   attribution: { text: 'Data from My Source', url: 'https://my-source.example', required: true },
 
@@ -119,6 +126,7 @@ export const adapter: SourceAdapter<Row> = {
 | `attribution` is declared when required | Terms, and the default UI renders it |
 | `id` never changes silently | Ids are history keys; changing one orphans likes |
 | Tags are lower-cased and deduplicated | Profiles key on normalized tags |
+| A finite filter publishes its `filterValues` | A typo is a 400, not an empty deck |
 | No scraping undocumented endpoints | Legal and ethical baseline |
 | Fixtures, not live network, in tests | CI cannot depend on a third party |
 

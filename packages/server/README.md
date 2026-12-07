@@ -118,7 +118,9 @@ createServer({ events, cards: { adapter: createArxivAdapter({ limit: 30 }) } })
 the names the adapter declares (anything else is a 400 naming the ones it takes),
 records `normalize` rejects are dropped, and a failing source answers 502 rather
 than an empty page — an empty deck and a broken source are different things to a
-person looking at the screen.
+person looking at the screen. When the adapter publishes `filterValues` for a
+name, a value outside that set is a 400 too, so a typo never looks like an empty
+deck.
 
 Pass `path` to serve on something other than `/cards`. Pass an array to serve
 several adapters from one process: each answers on `/cards/<adapter id>` unless

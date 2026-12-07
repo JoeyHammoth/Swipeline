@@ -26,7 +26,9 @@ const running = await server.listen(8787)
 `filters` takes a JSON object of the names the adapter declares in
 `capabilities.filters` — `?filters={"genre":"drama"}` — with flat scalar values.
 A name the adapter does not declare is a 400 naming the ones it takes, rather
-than a filter that quietly did nothing.
+than a filter that quietly did nothing. When it also publishes the values in
+`capabilities.filterValues`, a value outside that set is a 400 as well, so a
+mistyped category is a client error rather than an empty page.
 
 Pass `path` to serve somewhere other than `/cards`. The route appears in
 `GET /openapi.json` only when `cards` is set, so the document keeps describing

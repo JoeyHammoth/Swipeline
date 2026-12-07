@@ -75,6 +75,10 @@ describe('arxiv adapter', () => {
       categories: ['cs.LG'],
     })
     expect(adapter.capabilities.filters).toEqual(['category'])
+    const values = adapter.capabilities.filterValues?.category ?? []
+    expect(values).toContain('cs.LG')
+    expect(values).toContain('physics.flu-dyn')
+    expect(new Set(values).size).toBe(values.length)
 
     await adapter.fetch({ filters: { category: 'cs.IR' } })
     let url = new URL(String(fetch.mock.calls[0]?.[0]))

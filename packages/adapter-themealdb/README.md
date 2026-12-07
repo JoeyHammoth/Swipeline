@@ -16,9 +16,11 @@ key can rotate without rebuilding the source.
 There is no pagination: a search returns the full result set, so the adapter
 declares `none`. A `null` meal list is treated as an empty deck.
 
-The adapter declares a `category` filter. A category with no query uses
-`filter.php`, whose rows are the short form (name, photo, id); a category beside a
-query stays on `search.php` and is applied to the full rows it returns, so the
-cards keep their cuisine, tags and instructions. Attribution to
+The adapter declares `category` and `area` filters, each publishing the values
+the API documents. With no query, one filter uses `filter.php` (whose rows are the
+short form: name, photo, id) and two are two calls whose ids are intersected. A
+filter beside a query stays on `search.php` and is applied to the full rows it
+returns, so the cards keep their cuisine, tags and instructions. The HTTP routes
+refuse a value outside the published set with a 400. Attribution to
 TheMealDB is required; see
 [TheMealDB](https://www.themealdb.com/api.php) for terms.

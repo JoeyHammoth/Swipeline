@@ -6,6 +6,7 @@ import {
   type SourceAdapter,
   safeParseCard,
 } from '@swipeline/core'
+import { ARXIV_CATEGORIES } from './categories.js'
 
 export interface ArxivOptions {
   fetch?: typeof globalThis.fetch
@@ -117,7 +118,12 @@ export function createArxivAdapter(options: ArxivOptions = {}): SourceAdapter<Ar
 
   return {
     id: 'arxiv',
-    capabilities: { pagination: 'offset', search: true, filters: ['category'] },
+    capabilities: {
+      pagination: 'offset',
+      search: true,
+      filters: ['category'],
+      filterValues: { category: ARXIV_CATEGORIES },
+    },
     attribution: ATTRIBUTION,
     async fetch(ctx: FetchContext) {
       const start = ctx.cursor === undefined ? 0 : Number(ctx.cursor)

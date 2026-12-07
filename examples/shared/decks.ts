@@ -35,6 +35,15 @@ export function createBooksDeck(options: DeckOptions = {}): Engine {
   )
 }
 
+/**
+ * The values the TheMealDB adapter declares, so the example's pickers cannot
+ * drift from what the adapter (and the route, which refuses anything else) accepts.
+ */
+export const RECIPE_CATEGORIES: readonly string[] =
+  createTheMealDbAdapter().capabilities.filterValues?.category ?? []
+export const RECIPE_AREAS: readonly string[] =
+  createTheMealDbAdapter().capabilities.filterValues?.area ?? []
+
 export function createRecipesDeck(options: DeckOptions = {}): Engine {
   return createDeck(
     {

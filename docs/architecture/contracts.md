@@ -86,6 +86,7 @@ export interface SourceAdapter<TRaw = unknown> {
     pagination: 'cursor' | 'offset' | 'none'
     search?: boolean
     filters?: string[]
+    filterValues?: Readonly<Record<string, readonly string[]>>
   }
   attribution?: Card['attribution']
   fetch(ctx: {
@@ -102,6 +103,10 @@ export interface SourceAdapter<TRaw = unknown> {
   honour `Retry-After` and back off on 429/5xx.
 - `normalize` returns `null` for anything it cannot map; it never throws on a
   single malformed record, because one bad row must not empty a deck.
+- `filterValues` optionally publishes the values a declared filter accepts. The
+  HTTP routes answer **400** for a name the adapter does not declare and for a
+  value outside the published set, so a typo is the caller's to fix rather than
+  an empty deck.
 - `id` is the `sourceId` used in card ids and must not change between versions
   without a migration.
 - Adapters must not scrape undocumented endpoints, and must declare

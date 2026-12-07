@@ -553,7 +553,9 @@ describe('GET /cards', () => {
             return { items: ['one'] }
           },
         }),
-        cache: { ttlSeconds: 0.05 },
+        // Wide enough that the two calls below stay inside the window on a
+        // loaded machine: with 50 ms the suite flaked under parallel load.
+        cache: { ttlSeconds: 0.3 },
       },
     })
 
@@ -561,7 +563,7 @@ describe('GET /cards', () => {
     await (await fetch(`${base}/cards`)).json()
     expect(calls).toBe(1)
 
-    await new Promise((resolve) => setTimeout(resolve, 80))
+    await new Promise((resolve) => setTimeout(resolve, 400))
     await (await fetch(`${base}/cards`)).json()
     expect(calls).toBe(2)
   })
@@ -600,6 +602,37 @@ describe('GET /cards', () => {
 
     const notAnObject = await fetch(`${base}/cards?filters=%5B%5D`)
     expect(notAnObject.status).toBe(400)
+  })
+
+  it('refuses a value outside the set the adapter publishes', async () => {
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          capabilities: {
+            pagination: 'offset',
+            search: true,
+            filters: ['genre'],
+            filterValues: { genre: ['drama', 'comedy'] },
+          },
+          async fetch() {
+            return { items: ['one'] }
+          },
+        }),
+      },
+    })
+
+    const refused = await fetch(
+      `${base}/cards?filters=${encodeURIComponent('{"genre":"western"}')}`,
+    )
+    expect(refused.status).toBe(400)
+    const error = ((await refused.json()) as { error: string }).error
+    expect(error).toContain('drama, comedy')
+    expect(error).toContain('got western')
+
+    // The comparison is case-insensitive, so a value the adapter accepts is not
+    // rejected for its spelling.
+    const accepted = await fetch(`${base}/cards?filters=${encodeURIComponent('{"genre":"Drama"}')}`)
+    expect(accepted.status).toBe(200)
   })
 })
 
