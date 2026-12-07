@@ -176,8 +176,25 @@ describe('swiline serve options', () => {
   it('reads a cards module', () => {
     expect(parseServeOptions(['--cards', './source.mjs'])).toEqual({
       ok: true,
-      options: { port: 8787, host: '127.0.0.1', cors: [], cards: './source.mjs' },
+      options: { port: 8787, host: '127.0.0.1', cors: [], cards: ['./source.mjs'] },
     })
+  })
+
+  it('reads a repeated --cards', () => {
+    expect(parseServeOptions(['--cards', 'arxiv', '--cards', 'mealdb'])).toEqual({
+      ok: true,
+      options: { port: 8787, host: '127.0.0.1', cors: [], cards: ['arxiv', 'mealdb'] },
+    })
+  })
+
+  it('refuses two adapters that would serve the same cards path', async () => {
+    const captured = capture()
+    // `books` and `openlibrary` are the same adapter, so both default to
+    // /cards/openlibrary.
+    expect(await run(['serve', '--cards', 'books', '--cards', 'openlibrary'], captured.io)).toBe(2)
+    expect(captured.err[0]).toBe(
+      'two cards routes would answer /cards/openlibrary; give one of them its own path',
+    )
   })
 
   it('rejects a bad port, an unknown option and a stray argument', () => {

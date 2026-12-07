@@ -108,9 +108,34 @@ createServer({ events, cards: { adapter: createArxivAdapter({ limit: 30 }) } })
 `query` and `cursor` go to the adapter unchanged, records `normalize` rejects
 are dropped, and a failing source answers 502 rather than an empty page — an
 empty deck and a broken source are different things to a person looking at the
-screen. Pass `path` to serve on something other than `/cards`. The example apps
-reach the same shape through their dev server's middleware today; this route is
-what a deployment answers with instead.
+screen.
+
+Pass `path` to serve on something other than `/cards`. Pass an array to serve
+several adapters from one process: each answers on `/cards/<adapter id>` unless
+it names a path, and two routes on one path throw rather than letting the last
+one win.
+
+```ts
+createServer({
+  events,
+  cards: [
+    { adapter: createArxivAdapter({ limit: 30 }) }, // /cards/arxiv
+    { adapter: createOpenLibraryAdapter(), path: '/cards/books' }, // /cards/books
+  ],
+})
+```
+
+`cache` keeps a page for a moment, off by default:
+
+```ts
+createServer({ events, cards: { adapter, cache: { ttlSeconds: 30 } } })
+```
+
+A cached page answers with `Cache-Control: public, max-age=30`, concurrent first
+loads share one source call, and a failure is never stored. The cache lives in
+this process, so a second instance keeps a second cache. The example apps reach
+the same shape through their dev server's middleware today; this route is what a
+deployment answers with instead.
 
 ## Not here yet
 

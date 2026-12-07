@@ -261,6 +261,125 @@ describe('GET /cards', () => {
     const base = await start()
     expect((await fetch(`${base}/cards`)).status).toBe(404)
   })
+
+  it('serves several adapters on their own paths', async () => {
+    const base = await start({
+      cards: [
+        { adapter: testAdapter({ id: 'alpha' }) },
+        { adapter: testAdapter({ id: 'beta', fetch: async () => ({ items: ['two'] }) }) },
+      ],
+    })
+
+    const alpha = (await (await fetch(`${base}/cards/alpha`)).json()) as { cards: Card[] }
+    expect(alpha.cards.map((entry) => entry.id)).toEqual(['test:one'])
+    const beta = (await (await fetch(`${base}/cards/beta`)).json()) as { cards: Card[] }
+    expect(beta.cards.map((entry) => entry.id)).toEqual(['test:two'])
+    // The bare path belongs to the single-route case only.
+    expect((await fetch(`${base}/cards`)).status).toBe(404)
+
+    const document = (await (await fetch(`${base}/openapi.json`)).json()) as {
+      paths: Record<string, unknown>
+    }
+    expect(Object.keys(document.paths).sort()).toContain('/cards/beta')
+    expect(Object.keys(document.paths)).toContain('/cards/alpha')
+  })
+
+  it('lets a route name its own path beside another', async () => {
+    const base = await start({
+      cards: [
+        { adapter: testAdapter({ id: 'alpha' }), path: '/api/alpha' },
+        { adapter: testAdapter({ id: 'beta' }) },
+      ],
+    })
+    expect((await fetch(`${base}/api/alpha`)).status).toBe(200)
+    expect((await fetch(`${base}/cards/beta`)).status).toBe(200)
+    expect((await fetch(`${base}/cards/alpha`)).status).toBe(404)
+  })
+
+  it('refuses two routes that would answer the same path', () => {
+    expect(() =>
+      createServer({
+        events: new MemoryEventStore(),
+        cards: [{ adapter: testAdapter() }, { adapter: testAdapter() }],
+      }),
+    ).toThrow('two cards routes would answer /cards/test; give one of them its own path')
+  })
+
+  it('reuses a cached page until it expires, and never caches a failure', async () => {
+    let calls = 0
+    let failures = 0
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          async fetch(ctx) {
+            calls += 1
+            if (ctx.query === 'boom') {
+              failures += 1
+              throw new Error('source is down')
+            }
+            return { items: ['one'] }
+          },
+        }),
+        cache: { ttlSeconds: 60 },
+      },
+    })
+
+    const first = await fetch(`${base}/cards`)
+    expect(first.headers.get('cache-control')).toBe('public, max-age=60')
+    await first.json()
+    await (await fetch(`${base}/cards`)).json()
+    expect(calls).toBe(1)
+
+    // A different query is a different page.
+    await (await fetch(`${base}/cards?query=la`)).json()
+    expect(calls).toBe(2)
+
+    expect((await fetch(`${base}/cards?query=boom`)).status).toBe(502)
+    expect((await fetch(`${base}/cards?query=boom`)).status).toBe(502)
+    expect(failures).toBe(2)
+  })
+
+  it('makes one source call for a burst of first loads', async () => {
+    let calls = 0
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          async fetch() {
+            calls += 1
+            await new Promise((resolve) => setTimeout(resolve, 20))
+            return { items: ['one'] }
+          },
+        }),
+        cache: { ttlSeconds: 60 },
+      },
+    })
+
+    await Promise.all([1, 2, 3].map(() => fetch(`${base}/cards?query=burst`)))
+    expect(calls).toBe(1)
+  })
+
+  it('asks the source again once the cached page expires', async () => {
+    let calls = 0
+    const base = await start({
+      cards: {
+        adapter: testAdapter({
+          async fetch() {
+            calls += 1
+            return { items: ['one'] }
+          },
+        }),
+        cache: { ttlSeconds: 0.05 },
+      },
+    })
+
+    await (await fetch(`${base}/cards`)).json()
+    await (await fetch(`${base}/cards`)).json()
+    expect(calls).toBe(1)
+
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    await (await fetch(`${base}/cards`)).json()
+    expect(calls).toBe(2)
+  })
 })
 
 describe('GET /openapi.json', () => {

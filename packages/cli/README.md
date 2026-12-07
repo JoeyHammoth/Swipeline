@@ -69,7 +69,7 @@ restart.
 | `--host` | `127.0.0.1` | Bind address |
 | `--cors` | none | Allowed origin; repeat for more |
 | `--db` | none | SQLite file to persist the event log |
-| `--cards` | none | Adapter name, or a module exporting a `SourceAdapter`; its cards are served at `GET /cards` |
+| `--cards` | none | Adapter name, or a module exporting a `SourceAdapter`; its cards are served at `GET /cards` — repeat for several, each at `/cards/<adapter id>` |
 
 `--cards` takes a first-party adapter name — `arxiv`, `books`/`openlibrary`,
 `mealdb`/`recipes`, `tmdb` (which needs `TMDB_API_KEY`) — or a file whose default
@@ -80,6 +80,15 @@ the file may be `.ts`:
 swipeline serve --cards arxiv
 swipeline serve --cards ./arxiv-source.ts --db ./swipes.db
 # GET /cards?query=privacy&cursor=30 -> { cards, nextCursor? }
+```
+
+Repeat the flag to serve several adapters from one process. Each then answers on
+`/cards/<adapter id>`, and two that would share a path is an error reported before
+the server binds:
+
+```bash
+swipeline serve --cards arxiv --cards mealdb
+# /cards/arxiv and /cards/themealdb
 ```
 
 ## `swipeline validate`

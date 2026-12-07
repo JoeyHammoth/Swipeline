@@ -14,6 +14,8 @@ import {
   createServer,
   DEFAULT_BUDGET_CAPACITY,
   DEFAULT_BUDGET_REFILL_PER_SECOND,
+  type ServerOptions,
+  type SwipelineServer,
 } from '@swipeline/server'
 import { createSqliteStores } from '@swipeline/store-sqlite'
 import { loadCardsAdapter } from './cards.js'
@@ -34,7 +36,7 @@ Usage:
   swipeline init [dir] [--template <name>] [--id <deckId>] [--force]
   swipeline source add <url> [--id <sourceId>] [--config <file>] [--deck <deckId>]
   swipeline dev [--config <file>] [--port <port>] [--db <file>] [--actor <id>]
-  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>] [--cards <adapter|module>]
+  swipeline serve [--port <port>] [--host <host>] [--cors <origin>]... [--db <file>] [--cards <adapter|module>]...
   swipeline validate <history.jsonl>
   swipeline export <swipes.db> [--actor <id>] [--deck <id>] [--since <iso>] [--until <iso>] [--after <ulid>] [--limit <n>] [--out <file>]
   swipeline import <swipes.db> <history.jsonl>
@@ -68,10 +70,11 @@ export interface ServeOptions {
   db?: string
   /**
    * A first-party adapter name (`arxiv`, `openlibrary`, `mealdb`, `tmdb`), or a
-   * module that exports a `SourceAdapter` as `source` or its default export. Its
-   * cards are served at `GET /cards`.
+   * module that exports a `SourceAdapter` as `source` or its default export.
+   * Repeat the flag to serve several adapters. Each serves at `GET /cards` when
+   * it is the only one, and at `/cards/<adapter id>` otherwise.
    */
-  cards?: string
+  cards?: string[]
 }
 
 export type ServeParse = { ok: true; options: ServeOptions } | { ok: false; message: string }
@@ -186,7 +189,7 @@ export function parseServeOptions(args: readonly string[]): ServeParse {
     host: 'string',
     cors: 'strings',
     db: 'string',
-    cards: 'string',
+    cards: 'strings',
   })
   if (!parsed.ok) return parsed
   const [extra] = parsed.positionals
@@ -204,8 +207,8 @@ export function parseServeOptions(args: readonly string[]): ServeParse {
   }
   const db = stringFlag(parsed.flags, 'db')
   if (db !== undefined) options.db = db
-  const cards = stringFlag(parsed.flags, 'cards')
-  if (cards !== undefined) options.cards = cards
+  const cards = parsed.flags.cards
+  if (Array.isArray(cards)) options.cards = cards
   return { ok: true, options }
 }
 
@@ -247,23 +250,35 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
     return 2
   }
 
-  let cards: { adapter: SourceAdapter } | undefined
-  if (parsed.options.cards !== undefined) {
-    const loaded = await loadCardsAdapter(parsed.options.cards)
+  const specifiers = parsed.options.cards ?? []
+  const routes: { adapter: SourceAdapter }[] = []
+  for (const specifier of specifiers) {
+    const loaded = await loadCardsAdapter(specifier)
     if (!loaded.ok) {
       io.stderr(loaded.message)
       return 2
     }
-    cards = { adapter: loaded.adapter }
+    routes.push({ adapter: loaded.adapter })
   }
+  const cards: ServerOptions['cards'] =
+    routes.length === 0 ? undefined : routes.length === 1 ? routes[0] : routes
 
   const stores = parsed.options.db ? createSqliteStores({ path: parsed.options.db }) : undefined
-  const server = createServer({
-    events: stores?.events ?? new MemoryEventStore(),
-    ...(parsed.options.cors.length > 0 ? { cors: parsed.options.cors } : {}),
-    ...(cards === undefined ? {} : { cards }),
-    warn: io.stderr,
-  })
+  let server: SwipelineServer
+  try {
+    server = createServer({
+      events: stores?.events ?? new MemoryEventStore(),
+      ...(parsed.options.cors.length > 0 ? { cors: parsed.options.cors } : {}),
+      ...(cards === undefined ? {} : { cards }),
+      warn: io.stderr,
+    })
+  } catch (cause) {
+    // Two named adapters can share an id (`books` and `openlibrary` both are
+    // `openlibrary`), which the server refuses rather than serving one twice.
+    stores?.close()
+    io.stderr(messageOf(cause))
+    return 2
+  }
 
   try {
     const running = await server.listen(parsed.options.port, parsed.options.host)
@@ -276,8 +291,14 @@ async function serve(args: readonly string[], io: CliIo): Promise<number> {
     io.stdout(
       `Request budget: ${DEFAULT_BUDGET_CAPACITY} requests at once, then ${DEFAULT_BUDGET_REFILL_PER_SECOND}/s per client address; /health is exempt.`,
     )
-    if (cards !== undefined) {
-      io.stdout(`Serving cards from ${parsed.options.cards} at /cards.`)
+    if (routes.length > 0) {
+      io.stdout(
+        routes.length === 1
+          ? `Serving cards from ${specifiers[0]} at /cards.`
+          : `Serving cards at ${routes
+              .map((route, index) => `/cards/${route.adapter.id} from ${specifiers[index]}`)
+              .join(', ')}.`,
+      )
     }
     await waitForSignal()
     await running.close()

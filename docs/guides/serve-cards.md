@@ -1,8 +1,9 @@
 # Serve cards from the server
 
-`@swipeline/server` can serve one adapter's cards over HTTP. A browser cannot read
-a feed that sends no CORS header, and an API key must not reach the bundle, so
-this route is what an app fetches instead of growing a proxy of its own.
+`@swipeline/server` can serve one adapter's cards over HTTP — or several, each on
+its own path. A browser cannot read a feed that sends no CORS header, and an API
+key must not reach the bundle, so this route is what an app fetches instead of
+growing a proxy of its own.
 
 ```ts
 import { createArxivAdapter } from '@swipeline/adapter-arxiv'
@@ -26,6 +27,40 @@ Pass `path` to serve somewhere other than `/cards`. The route appears in
 `GET /openapi.json` only when `cards` is set, so the document keeps describing
 exactly what the process implements.
 
+## Several sources in one process
+
+`cards` also takes an array. Each route answers on `/cards/<adapter id>` unless
+it names a path, so one server can serve a deck per source:
+
+```ts
+createServer({
+  events,
+  cards: [
+    { adapter: createArxivAdapter({ limit: 30 }) }, // GET /cards/arxiv
+    { adapter: createOpenLibraryAdapter(), path: '/cards/books' }, // GET /cards/books
+  ],
+})
+```
+
+Two routes on the same path is a configuration mistake, so `createServer` throws
+instead of letting the second one answer silently. A single route keeps `/cards`,
+which is what the examples already fetch.
+
+## A page cache
+
+`cache` keeps a page for a short while. It is off by default:
+
+```ts
+cards: { adapter: createArxivAdapter({ limit: 30 }), cache: { ttlSeconds: 30 } }
+```
+
+A cached page answers with `Cache-Control: public, max-age=30`, concurrent first
+loads share a single source call, and a failure is never stored — so the next
+request tries the source again instead of replaying 502 for the rest of the
+window. Both settings are bounded: `maxEntries` defaults to 64 and the least
+recently used page goes first. The cache lives in the process, so several
+instances keep several caches.
+
 ## From the command line
 
 `swipeline serve --cards` takes a first-party adapter name:
@@ -44,6 +79,16 @@ swipeline serve --cards tmdb --port 8787   # needs TMDB_API_KEY
 
 A name wins over a path of the same name, so pick a file name that is not one of
 these if you mean a module.
+
+Repeat `--cards` to serve several adapters from one process. Each then answers on
+`/cards/<adapter id>`. Two that would share a path is an error the command reports
+before it binds, so `books` and `openlibrary` — the same adapter under two names —
+cannot be served side by side:
+
+```bash
+swipeline serve --cards arxiv --cards mealdb
+# /cards/arxiv and /cards/themealdb
+```
 
 ## Your own adapter
 
@@ -100,10 +145,10 @@ export const source: SourceAdapter<Thing> = {
   source look different to a person looking at the screen.
 - The server's request budget applies, so a client that overruns gets 429 with
   `Retry-After`; `/health` stays exempt.
-- It does not cache. Every request is a source call: put a cache in front of it,
-  or pass an adapter that has one.
-- It does not forward `filters`, and a server serves one adapter per `cards`
-  option. Several decks need several servers or a route of your own.
+- It caches only when `cache` is set; otherwise every request is a source call,
+  and an adapter with a cache of its own is still the finer tool.
+- It does not forward `filters`, and every route serves one adapter. A filtered
+  deck needs its own route, or an adapter that takes the filter.
 - Attribution travels with the cards, because the adapter sets it. Keep it in the
   UI: arXiv, Open Library and TMDB all require theirs.
 

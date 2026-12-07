@@ -18,6 +18,7 @@ import {
 } from '@swipeline/core'
 import { defaultPipeline, type RankContext, type RankStage } from '@swipeline/rank'
 import { createRequestBudget, type RequestBudget, type RequestBudgetOptions } from './budget.js'
+import { type CardsCacheOptions, CardsPageCache } from './cards-cache.js'
 
 export type { BudgetDecision, RequestBudget, RequestBudgetOptions } from './budget.js'
 export {
@@ -30,21 +31,33 @@ export {
 /** What `authenticate` may return. `undefined` is internal: no hook configured. */
 export type AuthResult = { actor: string } | null
 
+/** One adapter's cards route. A server may take several, each on its own path. */
+interface CardsRoute {
+  adapter: SourceAdapter
+  /**
+   * Path to serve on. Defaults to `/cards` for a single route, and
+   * `/cards/<adapter id>` when several are given.
+   */
+  path?: string
+  /**
+   * Reuse a page for a short while, so a burst of first loads does not spend one
+   * source call each. Off by default.
+   */
+  cache?: CardsCacheOptions
+}
+
 export interface ServerOptions {
   /** Append-only log. Pass a durable store in production. */
   events: EventStore
   /** Card cache. Required by `GET /deck/:id/next` and `GET /collections/:id`. */
   items?: ItemStore
   /**
-   * Serve normalized cards from one adapter at `GET /cards`, passing `query` and
-   * `cursor` through. A browser cannot read a source that sends no CORS header,
-   * and this route keeps the adapter — and any key it holds — in Node.
+   * Serve normalized cards from one adapter — or several, each on its own path —
+   * passing `query` and `cursor` through. A browser cannot read a source that
+   * sends no CORS header, and this route keeps the adapter — and any key it
+   * holds — in Node.
    */
-  cards?: {
-    adapter: SourceAdapter
-    /** Path to serve on. Defaults to `/cards`. */
-    path?: string
-  }
+  cards?: CardsRoute | readonly CardsRoute[]
   /** Ranking pipeline. Defaults to `defaultPipeline()` from `@swipeline/rank`. */
   rank?: RankStage
   /** Injected RNG, so ranking is reproducible in tests. Defaults to `Math.random`. */
@@ -203,13 +216,52 @@ function methodNotAllowed(
   sendJson(response, 405, { error: 'method not allowed' }, { ...cors, allow })
 }
 
+/** One served page, which is both the response body and what the cache stores. */
+interface CardsPayload {
+  cards: Card[]
+  nextCursor?: string
+}
+
+/** A route's adapter and, when configured, its page cache. */
+interface CardsBinding {
+  adapter: SourceAdapter
+  cache?: CardsPageCache<CardsPayload>
+}
+
+/**
+ * One path per adapter. A single route keeps `/cards`, so an app that already
+ * fetches it keeps working; several take `/cards/<adapter id>` unless a path is
+ * given. Two routes on one path is a configuration mistake, so it throws rather
+ * than letting whichever comes last answer silently.
+ */
+function cardsBindings(cards: CardsRoute | readonly CardsRoute[]): Map<string, CardsBinding> {
+  const routes: readonly CardsRoute[] = Array.isArray(cards) ? cards : [cards as CardsRoute]
+  const bindings = new Map<string, CardsBinding>()
+  for (const route of routes) {
+    const path = normalizeCardsPath(
+      route.path ??
+        (routes.length === 1 ? DEFAULT_CARDS_PATH : `${DEFAULT_CARDS_PATH}/${route.adapter.id}`),
+    )
+    if (bindings.has(path)) {
+      throw new TypeError(`two cards routes would answer ${path}; give one of them its own path`)
+    }
+    bindings.set(path, {
+      adapter: route.adapter,
+      ...(route.cache === undefined
+        ? {}
+        : { cache: new CardsPageCache<CardsPayload>(route.cache) }),
+    })
+  }
+  return bindings
+}
+
 /**
  * One adapter page as Cards. `query` and `cursor` go to the adapter unchanged, and
  * a failing source answers 502 rather than an empty page: an empty deck and a
  * broken source are different things to a person looking at the screen.
  */
 async function cardsPage(
-  adapter: SourceAdapter,
+  binding: CardsBinding,
   url: URL,
   response: ServerResponse,
   cors: Record<string, string>,
@@ -219,18 +271,25 @@ async function cardsPage(
   const cursor = url.searchParams.get('cursor')
   if (query) context.query = query
   if (cursor) context.cursor = cursor
+  const key = `${context.query ?? ''}\u0000${context.cursor ?? ''}`
+
+  const load = async (): Promise<CardsPayload> => {
+    const page = await binding.adapter.fetch(context)
+    const cards = page.items
+      .map((row) => binding.adapter.normalize(row))
+      .filter((card): card is Card => card !== null)
+    return page.nextCursor === undefined ? { cards } : { cards, nextCursor: page.nextCursor }
+  }
 
   try {
-    const page = await adapter.fetch(context)
-    const cards = page.items
-      .map((row) => adapter.normalize(row))
-      .filter((card): card is Card => card !== null)
-    sendJson(
-      response,
-      200,
-      page.nextCursor === undefined ? { cards } : { cards, nextCursor: page.nextCursor },
-      cors,
-    )
+    const payload = binding.cache ? await binding.cache.get(key, load) : await load()
+    const maxAge = binding.cache === undefined ? 0 : Math.floor(binding.cache.ttlSeconds)
+    sendJson(response, 200, payload, {
+      ...cors,
+      // A whole number of seconds is what a shared cache understands; a shorter
+      // window is still honoured in this process, it just is not advertised.
+      ...(maxAge > 0 ? { 'cache-control': `public, max-age=${maxAge}` } : {}),
+    })
   } catch (cause) {
     sendJson(response, 502, { error: messageOf(cause) }, cors)
   }
@@ -255,7 +314,7 @@ function cardsPathDocument(): Record<string, unknown> {
 }
 
 /** The OpenAPI document for the routes this server actually implements. */
-function openApiDocument(version: string, cardsPath?: string): Record<string, unknown> {
+function openApiDocument(version: string, cardsPaths: readonly string[]): Record<string, unknown> {
   const actorQuery = {
     name: 'actor',
     in: 'query',
@@ -271,7 +330,7 @@ function openApiDocument(version: string, cardsPath?: string): Record<string, un
       license: { name: 'Apache-2.0', identifier: 'Apache-2.0' },
     },
     paths: {
-      ...(cardsPath === undefined ? {} : { [cardsPath]: cardsPathDocument() }),
+      ...Object.fromEntries(cardsPaths.map((path) => [path, cardsPathDocument()])),
       '/health': {
         get: {
           summary: 'Liveness and version',
@@ -498,10 +557,11 @@ export function createServer(options: ServerOptions): SwipelineServer {
     sendJson(response, 200, { erased }, cors)
   }
 
-  const cards = options.cards
-  const cardsPath =
-    cards === undefined ? undefined : normalizeCardsPath(cards.path ?? DEFAULT_CARDS_PATH)
-  const openApi = openApiDocument(options.version ?? '0.0.0', cardsPath)
+  const cardsRoutes = options.cards === undefined ? undefined : cardsBindings(options.cards)
+  const openApi = openApiDocument(
+    options.version ?? '0.0.0',
+    cardsRoutes === undefined ? [] : [...cardsRoutes.keys()],
+  )
 
   type ActorResolution = { ok: true; actor: string } | { ok: false }
 
@@ -720,13 +780,10 @@ export function createServer(options: ServerOptions): SwipelineServer {
         return
       }
 
-      if (
-        cards !== undefined &&
-        cardsPath !== undefined &&
-        url.pathname.replace(/\/+$/, '') === cardsPath
-      ) {
+      const cardsBinding = cardsRoutes?.get(normalizeCardsPath(url.pathname))
+      if (cardsBinding !== undefined) {
         if (request.method !== 'GET') return methodNotAllowed(response, 'GET', cors)
-        await cardsPage(cards.adapter, url, response, cors)
+        await cardsPage(cardsBinding, url, response, cors)
         return
       }
 
