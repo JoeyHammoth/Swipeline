@@ -16,6 +16,7 @@ on:
       # The accessibility corrections live here, not in our own code.
       - "patches/**"
       - "scripts/docs-archive.mjs"
+      - "scripts/check-archive.mjs"
       - "playwright.docs.config.ts"
       - "package.json"
       - "pnpm-workspace.yaml"
@@ -66,6 +67,12 @@ jobs:
       # commit while there is no tag, so the archive specs run instead of skipping.
       - name: Docs site in a real browser
         run: pnpm e2e:docs
+
+      # The archive is a build output, so nothing that reads docs/*.md sees it.
+      # The suite leaves the /v0/ build on disk; this walks it for a page with no
+      # banner, an asset served from the current site, or an empty copy.
+      - name: The archived pages stay inside /v0/
+        run: pnpm docs:archive:check
 
       # The audit page records how large this run is; keep the claim honest.
       - name: Audit page matches the docs run

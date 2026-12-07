@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { accessibilityViolations } from './axe'
-import { deckText } from './deck'
+import { cardTouchAction, deckText } from './deck'
 
 /**
  * The package tests run the suite under jsdom. These run the same assertions in a
@@ -22,6 +22,12 @@ for (const name of FIXTURES) {
     // A page that renders nothing passes every axe rule, so prove a card is up.
     await expect.poll(() => deckText(page)).toContain('First card')
     expect(await accessibilityViolations(page)).toEqual([])
+
+    // jsdom computes no stylesheet, so the contract the browser depends on is
+    // asserted here instead: a card left at `touch-action: auto` hands a
+    // horizontal finger drag to the page, which cancels the pointer before the
+    // gesture controller sees a `pointerup` (`e2e/touch-gestures.spec.ts`).
+    expect(await cardTouchAction(page), `${name} hands a drag to the page as a pan`).toBe('pan-y')
 
     const report = await page.evaluate(async () => {
       const fixture = window as Window & {

@@ -9,7 +9,10 @@ export default defineConfig({
   // and the docs site has its own config and server (`pnpm e2e:docs`). This one
   // boots the conformance app on 4173, so a spec collected from either runs
   // against a server it was never written for.
-  testIgnore: ['examples/**', 'docs/**'],
+  // The WebKit-only touch spec has its own config (`playwright.webkit.config.ts`):
+  // Playwright's bundled WebKit needs a newer macOS than some dev machines, so a
+  // project here would fail the ordinary local run on one of them.
+  testIgnore: ['examples/**', 'docs/**', '**/safari-touch.spec.ts'],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

@@ -30,7 +30,7 @@ export function mountDeck(root: HTMLElement, store: DeckStore) {
 }
 ```
 
-## The eight behaviours a binding must have
+## The nine behaviours a binding must have
 
 | # | Behaviour | Notes |
 |---|---|---|
@@ -42,6 +42,7 @@ export function mountDeck(root: HTMLElement, store: DeckStore) {
 | 6 | Custom card template in the framework's idiom | Slot, render prop, snippet, template |
 | 7 | Unmount unsubscribes; remount restores state | No retained listeners, no leaked timers |
 | 8 | Server render does not throw and hydration matches | `getServerSnapshot` is stable |
+| 9 | The element a finger lands on declares `touch-action: pan-y` | At `auto` the browser takes a horizontal drag as a pan and cancels the pointer mid-gesture |
 
 If a behaviour needs engine support that does not exist, propose it — do not
 implement it in the binding. Two bindings needing the same logic is the signal
@@ -71,6 +72,10 @@ const report = await assertBindingConformance(
 Covered: render from the snapshot, a control per action, pointer gestures on the
 root, ArrowRight advancing, `u` undoing, a polite live region, and teardown that
 detaches the root. Failures are collected into one `BindingConformanceError`.
+
+The browser run reads two more things the DOM suite cannot see: the computed
+`touch-action` of the element a finger lands on, which must be `pan-y`, and that
+a real finger tap reports `pointerType: 'touch'`.
 
 The suite is DOM-based and runs twice: under jsdom in each binding's package
 test (`packages/react/test/conformance.test.tsx`,

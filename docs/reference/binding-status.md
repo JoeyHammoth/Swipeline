@@ -25,6 +25,11 @@ binding (`/react.html`, `/element.html`, `/vue.html`, `/svelte.html`). Each page
 binding and exposes
 `window.__swipelineConformance`, and `e2e/binding-conformance.spec.ts` calls it in
 Chromium, asserting `{ binding, checks: 7 }` and that the page threw nothing.
+Before the suite tears its deck down the same test reads the computed
+`touch-action` of the element a finger lands on, which jsdom cannot compute: a
+card at `auto` lets the browser take a horizontal drag as a pan and never reach
+the gesture controller. `e2e/safari-touch.spec.ts` runs the same card check, and a
+real finger tap, in WebKit.
 
 A fifth page, `/ssr.html`, covers server rendering: a Vite plugin renders the
 React deck with `renderToString` in Node, the page hydrates that markup with the
@@ -46,7 +51,11 @@ lockfile, plus nightly and on demand. The jsdom suites run in `ci.yml` on every 
 - **Touch input and assistive technology.** `e2e/touch-gestures.spec.ts` injects
   finger touches through Chromium's DevTools protocol with touch emulation on, so
   the four fixture pages advance on a browser-generated touch pointer event and
-  stay put on a short, slow drag. No physical device is involved, and the native
+  stay put on a short, slow drag. Playwright's WebKit has no touch injection
+  beyond a tap, so `e2e/safari-touch.spec.ts` runs there instead: Safari reports a
+  finger tap as `pointerType: 'touch'`, the card's `touch-action` resolves to
+  `pan-y`, a tap on the card is not a commit, and a tap on Like advances. A
+  committed swipe in Safari is not automated. No physical device is involved, and the native
   jobs drive the engine rather than a finger. Both native jobs assert that at
   least three controls carry labels in the platform's accessibility tree; how a
   screen reader speaks them is still a manual pass.
@@ -71,5 +80,5 @@ lockfile, plus nightly and on demand. The jsdom suites run in `ci.yml` on every 
 3. Open the PR with the runs attached. The table is updated from passing runs, not
    from the intent to add a binding.
 
-See [Write a UI binding](/guides/write-a-binding) for the eight behaviours every
+See [Write a UI binding](/guides/write-a-binding) for the nine behaviours every
 binding needs and the packaging rules.

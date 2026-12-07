@@ -57,6 +57,12 @@ jobs:
       - name: Archive the newest v0.x docs under /v0/
         run: pnpm docs:archive
 
+      # Before the first tag there is no archive, which is the designed state, so
+      # the check allows it. Once a tag exists this fails a wrong DOCS_BASE or a
+      # partial copy instead of publishing it.
+      - name: Check the archived pages
+        run: pnpm docs:archive:check --allow-missing
+
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs/.vitepress/dist

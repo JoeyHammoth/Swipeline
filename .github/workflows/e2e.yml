@@ -27,6 +27,7 @@ on:
       - "examples/**"
       - "e2e/**"
       - "playwright.config.ts"
+      - "playwright.webkit.config.ts"
       - ".github/workflows/e2e.yml"
   pull_request:
     paths: *suite-paths
@@ -69,6 +70,15 @@ jobs:
 
       - name: Binding conformance in a real browser
         run: pnpm e2e
+
+      # Safari's input pipeline is a config of its own: the bundled WebKit needs a
+      # newer macOS than some development machines have, so it is installed and
+      # run here instead of in the default project list.
+      - name: Install WebKit
+        run: pnpm exec playwright install --with-deps webkit
+
+      - name: Safari's touch input
+        run: pnpm e2e:webkit
 
       # The audit page quotes a test count, a tag set and a conformance count.
       # This fails when the suite and the page stop agreeing.

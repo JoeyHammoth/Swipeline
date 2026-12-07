@@ -151,6 +151,11 @@ jobs:
       - name: Docs specs navigate relative to their base
         run: pnpm docs:specs && pnpm docs:specs:test
 
+      # The archive checker walks a build output, so its fixtures are synthetic
+      # here; the docs-site job runs it against the real /v0/ build.
+      - name: Archived-docs checker regression tests
+        run: pnpm docs:archive:check:test
+
       - name: Adapter registry is valid and the catalog matches it
         run: pnpm registry:check
 

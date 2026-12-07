@@ -50,6 +50,13 @@ before there is anything to archive.
 - **`pnpm docs:links` does not check the archive.** It reads the repository's
   Markdown, and the archive is a build output. The tagged tree's own links were
   checked by the checks of that release.
+- **The archive is checked as the build output it is.** `pnpm docs:archive:check`
+  walks the built HTML and fails a page with no banner, an asset or link served
+  from the current site instead of `/v0/`, or an archive with no pages. The
+  docs-site job runs it after the suite that builds the copy, and the deploy runs
+  it after the archive step (allowing the no-tag case, where there is nothing to
+  check). A wrong `DOCS_BASE` and a partial copy both fail there rather than on a
+  reader's first click.
 
 ## Alternatives rejected
 

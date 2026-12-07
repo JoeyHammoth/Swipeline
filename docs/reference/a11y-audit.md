@@ -51,7 +51,12 @@ tag or a skipped test fails the job until this page is updated.
   finger. A 140 px horizontal swipe advances each of the four fixture pages, and
   a 40 px drag over roughly 400 ms — under both the 96 px distance and the
   0.6 px/ms flick threshold — leaves the deck where it was. The card's
-  `touch-action: pan-y` is what leaves a vertical pan to the page.
+  `touch-action: pan-y` is what leaves a vertical pan to the page. The same run
+  reads that computed value on every fixture card and fails one left at `auto`,
+  and `playwright.webkit.config.ts` repeats the card check in Safari
+  (`e2e/safari-touch.spec.ts`, eight tap checks in `e2e.yml`'s own step): a real
+  finger tap there reports `pointerType: 'touch'`, a tap on the card is not a
+  commit, and a tap on Like advances the deck.
 - **Announcements.** After an advance the React live region holds the new card's
   title and position, and a state change that leaves the card in place leaves it
   unchanged. The React Native binding calls the platform announcement API once
@@ -134,7 +139,10 @@ suite is 39 tests in the docs suite and none of them skip: `docs:archive` copies
 from the last commit while there is no tag — and the archive specs check that the
 archived pages say they are frozen, name the branch they were built from, load the
 archive's own assets, pass the rules, and hold the banner at 320 CSS px and under
-forced colours, that the current site's nav reaches the copy it ships, and that the
+forced colours. After the run, `pnpm docs:archive:check` walks the same built HTML
+outside a browser: every page must name its snapshot and keep its assets and links
+inside `/v0/` (75 pages on the last build), so a wrong `DOCS_BASE` or a partial
+copy fails a step rather than a reader's first click. that the current site's nav reaches the copy it ships, and that the
 archive's own nav entry points back at its root. Each page
 is also laid out at 320 CSS px and the
 document must not scroll sideways there — a code block or a table scrolls inside
@@ -290,7 +298,8 @@ a result.
   hydrated trees.
 - **A real finger.** The touch pass injects events through Chromium rather than
   recording a phone; its timing is the protocol's, and no physical device was
-  involved. How a swipe that starts on text feels, and whether the browser pans
+  involved. Safari is tapped, not swiped: Playwright has no multi-move touch
+  injection for WebKit, so the committed swipe is a Chromium-only claim. How a swipe that starts on text feels, and whether the browser pans
   or commits when the user meant the other one, stays in the manual checklist.
 - **Assistive technology.** Everything in the manual checklist above is still
   open; no screen reader has been run against a deck in this repository.
