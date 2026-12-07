@@ -39,7 +39,8 @@ enters the browser bundle.
 `Access-Control-Allow-Origin`, so its Vite route runs the arXiv adapter in Node
 and the browser only ever sees normalized cards. The dev and preview servers
 register the same handler, so `pnpm build && pnpm preview` exercises the built
-app; a deployment runs that handler in its own server.
+app; a deployment answers the same cards from its own server, or from
+`@swipeline/server`'s `cards` option.
 
 ## Browser conformance
 

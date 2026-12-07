@@ -101,8 +101,9 @@ rule set cannot see.
   [#101](https://github.com/JoeyHammoth/Swipeline/issues/101). With the peek in
   place the recipe card measured 395 px tall at 320×720 and its actions ended at
   593 px, so they need no scroll; the instructions are a four-line excerpt, and
-  the whole text is still in the DOM. That is a measurement, not a second
-  photograph.
+  the whole text is still in the DOM. The books card was measured the same way
+  and already fitted: 260 px tall, actions ending at 458 px. Those are
+  measurements, not a second photograph.
 - **Forced colours survive.** The card keeps a visible boundary and legible text;
   the disabled Undo label takes the platform's disabled colour (dark red in
   Chromium), which is the system's choice rather than a palette value.
