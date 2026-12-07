@@ -52,9 +52,10 @@ deck, no framework imports outside binding packages, playground v0 live.
 - [x] `embed` (Transformers.js and OpenAI-compatible), `vector` (brute force + `sqlite-vec` driver)
 - [x] `thompson` and `explain` stages; `bench` harness gating CI
 - [x] Adapters: arXiv, Open Library, TheMealDB, TMDB; adapter testkit
-- [ ] Adapter template: there is no scaffold yet — `create-swipeline` scaffolds
-  decks, not adapters, and the guide says so. Either a `swipeline-adapter-*`
-  scaffold or deferring the plan's M2 row ([#67](https://github.com/JoeyHammoth/Swipeline/issues/67))
+- [ ] Adapter template — deferred until after the first publish: a scaffold's
+  output cannot install `@swipeline/core` from a registry before then, and the
+  guide's declarative `http-json` route and manual package path are the supported
+  starting points today ([#67](https://github.com/JoeyHammoth/Swipeline/issues/67))
 - [x] Nightly benchmark on `main` compared with
   [`packages/bench/baseline.json`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/bench/baseline.json),
   plus a diff comment on pull requests (`bench.yml`, 2026-12-07)
@@ -67,7 +68,8 @@ deck, no framework imports outside binding packages, playground v0 live.
   documented margin; React and the Web Component pass conformance; SSR smoke passes
 
 Every acceptance criterion is met. The adapter template is the one M2 scope item
-still open; it is listed above as unticked rather than claimed.
+not shipped; it is listed above as deferred, with the reason, rather than
+ticked.
 
 ## M3 — v0.3: server and CLI · [release notes](releases/0.3.0)
 

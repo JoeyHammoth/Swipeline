@@ -18,8 +18,10 @@ second endpoint for search, a request signature, or a field that has to be deriv
 
 ## Start manually
 
-There is no adapter generator. `create-swipeline` scaffolds decks, not adapters,
-and the manual path below is the supported way to start one.
+There is no adapter generator: `create-swipeline` scaffolds decks, not adapters.
+A scaffold is deferred until after the first publish, when a package it writes can
+install `@swipeline/core` from the registry, so the manual path below is the
+supported way to start one.
 
 ## Implement `SourceAdapter`
 
