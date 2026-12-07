@@ -6,19 +6,21 @@
  *
  * A build that exits 0 says nothing about the copy. `DOCS_BASE` could have been
  * left off, so the pages load the current site's stylesheet and links; the
- * banner could be missing from a page a reader lands on from a search result; or
- * the directory could be empty after a failed copy. This walks the built HTML
- * and fails on any of those. It never builds anything, so it is cheap enough to
- * run beside the deploy and after the docs suite.
+ * banner could be missing from a page a reader lands on from a search result; the
+ * directory could be empty after a failed copy; or a page could be missing, or
+ * left over from a different ref. This walks the built HTML, compares it with the
+ * page list `docs:archive` wrote from the archived markdown, and fails on any of
+ * those. It never builds anything, so it is cheap enough to run beside the deploy
+ * and before the docs suite serves the site.
  *
  * Usage:
  *   pnpm docs:archive:check                   # after `pnpm docs:build && pnpm docs:archive`
  *   pnpm docs:archive:check --allow-missing   # a deploy before the first v0 tag
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { archiveBase } from './docs-archive.mjs'
+import { ARCHIVE_MANIFEST, archiveBase } from './docs-archive.mjs'
 
 export const DEFAULT_ARCHIVE_DIR = 'docs/.vitepress/dist/v0'
 
@@ -73,6 +75,51 @@ export function pageProblems(html, { base, siteRoot }) {
 }
 
 /**
+ * The page list `docs-archive.mjs` wrote beside the copy: the ref it built and the
+ * page each markdown file in that ref's docs tree becomes. `null` means the
+ * archive was copied by hand or by an older script, and there is nothing to
+ * compare the built pages with.
+ */
+export function readManifest(dir) {
+  const path = join(dir, ARCHIVE_MANIFEST)
+  if (!existsSync(path)) return null
+  try {
+    const manifest = JSON.parse(readFileSync(path, 'utf8'))
+    if (typeof manifest?.ref !== 'string') return null
+    const pages = manifest.pages
+    if (!Array.isArray(pages) || !pages.every((page) => typeof page === 'string')) return null
+    return { ref: manifest.ref, label: String(manifest.label ?? manifest.ref), pages }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Compare the built pages with the markdown the archive was built from. A page
+ * the docs tree has but the copy does not is a partial copy; a page the copy has
+ * but the tree does not is left over from an earlier ref. Neither is visible in a
+ * browser unless a reader clicks that one page.
+ */
+export function pageSetProblems(dir, pages, { ref, pages: expected }) {
+  const built = new Set(pages.map((page) => relative(dir, page).split(sep).join('/')))
+  const documented = new Set(expected)
+  const problems = []
+  for (const page of [...documented].sort()) {
+    if (!built.has(page)) {
+      problems.push(
+        `${join(dir, page)}: ${ref} has this page in its markdown but the archive is missing it`,
+      )
+    }
+  }
+  for (const page of [...built].sort()) {
+    if (!documented.has(page)) {
+      problems.push(`${join(dir, page)}: no markdown at ${ref} builds this page`)
+    }
+  }
+  return problems
+}
+
+/**
  * Compare the built archive with what a reader is promised: a page per build, a
  * banner on every one, and no asset or link that leaves `/v0/` for the current
  * site — except the banner's own way back.
@@ -104,7 +151,20 @@ export function checkArchive({
       problems.push(`${page}: ${problem}`)
     }
   }
-  return { pages, problems }
+
+  // An empty copy is already named above; otherwise the pages have to match the
+  // markdown tree the archive was built from, which only the build itself knows.
+  const manifest = readManifest(dir)
+  if (pages.length > 0) {
+    if (!manifest) {
+      problems.push(
+        `${dir}: no ${ARCHIVE_MANIFEST}; rebuild with pnpm docs:archive so the copy lists the pages it promised`,
+      )
+    } else {
+      problems.push(...pageSetProblems(dir, pages, manifest))
+    }
+  }
+  return { pages, problems, manifest }
 }
 
 function main() {
@@ -116,7 +176,9 @@ function main() {
     process.exit(2)
   }
 
-  const { pages, problems } = checkArchive({ allowMissing: args.includes('--allow-missing') })
+  const { pages, problems, manifest } = checkArchive({
+    allowMissing: args.includes('--allow-missing'),
+  })
   if (problems.length > 0) {
     console.error('The archived docs do not match what /v0/ promises:\n')
     for (const problem of problems) console.error(`  ✗ ${problem}`)
@@ -128,7 +190,7 @@ function main() {
     return
   }
   console.log(
-    `The archive holds ${pages.length} pages: each names its v0.x snapshot, and its assets and links stay inside /v0/.`,
+    `The archive holds ${pages.length} pages, one per markdown page at ${manifest?.ref ?? 'the archived ref'}: each names its v0.x snapshot, and its assets and links stay inside /v0/.`,
   )
 }
 

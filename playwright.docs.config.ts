@@ -48,7 +48,11 @@ export default defineConfig({
     // a `/v0/` build beside it: the newest `v0.*` tag, or the last commit while
     // there is no tag, which is what lets `docs-archive.spec.ts` check the
     // archived pages on every run instead of skipping until a release.
-    command: `pnpm docs:build && pnpm docs:archive --fallback-head && pnpm docs:preview --host ${HOST} --port ${PORT}`,
+    //
+    // The static archive check runs in this chain rather than in the tests or in
+    // CI alone: it reads the copy the build just made, so a local run covers it
+    // too, and a broken archive stops the server instead of being served.
+    command: `pnpm docs:build && pnpm docs:archive --fallback-head && pnpm docs:archive:check && pnpm docs:preview --host ${HOST} --port ${PORT}`,
     // A deploy sets this when a tag exists, and the fallback archive means `/v0/`
     // exists on every run here, so the current site advertises it on every run too
     // rather than the nav link being tested only after a release.

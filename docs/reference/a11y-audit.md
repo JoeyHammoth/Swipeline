@@ -53,12 +53,13 @@ tag or a skipped test fails the job until this page is updated.
   0.6 px/ms flick threshold — leaves the deck where it was. The card's
   `touch-action: pan-y` is what leaves a vertical pan to the page. The same run
   reads that computed value on every fixture card and fails one left at `auto`,
-  and `playwright.webkit.config.ts` repeats the card check in Safari
-  (`e2e/safari-touch.spec.ts`, eight tap checks in `e2e.yml`'s own step): a real
-  finger tap there reports `pointerType: 'touch'`, a tap on the card is not a
-  commit, and a tap on Like advances the deck. 8/8 passed on 2026-12-07; the
-  bundled WebKit needs a newer macOS than this machine has, so CI is where that
-  run happens.
+  and `playwright.webkit.config.ts` runs the whole browser suite in Safari's
+  engine, in its own `e2e.yml` step, minus the DevTools-protocol swipe WebKit
+  cannot be handed: conformance, axe, keyboard, reflow, target size, reduced
+  motion, hydration and eight tap checks. A real finger tap there reports
+  `pointerType: 'touch'`, a tap on the card is not a commit, and a tap on Like
+  advances the deck. The bundled WebKit needs a newer macOS than this machine
+  has, so CI is where that run happens.
 - **Announcements.** After an advance the React live region holds the new card's
   title and position, and a state change that leaves the card in place leaves it
   unchanged. The React Native binding calls the platform announcement API once
@@ -140,15 +141,20 @@ suite is 39 tests in the docs suite and none of them skip: `docs:archive` copies
 `/v0/` build into the site before it is served — from the newest `v0.*` tag, or
 from the last commit while there is no tag — and the archive specs check that the
 archived pages say they are frozen, name the branch they were built from, load the
-archive's own assets, pass the rules, and hold the banner at 320 CSS px and under
-forced colours. After the run, `pnpm docs:archive:check` walks the same built HTML
-outside a browser: every page must name its snapshot and keep its assets and links
-inside `/v0/` (75 pages on the last build), so a wrong `DOCS_BASE` or a partial
-copy fails a step rather than a reader's first click. that the current site's nav reaches the copy it ships, and that the
-archive's own nav entry points back at its root. Each page
-is also laid out at 320 CSS px and the
-document must not scroll sideways there — a code block or a table scrolls inside
-itself, the page around it does not. Forced colours
+archive's own assets, pass the rules, hold the banner at 320 CSS px and under
+forced colours, and that the current site's nav reaches the copy it ships while
+the archive's own nav entry points back at its root. Each page is also laid out at
+320 CSS px and the document must not scroll sideways there — a code block or a
+table scrolls inside itself, the page around it does not.
+
+The server runs `pnpm docs:archive:check` before it serves anything, so a local
+run covers the static half too. Outside a browser it walks the built HTML and
+compares it with the page list `docs:archive` wrote beside the copy, taken from
+the markdown tree it built: a page with no banner, an asset or link served from
+the current site instead of `/v0/`, a page the archived markdown has and the copy
+does not, a page left over from an earlier ref, or an empty copy all fail the step
+rather than a reader's first click. It reports the count as well — 75 pages, one
+per markdown page, on the last build. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the
 dialog and the phone menu still work, and the forced-colours scan leaves out
 `color-contrast`, because the system owns the palette and axe then compares the

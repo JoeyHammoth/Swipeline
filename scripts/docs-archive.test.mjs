@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import {
   archiveBase,
   archiveLabel,
   archiveRef,
+  documentedPages,
   latestV0Tag,
   tagParts,
   UNRELEASED_LABEL,
@@ -63,6 +66,35 @@ test('the deploy archives a tag, never the working tree', () => {
   const deploy = workflow('docs.yml')
   assert.match(deploy, /pnpm docs:archive/)
   assert.doesNotMatch(deploy, /--fallback-head/)
+})
+
+test('lists the page each markdown file in the docs tree builds', () => {
+  const root = mkdtempSync(join(tmpdir(), 'swipeline-docs-'))
+  try {
+    for (const dir of ['reference', '.vitepress', 'public/brand']) {
+      mkdirSync(join(root, dir), { recursive: true })
+    }
+    for (const file of [
+      'index.md',
+      'reference/config.md',
+      'reference/index.md',
+      '.vitepress/config.md',
+      'public/brand/ATTRIBUTION.md',
+    ]) {
+      writeFileSync(join(root, file), '')
+    }
+    // `index.md` is the site root, a nested `index.md` is a directory page, and a
+    // markdown file under `public/` is copied verbatim *and* built as a page, so
+    // all three are pages a reader can open.
+    assert.deepEqual(documentedPages(root), [
+      'index.html',
+      'public/brand/ATTRIBUTION.html',
+      'reference/config.html',
+      'reference/index.html',
+    ])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('appends v0 to a project-pages base', () => {

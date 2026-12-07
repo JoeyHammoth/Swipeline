@@ -65,14 +65,11 @@ jobs:
       # Builds the site, serves it at its deploy base, and tears both down. The
       # archived /v0/ build joins that server: the newest v0.* tag, or the last
       # commit while there is no tag, so the archive specs run instead of skipping.
+      # The server's own chain runs `docs:archive:check` first — the archive is a
+      # build output, so nothing that reads docs/*.md sees it — and the suite only
+      # starts on a copy whose pages match the archived markdown.
       - name: Docs site in a real browser
         run: pnpm e2e:docs
-
-      # The archive is a build output, so nothing that reads docs/*.md sees it.
-      # The suite leaves the /v0/ build on disk; this walks it for a page with no
-      # banner, an asset served from the current site, or an empty copy.
-      - name: The archived pages stay inside /v0/
-        run: pnpm docs:archive:check
 
       # The audit page records how large this run is; keep the claim honest.
       - name: Audit page matches the docs run

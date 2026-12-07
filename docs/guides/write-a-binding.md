@@ -80,9 +80,9 @@ a real finger tap reports `pointerType: 'touch'`.
 The suite is DOM-based and runs twice: under jsdom in each binding's package
 test (`packages/react/test/conformance.test.tsx`,
 `packages/vue/test/conformance.test.ts`, `packages/svelte/test/conformance.test.ts`,
-`packages/element/test/element.test.ts`), and in Chromium against the fixture
-pages in `examples/conformance`, driven by `e2e/binding-conformance.spec.ts` in
-`e2e.yml`. The [binding status matrix](/reference/binding-status) lists only
+`packages/element/test/element.test.ts`), and in Chromium and WebKit against the
+fixture pages in `examples/conformance`, driven by `e2e/binding-conformance.spec.ts`
+in `e2e.yml`. The [binding status matrix](/reference/binding-status) lists only
 bindings with a passing run.
 
 ## Framework glue, concretely

@@ -6,12 +6,13 @@ import { cardTouchAction, deckText } from './deck'
  * The package tests run the suite under jsdom. These run the same assertions in a
  * real browser, against the fixture page each binding ships, so pointer, keyboard
  * and shadow-DOM behaviour is certified rather than simulated. axe then checks the
- * same page against the WCAG A and AA rules.
+ * same page against the WCAG A and AA rules. Chromium is the default project;
+ * `playwright.webkit.config.ts` runs the same spec in WebKit.
  */
 const FIXTURES = ['react', 'element', 'vue', 'svelte'] as const
 
 for (const name of FIXTURES) {
-  test(`${name} binding passes the conformance suite in Chromium`, async ({ page }) => {
+  test(`${name} binding passes the conformance suite in a real browser`, async ({ page }) => {
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
 

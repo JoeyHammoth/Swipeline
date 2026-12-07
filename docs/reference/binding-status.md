@@ -28,8 +28,8 @@ Chromium, asserting `{ binding, checks: 7 }` and that the page threw nothing.
 Before the suite tears its deck down the same test reads the computed
 `touch-action` of the element a finger lands on, which jsdom cannot compute: a
 card at `auto` lets the browser take a horizontal drag as a pan and never reach
-the gesture controller. `e2e/safari-touch.spec.ts` runs the same card check, and a
-real finger tap, in WebKit.
+the gesture controller. `playwright.webkit.config.ts` runs the same spec in WebKit,
+with the rest of the suite except the DevTools-protocol swipe.
 
 A fifth page, `/ssr.html`, covers server rendering: a Vite plugin renders the
 React deck with `renderToString` in Node, the page hydrates that markup with the
@@ -51,11 +51,11 @@ lockfile, plus nightly and on demand. The jsdom suites run in `ci.yml` on every 
 - **Touch input and assistive technology.** `e2e/touch-gestures.spec.ts` injects
   finger touches through Chromium's DevTools protocol with touch emulation on, so
   the four fixture pages advance on a browser-generated touch pointer event and
-  stay put on a short, slow drag. Playwright's WebKit has no touch injection
-  beyond a tap, so `e2e/safari-touch.spec.ts` runs there instead: Safari reports a
-  finger tap as `pointerType: 'touch'`, the card's `touch-action` resolves to
-  `pan-y`, a tap on the card is not a commit, and a tap on Like advances. A
-  committed swipe in Safari is not automated. No physical device is involved, and the native
+  stay put on a short, slow drag. Playwright exposes no multi-move touch injection
+  for WebKit, so `e2e/safari-touch.spec.ts` covers taps there instead: Safari
+  reports a finger tap as `pointerType: 'touch'`, the card's `touch-action`
+  resolves to `pan-y`, a tap on the card is not a commit, and a tap on Like
+  advances. A committed swipe in Safari is not automated. No physical device is involved, and the native
   jobs drive the engine rather than a finger. Both native jobs assert that at
   least three controls carry labels in the platform's accessibility tree; how a
   screen reader speaks them is still a manual pass.

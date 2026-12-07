@@ -52,11 +52,14 @@ before there is anything to archive.
   checked by the checks of that release.
 - **The archive is checked as the build output it is.** `pnpm docs:archive:check`
   walks the built HTML and fails a page with no banner, an asset or link served
-  from the current site instead of `/v0/`, or an archive with no pages. The
-  docs-site job runs it after the suite that builds the copy, and the deploy runs
-  it after the archive step (allowing the no-tag case, where there is nothing to
-  check). A wrong `DOCS_BASE` and a partial copy both fail there rather than on a
-  reader's first click.
+  from the current site instead of `/v0/`, or an archive with no pages. It also
+  compares the copy with the page list `docs:archive` writes beside it
+  (`.archive.json`, one HTML page per markdown file in the archived tree), so a
+  page the tag has and the copy lost, or one left over from a different ref,
+  fails too. The docs suite's server runs it before it serves the site, and the
+  deploy runs it after the archive step (allowing the no-tag case, where there is
+  nothing to check). A wrong `DOCS_BASE`, a partial copy and a stale page all fail
+  there rather than on a reader's first click.
 
 ## Alternatives rejected
 

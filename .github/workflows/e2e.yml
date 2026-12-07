@@ -1,7 +1,8 @@
 name: E2E
 
 # Browser binding conformance: every binding's fixture page runs the shared suite
-# in Chromium. Path-filtered so unrelated PRs do not pay for a browser.
+# in Chromium and, in a separate step, in WebKit. Path-filtered so unrelated PRs
+# do not pay for a browser.
 #
 # Push runs matter for the same reason: a merged toolchain bump (a Vite major,
 # a new plugin version) changes how every fixture bundles, and before this the
@@ -71,13 +72,14 @@ jobs:
       - name: Binding conformance in a real browser
         run: pnpm e2e
 
-      # Safari's input pipeline is a config of its own: the bundled WebKit needs a
-      # newer macOS than some development machines have, so it is installed and
-      # run here instead of in the default project list.
+      # WebKit is a config of its own: the bundled build needs a newer macOS than
+      # some development machines have, so it is installed and run here instead of
+      # in the default project list. It runs the whole suite except the
+      # DevTools-protocol swipe, which only Chromium can be handed.
       - name: Install WebKit
         run: pnpm exec playwright install --with-deps webkit
 
-      - name: Safari's touch input
+      - name: The browser suite in WebKit
         run: pnpm e2e:webkit
 
       # The audit page quotes a test count, a tag set and a conformance count.

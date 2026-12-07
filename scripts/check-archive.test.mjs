@@ -28,15 +28,23 @@ function write(root, path, content) {
   writeFileSync(target, content)
 }
 
-/** A throwaway built archive. */
-function fixture(pages = { 'index.html': page(), 'reference/config.html': page() }) {
+/**
+ * A throwaway built archive. `manifest` is the page list the archive build writes;
+ * by default it names the pages in the fixture, so a test only spells it out when
+ * the disagreement between the markdown and the copy is the thing under test.
+ */
+function fixture(
+  pages = { 'index.html': page(), 'reference/config.html': page() },
+  manifest = Object.keys(pages).filter((path) => path !== '404.html'),
+) {
   const root = mkdtempSync(join(tmpdir(), 'swipeline-archive-'))
   for (const [path, html] of Object.entries(pages)) write(root, path, html)
+  write(root, '.archive.json', JSON.stringify({ ref: 'v0.4.1', label: 'v0.4.1', pages: manifest }))
   return root
 }
 
-function withFixture(run, pages) {
-  const root = fixture(pages)
+function withFixture(run, pages, manifest) {
+  const root = fixture(pages, manifest)
   try {
     return run(root)
   } finally {
@@ -133,6 +141,50 @@ test('fails an empty archive instead of passing it', () => {
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('fails a page the archived markdown promised but the copy does not have', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'reference/config.html')}: v0.4.1 has this page in its markdown but the archive is missing it`,
+      ])
+    },
+    { 'index.html': page() },
+    ['index.html', 'reference/config.html'],
+  )
+})
+
+test('fails a page left over from another ref', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'index.html')}: no markdown at v0.4.1 builds this page`,
+      ])
+    },
+    { 'index.html': page(), 'reference/config.html': page() },
+    ['reference/config.html'],
+  )
+})
+
+test('fails an archive with no page list, and says how to write one', () => {
+  const root = mkdtempSync(join(tmpdir(), 'swipeline-archive-'))
+  try {
+    write(root, 'index.html', page())
+    assert.deepEqual(checkArchive({ dir: root, base: BASE }).problems, [
+      `${root}: no .archive.json; rebuild with pnpm docs:archive so the copy lists the pages it promised`,
+    ])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('names the ref the copy was built from', () => {
+  withFixture((root) => {
+    assert.equal(checkArchive({ dir: root, base: BASE }).manifest?.ref, 'v0.4.1')
+  })
 })
 
 test('fails a missing archive unless the caller allows it', () => {
