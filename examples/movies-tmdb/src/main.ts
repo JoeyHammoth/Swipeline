@@ -9,22 +9,23 @@ const ATTRIBUTION = {
 }
 
 /**
- * The browser only sees normalized cards. The key and the TMDB call live in the
- * Vite middleware (`vite.config.ts`), which is the shape a real backend takes.
+ * The browser only sees normalized cards. The key and the TMDB call live behind
+ * `/cards`, the route `@swipeline/server` serves in `vite.config.ts` — the same
+ * route a deployment answers with.
  */
 const source: SourceAdapter<unknown> = {
   id: 'tmdb-proxy',
   capabilities: { pagination: 'offset', search: true },
   attribution: ATTRIBUTION,
   async fetch(ctx) {
-    const url = new URL('/api/tmdb/cards', location.origin)
+    const url = new URL('/cards', location.origin)
     if (ctx.query) url.searchParams.set('query', ctx.query)
     if (ctx.cursor) url.searchParams.set('cursor', ctx.cursor)
     const init: RequestInit = ctx.signal ? { signal: ctx.signal } : {}
     const response = await fetch(url, init)
     if (!response.ok) {
       const detail = (await response.json().catch(() => ({}))) as { error?: string }
-      throw new Error(detail.error ?? `TMDB proxy responded ${response.status}`)
+      throw new Error(detail.error ?? `TMDB cards route responded ${response.status}`)
     }
     const body = (await response.json()) as { cards?: unknown[]; nextCursor?: string }
     const items = Array.isArray(body.cards) ? body.cards : []

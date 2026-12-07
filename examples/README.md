@@ -32,8 +32,10 @@ CI runs both.
 TMDB_API_KEY=your-v3-key pnpm --filter ./examples/movies-tmdb dev
 ```
 
-Its Vite middleware is a development stand-in for a backend route; the key never
-enters the browser bundle.
+Its route is `@swipeline/server`'s `cards` option, mounted by the dev and preview
+servers, so the key never enters the browser bundle and a build serves the same
+handler. Without `TMDB_API_KEY` the route answers 501 and the page shows its
+error state.
 
 `papers-html` uses the same shape without a key: arXiv sends no
 `Access-Control-Allow-Origin`, so the route comes from `@swipeline/server`'s
