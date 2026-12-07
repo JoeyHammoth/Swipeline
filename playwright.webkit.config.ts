@@ -21,6 +21,10 @@ export default defineConfig({
   // engine they happen to start on.
   testMatch: ['**/safari-touch.spec.ts'],
   testIgnore: ['examples/**', 'docs/**'],
+  // Playwright empties its output directory before a run, and the fixture suite's
+  // JSON report for `pnpm audit:docs` lives in the default one. This run writes
+  // to its own directory so it cannot delete the report another step reads.
+  outputDir: 'test-results/webkit',
   projects: [
     {
       name: 'webkit',

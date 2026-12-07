@@ -56,7 +56,9 @@ tag or a skipped test fails the job until this page is updated.
   and `playwright.webkit.config.ts` repeats the card check in Safari
   (`e2e/safari-touch.spec.ts`, eight tap checks in `e2e.yml`'s own step): a real
   finger tap there reports `pointerType: 'touch'`, a tap on the card is not a
-  commit, and a tap on Like advances the deck.
+  commit, and a tap on Like advances the deck. 8/8 passed on 2026-12-07; the
+  bundled WebKit needs a newer macOS than this machine has, so CI is where that
+  run happens.
 - **Announcements.** After an advance the React live region holds the new card's
   title and position, and a state change that leaves the card in place leaves it
   unchanged. The React Native binding calls the platform announcement API once
