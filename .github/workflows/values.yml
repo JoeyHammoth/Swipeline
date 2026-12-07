@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  issues: write # the drift issue, opened once and commented on after that
 
 concurrency:
   group: values-${{ github.ref }}
@@ -41,3 +42,12 @@ jobs:
       # is needed; each prints what it compared and exits non-zero on drift.
       - name: arXiv taxonomy and TheMealDB values
         run: pnpm values:check
+
+      # A red weekly run is easy to miss, and the fix is in a person's hands, so
+      # the failure gets an issue. The script reuses the open one by title, so a
+      # list that stays broken adds a comment rather than a new issue each week.
+      - name: File the drift where a person will see it
+        if: failure()
+        run: node scripts/report-values-drift.mjs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

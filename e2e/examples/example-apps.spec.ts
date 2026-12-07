@@ -129,6 +129,28 @@ for (const app of APPS) {
       await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue('cs.IR')
       await expect(page.getByRole('button', { name: 'More results' })).toBeEnabled()
 
+      // A Back that lands while a page is in flight used to be dropped, leaving
+      // the old results under the new address. The route is held open so Back
+      // lands mid-fetch; the page must replay it rather than lose it.
+      await page.route(/\/cards\?/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        await route.continue()
+      })
+      const switching = page.waitForRequest((request) => {
+        const url = new URL(request.url())
+        return (
+          url.pathname === '/cards' && url.searchParams.get('filters')?.includes('cs.CL') === true
+        )
+      })
+      await page.getByRole('combobox', { name: 'Category' }).selectOption('cs.CL')
+      await switching
+      await page.evaluate(() => history.back())
+      await expect(page).toHaveURL(/category=cs\.IR$/)
+      await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue('cs.IR')
+      await expect(page.getByRole('status')).toContainText('in cs.IR')
+      await expect(page.getByRole('button', { name: 'More results' })).toBeEnabled()
+      await page.unroute(/\/cards\?/)
+
       expect(await accessibilityViolations(page), `${app.name} (search page)`).toEqual([])
       expect(pageErrors).toEqual([])
 
@@ -159,6 +181,34 @@ for (const app of APPS) {
         .toBeGreaterThan(rankedBefore)
 
       expect(await accessibilityViolations(page), `${app.name} (ranked page)`).toEqual([])
+      expect(pageErrors).toEqual([])
+    }
+
+    // Breweries declares its filters as Open Brewery DB's own parameters, and the
+    // page keeps the chosen ones in the address: a shared link must browse them
+    // on arrival, and Back must return to the deck before the pick.
+    if (app.name === 'breweries-html') {
+      const brewery = (name: string, value: string) => (response: Response) => {
+        const url = new URL(response.url())
+        return url.hostname === 'api.openbrewerydb.org' && url.searchParams.get(name) === value
+      }
+
+      const shared = page.waitForResponse(brewery('by_type', 'micro'))
+      await page.goto(`http://127.0.0.1:${app.port}/?by_type=micro`)
+      expect((await shared).status()).toBe(200)
+      await expect(page.getByRole('textbox', { name: 'Type' })).toHaveValue('micro')
+
+      const picked = page.waitForResponse(brewery('by_city', 'Portland'))
+      await page.getByRole('textbox', { name: 'City' }).fill('Portland')
+      await page.getByRole('button', { name: 'Apply filters' }).click()
+      expect((await picked).status()).toBe(200)
+      await expect(page).toHaveURL(/by_city=Portland/)
+      await expect(page).toHaveURL(/by_type=micro/)
+
+      await page.goBack()
+      await expect(page.getByRole('textbox', { name: 'City' })).toHaveValue('')
+      await expect(page.getByRole('textbox', { name: 'Type' })).toHaveValue('micro')
+      await expect(page).toHaveURL(/by_type=micro/)
       expect(pageErrors).toEqual([])
     }
 

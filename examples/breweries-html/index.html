@@ -12,6 +12,29 @@
         Open Brewery DB through <code>@swipeline/adapter-http-json</code>: a URL
         template and a field map, with no adapter package of its own.
       </p>
+      <form class="filters" id="brewery-filters">
+        <p class="filters__hint">
+          These are Open Brewery DB's own parameters. Whatever the deck is browsing
+          stays in the address, so a filtered deck can be reloaded or shared.
+        </p>
+        <div class="filters__field">
+          <label for="brewery-city">City</label>
+          <input id="brewery-city" name="by_city" type="text" autocomplete="address-level2" />
+        </div>
+        <div class="filters__field">
+          <label for="brewery-type">Type</label>
+          <input id="brewery-type" name="by_type" type="text" />
+        </div>
+        <div class="filters__field">
+          <label for="brewery-country">Country</label>
+          <input id="brewery-country" name="by_country" type="text" autocomplete="country-name" />
+        </div>
+        <div class="filters__field">
+          <label for="brewery-state">State</label>
+          <input id="brewery-state" name="by_state" type="text" />
+        </div>
+        <button type="submit">Apply filters</button>
+      </form>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -81,13 +81,76 @@ deck.setAttribute('label', 'Brewery deck')
 deck.renderCard = renderBrewery
 root.append(deck)
 
+/** The filters Open Brewery DB's own parameters name, in the order the form shows them. */
+const FILTER_NAMES = ['by_city', 'by_type', 'by_country', 'by_state'] as const
+
+/**
+ * The form's values as engine filters: a field left blank is a filter left off,
+ * which the http-json adapter turns into no parameter at all.
+ */
+function filtersFor(form: HTMLFormElement): Record<string, unknown> {
+  const data = new FormData(form)
+  const filters: Record<string, unknown> = {}
+  for (const name of FILTER_NAMES) {
+    const value = String(data.get(name) ?? '').trim()
+    if (value !== '') filters[name] = value
+  }
+  return filters
+}
+
+/** Mirrors the form into the address, so a filtered deck can be reloaded or shared. */
+function writeFilters(form: HTMLFormElement): void {
+  const data = new FormData(form)
+  const url = new URL(location.href)
+  for (const name of FILTER_NAMES) {
+    const value = String(data.get(name) ?? '').trim()
+    if (value === '') url.searchParams.delete(name)
+    else url.searchParams.set(name, value)
+  }
+  if (url.href !== location.href) history.pushState(null, '', url)
+}
+
+/** Fills the form from the address; these values are free text, so nothing is rejected. */
+function showFilters(form: HTMLFormElement): void {
+  const params = new URLSearchParams(location.search)
+  for (const name of FILTER_NAMES) {
+    const field = form.elements.namedItem(name)
+    if (field instanceof HTMLInputElement) field.value = params.get(name) ?? ''
+  }
+}
+
 async function start(): Promise<void> {
+  const filterForm = document.getElementById('brewery-filters')
+  if (!(filterForm instanceof HTMLFormElement)) {
+    throw new Error('The example markup is missing #brewery-filters')
+  }
+
   // The IndexedDB log is the deck's memory: swipes and undo survive a reload,
   // and the next visit does not re-offer a brewery the reader already judged.
   const stores = await createIndexedDbStores({ name: 'swipeline-example-breweries' })
   const store = createBreweriesDeck(stores.events)
   deck.store = store
-  store.dispatch({ type: 'refill' })
+
+  showFilters(filterForm)
+
+  filterForm.addEventListener('submit', (event) => {
+    event.preventDefault()
+    writeFilters(filterForm)
+    // A pick is a step of its own, so it is pushed rather than replaced, and the
+    // engine resets the deck onto the filters the API was given.
+    store.dispatch({ type: 'setFilters', filters: filtersFor(filterForm) })
+  })
+
+  // Back and Forward walk the filters, so follow the address rather than keeping
+  // whatever the deck rendered last. The address is already what was asked for.
+  addEventListener('popstate', () => {
+    showFilters(filterForm)
+    store.dispatch({ type: 'setFilters', filters: filtersFor(filterForm) })
+  })
+
+  const chosen = filtersFor(filterForm)
+  if (Object.keys(chosen).length === 0) store.dispatch({ type: 'refill' })
+  else store.dispatch({ type: 'setFilters', filters: chosen })
 }
 
 void start()

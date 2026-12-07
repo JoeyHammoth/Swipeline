@@ -57,6 +57,14 @@ reloaded. `/ranked.html` runs the same list against `/deck/arxiv/next`, which
 ranks the adapter's pages and hands back its own cursor, so the deck route is
 visible in a browser too.
 
+`breweries-html` has no adapter package: [`shared/breweries.ts`](./shared/breweries.ts)
+declares a URL template and a field map for Open Brewery DB through
+`@swipeline/adapter-http-json`, including the four filters the API takes. The page's
+form sends them as the API's own parameters, and the chosen ones are kept in the
+address (`?by_city=Portland&by_type=micro`), so a filtered deck can be reloaded or
+shared and Back returns to the deck before the pick. The values are free text
+rather than a published list, so the form takes what the API takes.
+
 ## Browser conformance
 
 `conformance` holds one fixture page per UI binding (`react.html`,

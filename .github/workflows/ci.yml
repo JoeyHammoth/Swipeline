@@ -121,6 +121,11 @@ jobs:
       - name: TheMealDB value checker regression tests
         run: pnpm themealdb:values:test
 
+      # The weekly workflow files an issue when the live check fails; this is the
+      # half of the reporter that can run without the network.
+      - name: Values drift reporter regression tests
+        run: pnpm values:drift:test
+
       # The docs suite is served at a base that is not `/`. A spec that writes that
       # base into a URL passes on a case-insensitive checkout and 404s on the
       # runner, so the rule is checked rather than remembered.
