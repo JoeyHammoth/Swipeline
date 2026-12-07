@@ -10,8 +10,10 @@
  * is missing it says so and stops instead of failing on a browser the machine
  * cannot install.
  *
- * The WebKit run writes to its own output directory, so the Chromium run's JSON
- * report — the one `pnpm audit:docs` compares the audit page with — survives it.
+ * With the reporters each config defines in CI, the two runs write separate JSON
+ * reports, so the Chromium one — the report `pnpm audit:docs` compares the audit
+ * page with — survives the WebKit run. A reporter passed on the command line
+ * applies to both runs, and its one output file is the second run's.
  *
  * Arguments reach both runs, so `pnpm e2e --grep …` filters each engine. A
  * `--project` name would be config-specific and is not meant to be passed here.
