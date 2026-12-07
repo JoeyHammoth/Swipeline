@@ -1,3 +1,4 @@
+import { createArxivAdapter } from '@swipeline/adapter-arxiv'
 import { type Card, safeParseCard } from '@swipeline/core'
 
 /**
@@ -19,6 +20,31 @@ export interface PapersListOptions {
   more: HTMLButtonElement
   category?: HTMLSelectElement
   pageUrl: (state: PapersPageState) => URL
+}
+
+/**
+ * Fills the picker from the values the adapter publishes, grouped by archive, so
+ * the page cannot offer a category the route would refuse. An archive with
+ * subcategories is a group whose first entry is the whole archive.
+ */
+function fillCategories(picker: HTMLSelectElement): void {
+  const values = createArxivAdapter().capabilities.filterValues?.category ?? []
+  const option = (value: string, text: string): HTMLOptionElement => {
+    const element = document.createElement('option')
+    element.value = value
+    element.textContent = text
+    return element
+  }
+  picker.replaceChildren(option('', 'All categories'))
+  for (const archive of values.filter((value) => !value.includes('.'))) {
+    const group = document.createElement('optgroup')
+    group.label = archive
+    group.append(option(archive, `all of ${archive}`))
+    for (const subject of values) {
+      if (subject.startsWith(`${archive}.`)) group.append(option(subject, subject))
+    }
+    picker.append(group)
+  }
 }
 
 export function requiredElement<T extends HTMLElement>(id: string): T {
@@ -53,10 +79,12 @@ function itemFor(card: Card): HTMLLIElement {
 
 export function mountPapersList(options: PapersListOptions): void {
   const { form, input, status, results, more, category: picker, pageUrl } = options
+  if (picker) fillCategories(picker)
   let query = ''
   let category = picker?.value ?? ''
   let cursor: string | undefined
   let exhausted = false
+  let failed = false
   let loading = false
 
   function describe(): void {
@@ -84,6 +112,7 @@ export function mountPapersList(options: PapersListOptions): void {
     if (reset) {
       cursor = undefined
       exhausted = false
+      failed = false
       results.replaceChildren()
     }
     describe()
@@ -108,12 +137,16 @@ export function mountPapersList(options: PapersListOptions): void {
       cursor = body.nextCursor
       exhausted = cursor === undefined
     } catch (cause) {
+      // A failed page leaves nothing to page from, so More stays disabled until
+      // the next search or category; the route's own message is what a person
+      // needs to see here (a 400 names the values it accepts).
+      failed = true
       status.textContent = `Could not load papers: ${cause instanceof Error ? cause.message : String(cause)}`
       return
     } finally {
       loading = false
       results.removeAttribute('aria-busy')
-      more.disabled = exhausted
+      more.disabled = exhausted || failed
     }
     describe()
   }

@@ -75,6 +75,23 @@ export function assertAdapterConformance<TRaw>(
     failures.push(`unknown pagination mode "${adapter.capabilities.pagination}"`)
   }
 
+  // The routes validate a value only for a name the adapter declares, so a value
+  // list under any other name is dead weight and a sign the two got out of step.
+  // An empty or repeating list would make the 400 either useless or arbitrary.
+  const declared = new Set(adapter.capabilities.filters ?? [])
+  for (const [name, values] of Object.entries(adapter.capabilities.filterValues ?? {})) {
+    if (!declared.has(name)) {
+      failures.push(`filterValues has "${name}", which capabilities.filters does not declare`)
+    }
+    if (values.length === 0) {
+      failures.push(`filterValues."${name}" is empty, so no value could be accepted`)
+    }
+    const distinct = new Set(values.map((value) => value.trim().toLowerCase()))
+    if (distinct.size !== values.length) {
+      failures.push(`filterValues."${name}" repeats a value`)
+    }
+  }
+
   const cards = options.validRaw.map((raw) => {
     try {
       return adapter.normalize(raw)

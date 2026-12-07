@@ -53,6 +53,7 @@ form is the way to propose a source.
 | Pagination terminates | A cursor loop is a hung deck |
 | Attribution present when `required` | Legal terms |
 | Abort signal respected | Cancelling a deck must cancel requests |
+| `filterValues` names a declared filter, with no empty or repeating values | The route validates values only for a declared filter |
 | Fixtures, not live calls, in tests | CI cannot depend on a third party |
 
 ## Writing one

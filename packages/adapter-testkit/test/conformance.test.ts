@@ -50,6 +50,50 @@ describe('assertAdapterConformance', () => {
     ).toThrow(/not namespaced/)
   })
 
+  it('accepts filter values for a declared filter', () => {
+    const filtered = adapter({
+      capabilities: {
+        pagination: 'none',
+        filters: ['genre'],
+        filterValues: { genre: ['drama', 'comedy'] },
+      },
+    })
+    expect(() =>
+      assertAdapterConformance(filtered, { validRaw: [{ id: '1', title: 'One' }] }),
+    ).not.toThrow()
+  })
+
+  it('fails when filter values hang off an undeclared filter', () => {
+    const stray = adapter({
+      capabilities: { pagination: 'none', filterValues: { genre: ['drama'] } },
+    })
+    expect(() =>
+      assertAdapterConformance(stray, { validRaw: [{ id: '1', title: 'One' }] }),
+    ).toThrow(/which capabilities.filters does not declare/)
+  })
+
+  it('fails on an empty or repeating value list', () => {
+    const empty = adapter({
+      capabilities: { pagination: 'none', filters: ['genre'], filterValues: { genre: [] } },
+    })
+    expect(() =>
+      assertAdapterConformance(empty, { validRaw: [{ id: '1', title: 'One' }] }),
+    ).toThrow(/is empty/)
+
+    // The route compares case-insensitively, so two spellings of one value are
+    // one value with a dead branch, not two.
+    const repeated = adapter({
+      capabilities: {
+        pagination: 'none',
+        filters: ['genre'],
+        filterValues: { genre: ['Drama', 'drama'] },
+      },
+    })
+    expect(() =>
+      assertAdapterConformance(repeated, { validRaw: [{ id: '1', title: 'One' }] }),
+    ).toThrow(/repeats a value/)
+  })
+
   it('fails when normalize throws on a bad row', () => {
     const throwing = adapter({
       normalize: () => {

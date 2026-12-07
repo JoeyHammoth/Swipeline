@@ -158,8 +158,9 @@ describe('my-source adapter', () => {
 ```
 
 The workspace package `@swipeline/adapter-testkit` provides shared conformance
-assertions for pagination termination, required attribution and schema validity
-for every fixture row.
+assertions for pagination termination, required attribution, schema validity for
+every fixture row, and the `filterValues` a filter publishes (declared name, no
+empty list, no value repeated).
 
 Until the first publish, run the suite with the clone's runner rather than one
 you installed yourself, because the clone already has its native dependencies

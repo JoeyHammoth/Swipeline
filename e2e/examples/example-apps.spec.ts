@@ -77,6 +77,28 @@ for (const app of APPS) {
       expect((await paged).status()).toBe(200)
       await expect.poll(() => list.getByRole('listitem').count()).toBeGreaterThan(before)
 
+      // The picker only offers published values, so the only way a person meets
+      // a 400 is a hand-sent one; the page must say what the route said instead
+      // of showing an empty list. Injecting the option stands in for that.
+      await page.evaluate(() => {
+        const picker = document.querySelector<HTMLSelectElement>('#paper-category')
+        if (!picker) throw new Error('missing #paper-category')
+        const typo = document.createElement('option')
+        typo.value = 'cs.NOPE'
+        typo.textContent = 'cs.NOPE'
+        picker.append(typo)
+      })
+      const refused = page.waitForResponse((response) => {
+        const url = new URL(response.url())
+        return (
+          url.pathname === '/cards' && url.searchParams.get('filters')?.includes('cs.NOPE') === true
+        )
+      })
+      await page.getByRole('combobox', { name: 'Category' }).selectOption('cs.NOPE')
+      expect((await refused).status()).toBe(400)
+      await expect(page.getByRole('status')).toContainText('must be one of')
+      await expect(page.getByRole('button', { name: 'More results' })).toBeDisabled()
+
       expect(await accessibilityViolations(page), `${app.name} (search page)`).toEqual([])
       expect(pageErrors).toEqual([])
 
