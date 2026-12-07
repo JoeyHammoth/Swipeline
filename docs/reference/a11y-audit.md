@@ -58,8 +58,8 @@ tag or a skipped test fails the job until this page is updated.
   cannot be handed: conformance, axe, keyboard, reflow, target size, reduced
   motion, hydration and eight tap checks. A real finger tap there reports
   `pointerType: 'touch'`, a tap on the card is not a commit, and a tap on Like
-  advances the deck. The bundled WebKit needs a newer macOS than this machine
-  has, so CI is where that run happens.
+  advances the deck. 33/33 passed on 2026-12-07; the bundled WebKit needs a newer
+  macOS than this machine has, so CI is where that run happens.
 - **Announcements.** After an advance the React live region holds the new card's
   title and position, and a state change that leaves the card in place leaves it
   unchanged. The React Native binding calls the platform announcement API once

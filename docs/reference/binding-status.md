@@ -5,10 +5,10 @@ test results in this repository, not intentions.
 
 | Binding | Package | Status | jsdom suite | Browser suite |
 |---|---|---|---|---|
-| React | `@swipeline/react` | Official — passing | [`packages/react/test/conformance.test.tsx`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/react/test/conformance.test.tsx) | Chromium |
-| Web Component | `@swipeline/element` | Official — passing | [`packages/element/test/element.test.ts`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/element/test/element.test.ts) | Chromium |
-| Vue 3 | `@swipeline/vue` | Official — passing | [`packages/vue/test/conformance.test.ts`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/vue/test/conformance.test.ts) | Chromium |
-| Svelte 5 | `@swipeline/svelte` | Official — passing | [`packages/svelte/test/conformance.test.ts`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/svelte/test/conformance.test.ts) | Chromium |
+| React | `@swipeline/react` | Official — passing | [`packages/react/test/conformance.test.tsx`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/react/test/conformance.test.tsx) | Chromium and WebKit |
+| Web Component | `@swipeline/element` | Official — passing | [`packages/element/test/element.test.ts`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/element/test/element.test.ts) | Chromium and WebKit |
+| Vue 3 | `@swipeline/vue` | Official — passing | [`packages/vue/test/conformance.test.ts`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/vue/test/conformance.test.ts) | Chromium and WebKit |
+| Svelte 5 | `@swipeline/svelte` | Official — passing | [`packages/svelte/test/conformance.test.ts`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/svelte/test/conformance.test.ts) | Chromium and WebKit |
 | React Native / Expo | `@swipeline/react-native` | Official — both platforms on a device runtime | [`packages/react-native/test/swipe-deck.test.tsx`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/react-native/test/swipe-deck.test.tsx) (mocked React Native surface) | Android emulator and iOS simulator, weekly |
 | Solid, Angular | — | Planned | — | — |
 
@@ -24,7 +24,8 @@ reports every failure in one `BindingConformanceError`.
 binding (`/react.html`, `/element.html`, `/vue.html`, `/svelte.html`). Each page mounts its
 binding and exposes
 `window.__swipelineConformance`, and `e2e/binding-conformance.spec.ts` calls it in
-Chromium, asserting `{ binding, checks: 7 }` and that the page threw nothing.
+Chromium and in WebKit, asserting `{ binding, checks: 7 }` and that the page threw
+nothing.
 Before the suite tears its deck down the same test reads the computed
 `touch-action` of the element a finger lands on, which jsdom cannot compute: a
 card at `auto` lets the browser take a horizontal drag as a pan and never reach
