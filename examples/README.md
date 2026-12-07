@@ -35,6 +35,10 @@ TMDB_API_KEY=your-v3-key pnpm --filter ./examples/movies-tmdb dev
 Its Vite middleware is a development stand-in for a backend route; the key never
 enters the browser bundle.
 
+`papers-html` uses the same shape without a key: arXiv sends no
+`Access-Control-Allow-Origin`, so its Vite route runs the arXiv adapter in Node
+and the browser only ever sees normalized cards.
+
 ## Browser conformance
 
 `conformance` holds one fixture page per UI binding (`react.html`,

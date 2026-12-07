@@ -36,6 +36,12 @@ const ATTRIBUTION: CardAttribution = {
 
 const MAX_TAGS = 12
 
+/**
+ * Open Library rejects a missing or too-short `q` with 422 — `q=*` included — so
+ * a deck with no search term browses a subject instead of asking for everything.
+ */
+const DEFAULT_QUERY = 'subject:fiction'
+
 function asString(value: unknown): string | undefined {
   if (typeof value === 'string' && value.trim() !== '') return value.trim()
   if (typeof value === 'number' && Number.isFinite(value)) return String(value)
@@ -89,7 +95,7 @@ export function createOpenLibraryAdapter(
     async fetch(ctx: FetchContext) {
       const page = ctx.cursor === undefined ? 1 : Number(ctx.cursor)
       const url = new URL('/search.json', baseUrl)
-      url.searchParams.set('q', ctx.query?.trim() || '*')
+      url.searchParams.set('q', ctx.query?.trim() || DEFAULT_QUERY)
       url.searchParams.set('page', String(page))
       url.searchParams.set('limit', String(limit))
       const json = await request(url.toString(), ctx.signal)

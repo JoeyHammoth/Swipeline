@@ -31,6 +31,17 @@ describe('openlibrary adapter', () => {
     expect(card?.url).toBe('https://openlibrary.org/works/OL123W')
   })
 
+  it('browses a subject when there is no query', async () => {
+    const fetch = vi.fn(async (_input: string | URL, _init?: RequestInit) => response(fixture))
+    const adapter = createOpenLibraryAdapter({
+      fetch: fetch as unknown as typeof globalThis.fetch,
+    })
+    await adapter.fetch({})
+    const url = new URL(String(fetch.mock.calls[0]?.[0]))
+    // `q=*` and anything shorter than three characters are rejected with 422.
+    expect(url.searchParams.get('q')).toBe('subject:fiction')
+  })
+
   it('requests the next page and maps a query', async () => {
     const fetch = vi.fn(async (_input: string | URL, _init?: RequestInit) => response(fixture))
     const adapter = createOpenLibraryAdapter({

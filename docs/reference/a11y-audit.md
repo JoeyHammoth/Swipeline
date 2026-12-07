@@ -79,19 +79,23 @@ rule set cannot see.
 - **320 px does not clip a deck.** `scrollWidth` equalled the viewport on all five
   pages in all three modes. The zoom pass is a CSS approximation of browser zoom,
   not the browser's own, so it is weaker evidence than the 320 px pass.
-- **A failed source looks like a blank card.** `movies-tmdb` without a key and
-  `papers-html` both draw a full white, empty card above their error line and
-  Retry button. axe passes that state — it is labelled and legible — but a person
-  reads a broken card rather than a failed request.
-- **Two decks cannot show a card at all.** arXiv sends no CORS header, so the
-  papers fetch always fails, and Open Library answers the books adapter's default
-  `q=*` with 422. The nightly run reports both pages as passing, because an error
-  state is one of the states it accepts. Filed as
+- **A failed source looks like a blank card.** `movies-tmdb` without a key draws
+  a full white, empty card above its error line and Retry button. axe passes that
+  state — it is labelled and legible — but a person reads a broken card rather
+  than a failed request.
+- **Two decks could not show a card at all — both fixed the same day.** arXiv
+  sends no CORS header, so the papers fetch always failed; `papers-html` now goes
+  through a Vite route that runs the adapter in Node, the shape `movies-tmdb`
+  already used. Open Library answered the books adapter's default `q=*` with 422;
+  the adapter now browses `subject:fiction` when there is no query. The nightly
+  run reported both pages as passing either way, because an error state is one of
+  the states it accepts. Filed as
   [#100](https://github.com/JoeyHammoth/Swipeline/issues/100).
-- **The React preview is a second full card.** `.swl-preview` shares the card's
-  surface and stays in flow, so `recipes-react` shows the next recipe in full
-  beneath the current one, and a long card pushes the actions below the fold. It
-  is `aria-hidden` and `inert`, so nothing announces it. Filed as
+- **The React preview was a second full card — fixed.** `.swl-preview` shared the
+  card's surface and stayed in flow, so `recipes-react` showed the next recipe in
+  full beneath the current one, and a long card pushed the actions below the fold.
+  It is now clipped to a faded 4.5rem peek; it stays `aria-hidden` and `inert`, so
+  nothing announces it. Filed as
   [#101](https://github.com/JoeyHammoth/Swipeline/issues/101).
 - **Forced colours survive.** The card keeps a visible boundary and legible text;
   the disabled Undo label takes the platform's disabled colour (dark red in

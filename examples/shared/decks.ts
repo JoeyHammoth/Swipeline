@@ -1,7 +1,13 @@
 import { createArxivAdapter } from '@swipeline/adapter-arxiv'
 import { createOpenLibraryAdapter } from '@swipeline/adapter-openlibrary'
 import { createTheMealDbAdapter } from '@swipeline/adapter-themealdb'
-import { createEngine, type Engine, type EngineConfig, type EventStore } from '@swipeline/core'
+import {
+  createEngine,
+  type Engine,
+  type EngineConfig,
+  type EventStore,
+  type SourceAdapter,
+} from '@swipeline/core'
 
 /**
  * Every example builds its deck here, so a config change needed by only one
@@ -40,7 +46,18 @@ export function createRecipesDeck(options: DeckOptions = {}): Engine {
   )
 }
 
-export function createPapersDeck(options: DeckOptions = {}): Engine {
+/**
+ * `source` is for an app that cannot call arXiv itself: `papers-html` passes a
+ * route that runs the adapter in Node, because arXiv sends no CORS header. The
+ * deck config is still shared; only the transport differs.
+ */
+export function createPapersDeck(
+  options: DeckOptions & { source?: SourceAdapter<unknown> } = {},
+): Engine {
+  const source = options.source
+  if (source) {
+    return createDeck({ deckId: 'papers', actor: 'local-reader', source }, options)
+  }
   return createDeck(
     {
       deckId: 'papers',

@@ -1,4 +1,4 @@
-import type { Card } from '@swipeline/core'
+import { type Card, type SourceAdapter, safeParseCard } from '@swipeline/core'
 import { defineSwipeDeck } from '@swipeline/element'
 import { createPapersDeck } from '../../shared/decks'
 import './app.css'
@@ -74,6 +74,35 @@ function renderPaper(card: Card): Node {
   return wrapper
 }
 
+/**
+ * arXiv sends no CORS header, so the browser cannot read its feed. This source
+ * talks to the Vite route in `vite.config.ts`, which runs the adapter in Node and
+ * returns cards — the shape a deployed backend would take.
+ */
+const source: SourceAdapter<unknown> = {
+  id: 'arxiv-proxy',
+  capabilities: { pagination: 'offset', search: true },
+  attribution: { text: 'Powered by arXiv', url: 'https://arxiv.org', required: true },
+  async fetch(ctx) {
+    const url = new URL('/api/arxiv/cards', location.origin)
+    if (ctx.query) url.searchParams.set('query', ctx.query)
+    if (ctx.cursor) url.searchParams.set('cursor', ctx.cursor)
+    const init: RequestInit = ctx.signal ? { signal: ctx.signal } : {}
+    const response = await fetch(url, init)
+    if (!response.ok) {
+      const detail = (await response.json().catch(() => ({}))) as { error?: string }
+      throw new Error(detail.error ?? `arXiv proxy responded ${response.status}`)
+    }
+    const body = (await response.json()) as { cards?: unknown[]; nextCursor?: string }
+    const items = Array.isArray(body.cards) ? body.cards : []
+    return body.nextCursor === undefined ? { items } : { items, nextCursor: body.nextCursor }
+  },
+  normalize(raw) {
+    const parsed = safeParseCard(raw)
+    return parsed.success ? parsed.data : null
+  },
+}
+
 const root = document.getElementById('root')
 if (!root) throw new Error('The example markup is missing #root')
 
@@ -83,7 +112,7 @@ const deck = document.createElement('swipe-deck')
 deck.setAttribute('label', 'Paper deck')
 deck.renderCard = renderPaper
 
-const store = createPapersDeck()
+const store = createPapersDeck({ source })
 deck.store = store
 root.append(deck)
 store.dispatch({ type: 'refill' })

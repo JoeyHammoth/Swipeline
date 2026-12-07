@@ -7,6 +7,17 @@
   padding: var(--swl-space-4, 16px);
 }
 
+/* Depth, not a second card: the preview is a short, faded peek. At full height
+   in normal flow it read as a duplicate card, and a long one pushed the actions
+   below the fold. */
+.swl-preview {
+  box-sizing: border-box;
+  max-height: 4.5rem;
+  overflow: hidden;
+  opacity: 0.5;
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+
 .swl-card {
   transition: transform var(--swl-motion-slow, 220ms) ease-out;
   transform: translate(var(--swl-drag-x, 0), var(--swl-drag-y, 0))
