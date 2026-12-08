@@ -13,7 +13,13 @@ const BASE = '/Swipeline/'
  * conformance config starts the example app on 4173, and `pnpm audit:docs`
  * compares the fixture run's test count with the numbers on the audit page, so a
  * docs spec living there would change what that page has to claim.
+ *
+ * `DOCS_SERVE_BUILT` serves the site already in the working tree instead of
+ * building it. The tag-archive job builds the site and the archive from a tag
+ * itself; rebuilding here would archive the last commit over that copy and the
+ * archive specs would test a different ref from the one the job checked.
  */
+const built = Boolean(process.env.DOCS_SERVE_BUILT)
 export default defineConfig({
   testDir: './e2e/docs',
   fullyParallel: true,
@@ -52,10 +58,14 @@ export default defineConfig({
     // The static archive check runs in this chain rather than in the tests or in
     // CI alone: it reads the copy the build just made, so a local run covers it
     // too, and a broken archive stops the server instead of being served.
-    command: `pnpm docs:build && pnpm docs:archive --fallback-head && pnpm docs:archive:check && pnpm docs:preview --host ${HOST} --port ${PORT}`,
+    command: built
+      ? `pnpm docs:preview --host ${HOST} --port ${PORT}`
+      : `pnpm docs:build && pnpm docs:archive --fallback-head && pnpm docs:archive:check && pnpm docs:preview --host ${HOST} --port ${PORT}`,
     // A deploy sets this when a tag exists, and the fallback archive means `/v0/`
     // exists on every run here, so the current site advertises it on every run too
-    // rather than the nav link being tested only after a release.
+    // rather than the nav link being tested only after a release. In the
+    // `DOCS_SERVE_BUILT` mode the build is the caller's, so it is the caller's job
+    // to set this when it wants the nav entry.
     env: { DOCS_ARCHIVE_LINK: 'v0' },
     url: `http://${HOST}:${PORT}${BASE}`,
     reuseExistingServer: !process.env.CI,

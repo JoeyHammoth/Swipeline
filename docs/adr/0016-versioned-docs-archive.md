@@ -58,7 +58,9 @@ before there is anything to archive.
   page the tag has and the copy lost, or one left over from a different ref,
   fails too. That list also carries each page's title, heading list and a digest
   of the text its build wrote, and the checker compares the copy with them, so a
-  page swapped for a different one — or an older revision of it — fails as well. The docs suite's server runs it before it serves the site, and the
+  page swapped for a different one — or an older revision of it — fails as well.
+  Every link and asset under `/v0/` is resolved against the files the copy holds,
+  so a link whose target the copy does not have fails before a reader clicks it. The docs suite's server runs it before it serves the site, and the
   deploy runs it after the archive step (allowing the no-tag case, where there is
   nothing to check). A wrong `DOCS_BASE`, a partial copy and a stale page all fail
   there rather than on a reader's first click.

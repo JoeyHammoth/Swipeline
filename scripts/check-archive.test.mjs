@@ -3,7 +3,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { archivePages, checkArchive, pageProblems, rootUrls } from './check-archive.mjs'
+import {
+  archivePages,
+  archiveTarget,
+  checkArchive,
+  pageProblems,
+  rootUrls,
+} from './check-archive.mjs'
 import { pageTextDigest } from './docs-archive.mjs'
 
 const BASE = '/Swipeline/v0/'
@@ -12,7 +18,6 @@ const SITE_ROOT = '/Swipeline/'
 function page({ banner = true, label = 'v0.4.1', extra = '' } = {}) {
   return [
     '<!doctype html><html><head>',
-    `<link rel="stylesheet" href="${BASE}assets/style.css">`,
     '<title>Config | Swipeline</title>',
     '</head><body>',
     banner
@@ -49,7 +54,7 @@ function pageEntry(
 /** The page list for a fixture copy, one entry per built page but the 404. */
 function pageEntries(pages) {
   return Object.keys(pages)
-    .filter((path) => path !== '404.html')
+    .filter((path) => path.endsWith('.html') && path !== '404.html')
     .map((path) => pageEntry(path, pages[path]))
 }
 
@@ -90,6 +95,20 @@ test('collects only root-absolute URLs', () => {
   const html =
     '<link href="/Swipeline/v0/assets/a.css"><img src="https://cdn.example/a.png"><a href="#top">x</a><script src="//example/b.js"></script>'
   assert.deepEqual(rootUrls(html), ['/Swipeline/v0/assets/a.css'])
+})
+
+test('resolves a link to the file inside the archive it names', () => {
+  assert.equal(archiveTarget('/Swipeline/v0/', BASE), 'index.html')
+  assert.equal(archiveTarget('/Swipeline/v0/adapters/', BASE), 'adapters/index.html')
+  assert.equal(archiveTarget('/Swipeline/v0/reference/config', BASE), 'reference/config.html')
+  assert.equal(
+    archiveTarget('/Swipeline/v0/reference/config.html#usage', BASE),
+    'reference/config.html',
+  )
+  assert.equal(archiveTarget('/Swipeline/v0/assets/style.css?v=1', BASE), 'assets/style.css')
+  // A version is a page name, not a file extension.
+  assert.equal(archiveTarget('/Swipeline/v0/releases/0.4.1', BASE), 'releases/0.4.1.html')
+  assert.equal(archiveTarget('/Swipeline/reference/config', BASE), null)
 })
 
 test('accepts a page that carries the banner and stays inside the archive', () => {
@@ -154,6 +173,38 @@ test('accepts the generated 404 page, which has no markdown to carry a banner', 
       assert.deepEqual(problems, [])
     },
     { '404.html': '<!doctype html><h1>Not found</h1>', 'index.html': page() },
+  )
+})
+
+test('fails a link to a page the archive does not have', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'index.html')}: /Swipeline/v0/guides/missing points at guides/missing.html, which the archive does not have`,
+      ])
+    },
+    {
+      'index.html': page({ extra: '<a href="/Swipeline/v0/guides/missing">Guide</a>' }),
+      'reference/config.html': page(),
+    },
+  )
+})
+
+test('accepts a link to a page and an asset the archive has', () => {
+  withFixture(
+    (root) => {
+      assert.deepEqual(checkArchive({ dir: root, base: BASE }).problems, [])
+    },
+    {
+      'index.html': page({
+        extra:
+          '<a href="/Swipeline/v0/reference/config#usage">Config</a>' +
+          '<link rel="preload" href="/Swipeline/v0/assets/style.css">',
+      }),
+      'reference/config.html': page(),
+      'assets/style.css': 'body{color:red}',
+    },
   )
 })
 

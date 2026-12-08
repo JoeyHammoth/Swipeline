@@ -160,8 +160,13 @@ does not, a page left over from an earlier ref, or an empty copy all fail the st
 rather than a reader's first click. Each page's `<title>` and headings are
 compared with the markdown that built it, and its text with the text its own build
 wrote, so a copy of the wrong page — or an older revision of the right one —
-fails like a missing one. It reports the count as well — 75 pages, one per
-markdown page, on the last build. Forced colours
+fails like a missing one. Every link and asset under `/v0/` is resolved against
+the files the copy holds as well, so a page pointing at something the archive does
+not have fails here rather than on a reader's click. It reports the count as well
+— 75 pages, one per markdown page, on the last build. Each engine's docs run keeps
+its own report, and `pnpm audit:docs --docs` compares Chromium's with the count on
+this page while `--docs-webkit` compares the WebKit one, so the suite must be that
+size in both. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the
 dialog and the phone menu still work, and the forced-colours scan leaves out
 `color-contrast`, because the system owns the palette and axe then compares the

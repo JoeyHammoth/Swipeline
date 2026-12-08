@@ -284,6 +284,54 @@ test('fails when there is no docs run report to compare against', () => {
   })
 })
 
+test('accepts a WebKit docs run that matches the page', () => {
+  withFixture((root) => {
+    assert.deepEqual(checkAuditDocs(root, { report: docsReport(), docsWebkit: true }).problems, [])
+  })
+})
+
+test('fails when the WebKit docs run executed a different number of tests', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({ expected: 38 }),
+      docsWebkit: true,
+    })
+    assert.deepEqual(problems, [
+      'docs/reference/a11y-audit.md records 36 tests in the docs suite; the WebKit docs run executed 38',
+    ])
+  })
+})
+
+test('names a test the WebKit docs run skipped', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({
+        expected: 35,
+        skipped: 1,
+        specs: [
+          {
+            title: 'the home page renders and lists the site sections',
+            file: 'docs-site.spec.ts',
+            tests: [{ status: 'skipped' }],
+          },
+        ],
+      }),
+      docsWebkit: true,
+    })
+    assert.deepEqual(problems, [
+      'docs WebKit run: "the home page renders and lists the site sections" (docs-site.spec.ts) skipped; nothing in the docs suite skips',
+    ])
+  })
+})
+
+test('fails when there is no WebKit docs report to compare against', () => {
+  withFixture((root) => {
+    assert.deepEqual(checkAuditDocs(root, { docsWebkit: true }).problems, [
+      'no docs WebKit run report to compare; run the WebKit docs config first',
+    ])
+  })
+})
+
 test('fails when the page records no docs counts', () => {
   withFixture(
     (root) => {

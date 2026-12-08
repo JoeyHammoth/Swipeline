@@ -14,6 +14,7 @@
  *   pnpm audit:docs --webkit     # after `pnpm e2e:webkit`
  *   pnpm audit:docs --examples   # after `pnpm e2e:examples`
  *   pnpm audit:docs --docs       # after `pnpm e2e:docs`
+ *   pnpm audit:docs --docs-webkit # after the WebKit half of `pnpm e2e:docs`
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -28,6 +29,7 @@ const REPORTS = {
   webkit: 'test-results/audit-webkit.json',
   examples: 'test-results/audit-examples.json',
   docs: 'test-results/audit-docs-site.json',
+  docsWebkit: 'test-results/audit-docs-site-webkit.json',
 }
 
 /** Every backticked token on the line that lists the axe tag set. */
@@ -134,11 +136,11 @@ function runStats(report) {
  */
 export function checkAuditDocs(
   root,
-  { report, examples = false, docs = false, webkit = false } = {},
+  { report, examples = false, docs = false, docsWebkit = false, webkit = false } = {},
 ) {
   const problems = []
   const markdown = readFileSync(join(root, DOC), 'utf8')
-  const suite = docs ? 'docs' : examples ? 'example' : 'fixture'
+  const suite = docs || docsWebkit ? 'docs' : examples ? 'example' : 'fixture'
 
   const tags = claimedTags(markdown)
   const axeTags = codedTags(readFileSync(join(root, AXE), 'utf8'))
@@ -214,35 +216,42 @@ export function checkAuditDocs(
 
   // The docs site has its own suite and its own report; it records a size rather
   // than fixture counts, and it builds its own archive, so no test in it has a
-  // reason to skip.
-  if (docs) {
+  // reason to skip. The suite runs in Chromium and WebKit, so each engine's report
+  // is compared with the same count the page records.
+  if (docs || docsWebkit) {
+    const label = docsWebkit ? 'docs WebKit run' : 'docs run'
+    const run = docsWebkit ? 'the WebKit docs run' : 'the docs run'
     const claimed = number(markdown, /(\d+) tests in the docs suite/)
     if (claimed === undefined) {
-      problems.push(`${DOC}: no "N tests in the docs suite" result to compare the docs run against`)
+      problems.push(`${DOC}: no "N tests in the docs suite" result to compare ${run} against`)
     }
     if (!report) {
-      problems.push('no docs run report to compare; run pnpm e2e:docs first')
+      problems.push(
+        docsWebkit
+          ? 'no docs WebKit run report to compare; run the WebKit docs config first'
+          : 'no docs run report to compare; run pnpm e2e:docs first',
+      )
       return { problems }
     }
 
     const stats = runStats(report)
     if (stats.unexpected > 0) {
-      problems.push(`docs run: ${stats.unexpected} test${stats.unexpected === 1 ? '' : 's'} failed`)
+      problems.push(`${label}: ${stats.unexpected} test${stats.unexpected === 1 ? '' : 's'} failed`)
     }
     // A skip is named rather than counted: the count says nothing about which
     // test sat the run out, and the archive the suite needs is built every run.
     const skipped = skippedTests(report)
     if (stats.skipped > skipped.length) {
-      problems.push(`docs run: ${stats.skipped} tests skipped; nothing in the docs suite skips`)
+      problems.push(`${label}: ${stats.skipped} tests skipped; nothing in the docs suite skips`)
     }
     for (const test of skipped) {
       problems.push(
-        `docs run: "${test.title}" (${test.file}) skipped; nothing in the docs suite skips`,
+        `${label}: "${test.title}" (${test.file}) skipped; nothing in the docs suite skips`,
       )
     }
     if (claimed !== undefined && stats.expected + stats.skipped !== claimed) {
       problems.push(
-        `${DOC} records ${claimed} tests in the docs suite; the docs run executed ${stats.expected + stats.skipped}`,
+        `${DOC} records ${claimed} tests in the docs suite; ${run} executed ${stats.expected + stats.skipped}`,
       )
     }
     return { problems }
@@ -299,28 +308,38 @@ function readReport(path) {
 function main() {
   const args = process.argv.slice(2)
   const unknown = args.filter(
-    (arg) => arg !== '--examples' && arg !== '--docs' && arg !== '--webkit',
+    (arg) => !['--examples', '--docs', '--docs-webkit', '--webkit'].includes(arg),
   )
   if (unknown.length > 0) {
     console.error(`Unknown argument${unknown.length === 1 ? '' : 's'}: ${unknown.join(' ')}`)
-    console.error('Usage: pnpm audit:docs [--webkit|--examples|--docs]')
+    console.error('Usage: pnpm audit:docs [--webkit|--examples|--docs|--docs-webkit]')
     process.exit(2)
   }
 
   const webkit = args.includes('--webkit')
   const examples = args.includes('--examples')
   const docs = args.includes('--docs')
-  if ([webkit, examples, docs].filter(Boolean).length > 1) {
-    console.error('Use one of --webkit, --examples or --docs.')
+  const docsWebkit = args.includes('--docs-webkit')
+  if ([webkit, examples, docs, docsWebkit].filter(Boolean).length > 1) {
+    console.error('Use one of --webkit, --examples, --docs or --docs-webkit.')
     process.exit(2)
   }
-  const suite = docs ? 'docs' : webkit ? 'webkit' : examples ? 'examples' : 'fixtures'
+  const suite = docsWebkit
+    ? 'docsWebkit'
+    : docs
+      ? 'docs'
+      : webkit
+        ? 'webkit'
+        : examples
+          ? 'examples'
+          : 'fixtures'
   const report = readReport(join(process.cwd(), REPORTS[suite]))
   const { problems } = checkAuditDocs(process.cwd(), {
     ...(report ? { report } : {}),
     webkit,
     examples,
     docs,
+    docsWebkit,
   })
 
   if (problems.length > 0) {
@@ -329,6 +348,12 @@ function main() {
     process.exit(1)
   }
 
+  if (docsWebkit) {
+    console.log(
+      'Audit docs match the WebKit docs run: the run executed the tests the page records, and skipped none.',
+    )
+    return
+  }
   if (docs) {
     console.log(
       'Audit docs match the docs suite: the run executed the tests the page records, and skipped none.',
