@@ -118,6 +118,26 @@ function skippedTests(report) {
   return skipped
 }
 
+/**
+ * Every test in a report as `file::title`, with a repeated title counted rather
+ * than collapsed: two engines can run the same number of tests and still not have
+ * run the same ones.
+ */
+function testNames(report) {
+  const names = new Map()
+  const walk = (suites = []) => {
+    for (const suite of suites) {
+      for (const spec of suite.specs ?? []) {
+        const key = `${spec.file ?? suite.file ?? '?'}::${spec.title}`
+        names.set(key, (names.get(key) ?? 0) + 1)
+      }
+      walk(suite.suites ?? [])
+    }
+  }
+  walk(report?.suites)
+  return names
+}
+
 /** What Playwright's JSON reporter says a run did. */
 function runStats(report) {
   const stats = report?.stats ?? {}
@@ -136,7 +156,7 @@ function runStats(report) {
  */
 export function checkAuditDocs(
   root,
-  { report, examples = false, docs = false, docsWebkit = false, webkit = false } = {},
+  { report, chromium, examples = false, docs = false, docsWebkit = false, webkit = false } = {},
 ) {
   const problems = []
   const markdown = readFileSync(join(root, DOC), 'utf8')
@@ -217,7 +237,8 @@ export function checkAuditDocs(
   // The docs site has its own suite and its own report; it records a size rather
   // than fixture counts, and it builds its own archive, so no test in it has a
   // reason to skip. The suite runs in Chromium and WebKit, so each engine's report
-  // is compared with the same count the page records.
+  // is compared with the same count the page records, and the WebKit run with the
+  // Chromium one test for test: the same size is not the same suite.
   if (docs || docsWebkit) {
     const label = docsWebkit ? 'docs WebKit run' : 'docs run'
     const run = docsWebkit ? 'the WebKit docs run' : 'the docs run'
@@ -253,6 +274,30 @@ export function checkAuditDocs(
       problems.push(
         `${DOC} records ${claimed} tests in the docs suite; ${run} executed ${stats.expected + stats.skipped}`,
       )
+    }
+    // A WebKit config that excluded one spec and gained another would match the
+    // page's count and read as a passing run in both engines; naming the tests
+    // both reports hold is what makes "the same suite" true rather than plausible.
+    if (docsWebkit) {
+      if (!chromium) {
+        problems.push(
+          'no Chromium docs report to compare the WebKit run with; run pnpm e2e:docs first',
+        )
+        return { problems }
+      }
+      const webkitNames = testNames(report)
+      const chromiumNames = testNames(chromium)
+      const onlyIn = (left, right, engine, other) => {
+        for (const [key, count] of left) {
+          if ((right.get(key) ?? 0) >= count) continue
+          const [file, ...title] = key.split('::')
+          problems.push(
+            `${label}: "${title.join('::')}" (${file}) ran in ${engine} but not in ${other}`,
+          )
+        }
+      }
+      onlyIn(chromiumNames, webkitNames, 'Chromium', 'WebKit')
+      onlyIn(webkitNames, chromiumNames, 'WebKit', 'Chromium')
     }
     return { problems }
   }
@@ -334,8 +379,11 @@ function main() {
           ? 'examples'
           : 'fixtures'
   const report = readReport(join(process.cwd(), REPORTS[suite]))
+  // The WebKit run is checked against the Chromium one, so it needs both.
+  const chromium = docsWebkit ? readReport(join(process.cwd(), REPORTS.docs)) : undefined
   const { problems } = checkAuditDocs(process.cwd(), {
     ...(report ? { report } : {}),
+    ...(chromium ? { chromium } : {}),
     webkit,
     examples,
     docs,
@@ -350,7 +398,7 @@ function main() {
 
   if (docsWebkit) {
     console.log(
-      'Audit docs match the WebKit docs run: the run executed the tests the page records, and skipped none.',
+      'Audit docs match the WebKit docs run: it ran the same tests as the Chromium run, the number the page records, and skipped none.',
     )
     return
   }

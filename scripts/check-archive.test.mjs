@@ -7,6 +7,8 @@ import {
   archivePages,
   archiveTarget,
   checkArchive,
+  localFragments,
+  pageAnchors,
   pageProblems,
   rootUrls,
 } from './check-archive.mjs'
@@ -202,6 +204,85 @@ test('accepts a link to a page and an asset the archive has', () => {
           '<a href="/Swipeline/v0/reference/config#usage">Config</a>' +
           '<link rel="preload" href="/Swipeline/v0/assets/style.css">',
       }),
+      'reference/config.html': page({ extra: '<h3 id="usage">Usage</h3>' }),
+      'assets/style.css': 'body{color:red}',
+    },
+  )
+})
+
+test('collects the ids a fragment can land on', () => {
+  assert.deepEqual(
+    [...pageAnchors('<h2 id="usage">Usage</h2><div id="caf%C3%A9"></div><span class="x">y</span>')],
+    ['usage', 'café'],
+  )
+})
+
+test('collects the fragments a page links inside itself', () => {
+  const html = '<a href="#usage">Usage</a><a href="#">Top</a><a href="/v0/other#x">Other</a>'
+  assert.deepEqual(localFragments(html), ['usage'])
+})
+
+test('fails a link whose fragment names no anchor on the page it names', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'index.html')}: /Swipeline/v0/reference/config#usage points at #usage, which reference/config.html has no anchor for`,
+      ])
+    },
+    {
+      'index.html': page({ extra: '<a href="/Swipeline/v0/reference/config#usage">Usage</a>' }),
+      'reference/config.html': page(),
+    },
+  )
+})
+
+test('accepts a link whose fragment lands on an element of the page it names', () => {
+  withFixture(
+    (root) => {
+      assert.deepEqual(checkArchive({ dir: root, base: BASE }).problems, [])
+    },
+    {
+      'index.html': page({ extra: '<a href="/Swipeline/v0/reference/config#usage">Usage</a>' }),
+      'reference/config.html': page({ extra: '<h3 id="usage">Usage</h3>' }),
+    },
+  )
+})
+
+test('fails an in-page fragment that names no anchor on the page itself', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'index.html')}: #known-gaps points at an anchor this page does not carry`,
+      ])
+    },
+    { 'index.html': page({ extra: '<a href="#known-gaps">Known gaps</a>' }) },
+  )
+})
+
+test('does not look for an anchor on a page the archive does not have', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'index.html')}: /Swipeline/v0/guides/missing#usage points at guides/missing.html, which the archive does not have`,
+      ])
+    },
+    {
+      'index.html': page({ extra: '<a href="/Swipeline/v0/guides/missing#usage">Usage</a>' }),
+      'reference/config.html': page(),
+    },
+  )
+})
+
+test('does not read a fragment on an asset as an anchor', () => {
+  withFixture(
+    (root) => {
+      assert.deepEqual(checkArchive({ dir: root, base: BASE }).problems, [])
+    },
+    {
+      'index.html': page({ extra: '<a href="/Swipeline/v0/assets/style.css#layers">Style</a>' }),
       'reference/config.html': page(),
       'assets/style.css': 'body{color:red}',
     },

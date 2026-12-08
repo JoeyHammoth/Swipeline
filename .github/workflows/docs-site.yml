@@ -12,7 +12,9 @@ name: Docs site
 # before that step, in Safari's engine too. The second job builds the archive the
 # way a deploy does — from a tag, not from the last commit — because the site job
 # above uses the suite's HEAD fallback and the tag path would otherwise go
-# unexercised until the first release.
+# unexercised until the first release. It drives that copy in both engines for the
+# same reason: the archive is a second build, and one engine's run says nothing
+# about the other's.
 on:
   push:
     branches: [main]
@@ -154,14 +156,20 @@ jobs:
         run: |
           grep -q '"ref": "v0.99.99"' docs/.vitepress/dist/v0/.archive.json
 
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Chromium and WebKit
+        run: pnpm exec playwright install --with-deps chromium webkit
 
-      # The site job's browser run covers a HEAD snapshot; this one drives the very
-      # copy built from the tag, served the way a deploy serves it. The archive spec
-      # reads the tag list itself, so it expects this archive's label.
-      - name: The archived pages in a browser
+      # The site job's browser run covers a HEAD snapshot; these drive the very copy
+      # built from the tag, served the way a deploy serves it, in both engines. The
+      # archive spec reads the tag list itself, so it expects this archive's label.
+      - name: The archived pages in Chromium
         env:
           DOCS_SERVE_BUILT: "1"
           DOCS_ARCHIVE_LINK: v0
         run: pnpm exec playwright test --config playwright.docs.config.ts docs-archive.spec.ts
+
+      - name: The archived pages in WebKit
+        env:
+          DOCS_SERVE_BUILT: "1"
+          DOCS_ARCHIVE_LINK: v0
+        run: pnpm exec playwright test --config playwright.docs.webkit.config.ts docs-archive.spec.ts

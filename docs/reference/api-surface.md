@@ -9,7 +9,7 @@ this page is the current classification, and the review that produced it.
 | **Contract** | Named in [the contracts](/architecture/contracts) or taught by a guide as how to use the package. Covered by [the stability policy](/reference/stability); a change needs an RFC and a `breaking` label. |
 | **Supported** | Types, option objects, errors and helpers that make a contract usable. Same stability; a change needs a changeset and, if it breaks compatibility, a `breaking` label — not an RFC. |
 | **Internal** | Exported for tests, fixtures, the CLI's dispatcher or the scaffolder's data. May change in any release without notice. Not taught anywhere. |
-| **Decision** | Fits none of the above, or a consumer would plausibly reach for it. Listed under [Decisions](#decisions); it stays unresolved until one is recorded. |
+| **Decision** | Fits none of the above, or a consumer would plausibly reach for it. Listed under [Decisions](#recorded-decisions); it stays unresolved until one is recorded. |
 
 ## How a symbol gets classified
 

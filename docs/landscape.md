@@ -37,7 +37,7 @@ its ranking, keeping Swipeline's card schema, UI bindings and local history.
 ## Where this analysis comes from
 
 A landscape check in November 2026, summarised in
-[§1 of the design plan](/swipeline-design-and-implementation-plan#1-the-gap-what-exists-and-what-is-missing).
+[§1 of the design plan](/swipeline-design-and-implementation-plan#_1-the-gap-what-exists-and-what-is-missing).
 It is evidence, not proof: absence of a comparable project in a search is not
 evidence that none exists.
 

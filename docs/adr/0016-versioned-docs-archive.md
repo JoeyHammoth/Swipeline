@@ -60,7 +60,9 @@ before there is anything to archive.
   of the text its build wrote, and the checker compares the copy with them, so a
   page swapped for a different one — or an older revision of it — fails as well.
   Every link and asset under `/v0/` is resolved against the files the copy holds,
-  so a link whose target the copy does not have fails before a reader clicks it. The docs suite's server runs it before it serves the site, and the
+  and every `#fragment` against the ids of the page it lands on, so a link whose
+  target the copy does not have — or whose anchor the page lost — fails before a
+  reader clicks it. The docs suite's server runs it before it serves the site, and the
   deploy runs it after the archive step (allowing the no-tag case, where there is
   nothing to check). A wrong `DOCS_BASE`, a partial copy and a stale page all fail
   there rather than on a reader's first click.
@@ -115,3 +117,7 @@ asserts the copy's `.archive.json` names that tag as its ref. The tag is the new
 `v0.*` in that clone, so the job runs the deploy's own selection. From the first
 release tag on, adding a tag changes nothing: the job keeps using the placeholder
 it creates, and a deploy keeps taking the newest real tag.
+
+The job then drives that copy with the archive specs in Chromium and WebKit. The
+archive is a second build served at a base of its own, and one engine's run says
+nothing about the other's, so the copy a deploy publishes is exercised in both.

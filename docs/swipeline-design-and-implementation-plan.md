@@ -6,35 +6,40 @@
 |---|---|
 | **Status** | Draft v0.3 (M0 resolutions: research verification, ADRs, architecture contracts and resolved open questions — see [decisions](decisions/open-questions.md)) |
 | **Date** | 2026-11-24 |
-| **Working name** | Swipeline (see [section 17](#17-naming) for alternatives and the name-check checklist) |
-| **Proposed license** | Apache-2.0 (see [section 10](#10-open-source-project-setup)) |
+| **Working name** | Swipeline (see [section 17](#_17-naming) for alternatives and the name-check checklist) |
+| **Proposed license** | Apache-2.0 (see [section 10](#_10-open-source-project-setup)) |
 | **Primary language** | TypeScript (ESM-first) |
 | **Docs** | VitePress, deployed to GitHub Pages via GitHub Actions |
 
 ## Table of contents
 
-0. [TL;DR](#0-tldr)
-1. [The gap: what exists and what is missing](#1-the-gap-what-exists-and-what-is-missing)
-2. [Vision, goals and non-goals](#2-vision-goals-and-non-goals)
-3. [Form factor: what should it be?](#3-form-factor-what-should-it-be)
-4. [Language and tech stack](#4-language-and-tech-stack)
-5. [Architecture](#5-architecture)
-   - [5.8.1 Making it framework-agnostic](#581-making-it-framework-agnostic)
-6. [Package layout](#6-package-layout)
-7. [Using it in a project](#7-using-it-in-a-project)
-8. [Configurability, modularity and extension points](#8-configurability-modularity-and-extension-points)
-9. [Sharing: decks, adapters, history](#9-sharing-decks-adapters-history)
-10. [Open source project setup](#10-open-source-project-setup)
-    - [10.6 Repository security settings checklist](#106-repository-security-settings-checklist)
-11. [CI/CD with GitHub Actions](#11-cicd-with-github-actions)
-12. [Documentation site on GitHub Pages](#12-documentation-site-on-github-pages)
-13. [Testing and evaluation strategy](#13-testing-and-evaluation-strategy)
-14. [What it looks like](#14-what-it-looks-like)
-15. [Roadmap and milestones](#15-roadmap-and-milestones)
-16. [Risks and mitigations](#16-risks-and-mitigations)
-17. [Naming](#17-naming)
-18. [Open questions and decisions needed](#18-open-questions-and-decisions-needed)
-19. [References](#19-references)
+<!-- VitePress slugifies these headings and prefixes the ones that start with a
+number, so `## 3. Form factor` becomes `#_3-form-factor-what-should-it-be`.
+`pnpm docs:archive:check` resolves every fragment against the built page, so a
+link that drifts from the heading fails CI. -->
+
+0. [TL;DR](#_0-tl-dr)
+1. [The gap: what exists and what is missing](#_1-the-gap-what-exists-and-what-is-missing)
+2. [Vision, goals and non-goals](#_2-vision-goals-and-non-goals)
+3. [Form factor: what should it be?](#_3-form-factor-what-should-it-be)
+4. [Language and tech stack](#_4-language-and-tech-stack)
+5. [Architecture](#_5-architecture)
+   - [5.8.1 Making it framework-agnostic](#_5-8-1-making-it-framework-agnostic)
+6. [Package layout](#_6-package-layout)
+7. [Using it in a project](#_7-using-it-in-a-project)
+8. [Configurability, modularity and extension points](#_8-configurability-modularity-and-extension-points)
+9. [Sharing: decks, adapters, history](#_9-sharing-decks-adapters-history)
+10. [Open source project setup](#_10-open-source-project-setup)
+    - [10.6 Repository security settings checklist](#_10-6-repository-security-settings-checklist)
+11. [CI/CD with GitHub Actions](#_11-ci-cd-with-github-actions)
+12. [Documentation site on GitHub Pages](#_12-documentation-site-on-github-pages)
+13. [Testing and evaluation strategy](#_13-testing-and-evaluation-strategy)
+14. [What it looks like](#_14-what-it-looks-like)
+15. [Roadmap and milestones](#_15-roadmap-and-milestones)
+16. [Risks and mitigations](#_16-risks-and-mitigations)
+17. [Naming](#_17-naming)
+18. [Open questions and decisions needed](#_18-open-questions-and-decisions-needed)
+19. [References](#_19-references)
 
 ---
 

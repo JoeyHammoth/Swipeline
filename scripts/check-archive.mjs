@@ -11,8 +11,9 @@
  * left over from a different ref. This walks the built HTML, compares it with the
  * page list `docs:archive` wrote from the archived markdown, and fails on any of
  * those. A link or asset under the archive's base is resolved against the files the
- * copy actually holds, so a page whose link lost its target fails here rather than
- * on a reader's click. It also compares each page's `<title>` and headings with the markdown that
+ * copy actually holds, and a `#fragment` against the ids of the page it names, so a
+ * page whose link lost its target or its anchor fails here rather than on a
+ * reader's click. It also compares each page's `<title>` and headings with the markdown that
  * built it, and its text with the text the build wrote into it, so a copy that is
  * really another page — or an older revision of the right one — is caught here too.
  * It never builds anything, so it is cheap enough to run beside the deploy and
@@ -111,6 +112,41 @@ export function archiveTarget(url, base) {
   return FILE_EXTENSIONS.has(extname(path).toLowerCase()) ? path : `${path}.html`
 }
 
+/** A fragment's own percent-encoding, as the page shows it; leave an undecodable one alone. */
+function decodeAnchor(value) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+/**
+ * Every element id a built page carries, which is what a fragment can land on. A
+ * heading's permalink, a `{#custom-id}` on a heading and an id written into an HTML
+ * block are all here; a fragment that names none of them lands nowhere.
+ */
+export function pageAnchors(html) {
+  return new Set([...html.matchAll(/\sid="([^"]*)"/g)].map((match) => decodeAnchor(match[1])))
+}
+
+/** The fragment a URL names, decoded; null when it names none or an empty one. */
+function fragmentOf(url) {
+  const index = url.indexOf('#')
+  if (index === -1) return null
+  const fragment = url.slice(index + 1)
+  return fragment ? decodeAnchor(fragment) : null
+}
+
+/**
+ * The in-page fragments a page links (`href="#usage"`). They do not appear in
+ * `rootUrls`, which wants a root-absolute URL, and they resolve against the page
+ * that carries them.
+ */
+export function localFragments(html) {
+  return [...html.matchAll(/href="#([^"]+)"/g)].map((match) => decodeAnchor(match[1]))
+}
+
 /**
  * The root-absolute URLs a page loads or links, which are the ones a wrong base
  * breaks. Protocol-relative URLs (`//cdn.example/…`) are not root-absolute on this
@@ -128,25 +164,47 @@ export function rootUrls(html) {
  * banner's back-link names on purpose: the page it came from may no longer exist
  * in the current docs, so leading out of the archive is the only honest target.
  * `files` is the set of files the copy holds, relative to the archive root; when it
- * is given, a link under the base has to name one of them.
+ * is given, a link under the base has to name one of them. `anchors` maps each of
+ * those files to the element ids its page carries and `page` is the page being
+ * checked; with both, a fragment has to land on an id — on the page it names, or on
+ * the page itself for an in-page `#…` link — rather than on nothing.
  */
-export function pageProblems(html, { base, siteRoot, files }) {
+export function pageProblems(html, { base, siteRoot, files, anchors, page }) {
   const problems = []
   if (!html.includes('class="version-banner"')) {
     problems.push('has no archive banner')
   } else if (!/Archived docs for <strong>v0\.\d/.test(html)) {
     problems.push('the banner does not name a v0.x snapshot')
   }
-  for (const url of rootUrls(html)) {
+  const own = anchors && page ? anchors.get(page) : undefined
+  if (anchors && own) {
+    for (const fragment of new Set(localFragments(html))) {
+      if (!own.has(fragment)) {
+        problems.push(`#${fragment} points at an anchor this page does not carry`)
+      }
+    }
+  }
+  // The same link can appear twice in one page's chrome and content; one report
+  // of a broken one is enough.
+  for (const url of new Set(rootUrls(html))) {
     if (url === siteRoot) continue
     if (!url.startsWith(base)) {
       problems.push(`${url} is outside the archive (expected ${base})`)
       continue
     }
-    if (!files) continue
+    if (!files && !anchors) continue
     const target = archiveTarget(url, base)
-    if (target && !files.has(target)) {
+    if (!target) continue
+    if (files && !files.has(target)) {
       problems.push(`${url} points at ${target}, which the archive does not have`)
+      continue
+    }
+    // A fragment on a file (a stylesheet, an image) names a part of it that this
+    // check cannot read; only a page's ids are anchors.
+    const fragment = fragmentOf(url)
+    const ids = fragment && target.endsWith('.html') ? anchors?.get(target) : undefined
+    if (fragment && ids && !ids.has(fragment)) {
+      problems.push(`${url} points at #${fragment}, which ${target} has no anchor for`)
     }
   }
   return problems
@@ -295,8 +353,9 @@ export function pageSetProblems(dir, pages, { ref, pages: expected }) {
 /**
  * Compare the built archive with what a reader is promised: a page per build, a
  * banner on every one, no asset or link that leaves `/v0/` for the current site —
- * except the banner's own way back — and no link under `/v0/` that names a file the
- * copy does not have.
+ * except the banner's own way back — no link under `/v0/` that names a file the copy
+ * does not have, and no `#fragment`, on a link or inside a page, that names no
+ * element the page it lands on carries.
  *
  * `allowMissing` is for a deploy before the first `v0.*` tag exists: there is no
  * archive to check, and that is the designed state rather than a failure.
@@ -319,6 +378,15 @@ export function checkArchive({
   const pages = archivePages(dir).filter((page) => basename(page) !== '404.html')
   // Every file, not only the pages: a link resolves to whichever one it names.
   const files = new Set(archiveFiles(dir).map((path) => relative(dir, path).split(sep).join('/')))
+  const sources = new Map(pages.map((page) => [page, readFileSync(page, 'utf8')]))
+  // What a fragment in the copy can land on, per page, read once for the whole
+  // copy rather than per link.
+  const anchors = new Map(
+    [...sources].map(([page, html]) => [
+      relative(dir, page).split(sep).join('/'),
+      pageAnchors(html),
+    ]),
+  )
   const problems = []
   if (pages.length === 0) problems.push(`${dir}: the archive holds no pages`)
 
@@ -338,12 +406,13 @@ export function checkArchive({
 
   const siteRoot = base.replace(/v0\/$/, '')
   for (const page of pages) {
-    const html = readFileSync(page, 'utf8')
-    for (const problem of pageProblems(html, { base, siteRoot, files }))
+    const html = sources.get(page)
+    const name = relative(dir, page).split(sep).join('/')
+    for (const problem of pageProblems(html, { base, siteRoot, files, anchors, page: name }))
       problems.push(`${page}: ${problem}`)
     // A page the markdown does not have is already named by the page-set check;
     // there is no expectation to compare it with here.
-    const entry = expected?.get(relative(dir, page).split(sep).join('/'))
+    const entry = expected?.get(name)
     if (entry) {
       for (const problem of contentProblems(html, entry)) problems.push(`${page}: ${problem}`)
     }
@@ -374,7 +443,7 @@ function main() {
     return
   }
   console.log(
-    `The archive holds ${pages.length} pages, one per markdown page at ${manifest?.ref ?? 'the archived ref'}: each names its v0.x snapshot, matches the title and headings of its markdown, holds the text its build wrote, and keeps its assets and links inside /v0/, where every one of them resolves.`,
+    `The archive holds ${pages.length} pages, one per markdown page at ${manifest?.ref ?? 'the archived ref'}: each names its v0.x snapshot, matches the title and headings of its markdown, holds the text its build wrote, and keeps its assets and links inside /v0/, where every one of them resolves and every fragment lands on an element the page it names carries.`,
   )
 }
 

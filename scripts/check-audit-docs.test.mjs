@@ -284,9 +284,16 @@ test('fails when there is no docs run report to compare against', () => {
   })
 })
 
-test('accepts a WebKit docs run that matches the page', () => {
+test('accepts a WebKit docs run that matches the page and the Chromium run', () => {
   withFixture((root) => {
-    assert.deepEqual(checkAuditDocs(root, { report: docsReport(), docsWebkit: true }).problems, [])
+    assert.deepEqual(
+      checkAuditDocs(root, {
+        report: docsReport(),
+        chromium: docsReport(),
+        docsWebkit: true,
+      }).problems,
+      [],
+    )
   })
 })
 
@@ -294,6 +301,7 @@ test('fails when the WebKit docs run executed a different number of tests', () =
   withFixture((root) => {
     const { problems } = checkAuditDocs(root, {
       report: docsReport({ expected: 38 }),
+      chromium: docsReport(),
       docsWebkit: true,
     })
     assert.deepEqual(problems, [
@@ -316,10 +324,82 @@ test('names a test the WebKit docs run skipped', () => {
           },
         ],
       }),
+      chromium: docsReport({
+        expected: 36,
+        specs: [
+          { title: 'the home page renders and lists the site sections', file: 'docs-site.spec.ts' },
+        ],
+      }),
       docsWebkit: true,
     })
     assert.deepEqual(problems, [
       'docs WebKit run: "the home page renders and lists the site sections" (docs-site.spec.ts) skipped; nothing in the docs suite skips',
+    ])
+  })
+})
+
+test('fails when an engine ran a test the other did not', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({
+        specs: [{ title: 'the home page renders', file: 'docs-site.spec.ts' }],
+      }),
+      chromium: docsReport({
+        specs: [
+          { title: 'the home page renders', file: 'docs-site.spec.ts' },
+          { title: 'the search dialog passes', file: 'docs-accessibility.spec.ts' },
+        ],
+      }),
+      docsWebkit: true,
+    })
+    assert.deepEqual(problems, [
+      'docs WebKit run: "the search dialog passes" (docs-accessibility.spec.ts) ran in Chromium but not in WebKit',
+    ])
+  })
+})
+
+test('names a test only WebKit ran', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({
+        specs: [
+          { title: 'the home page renders', file: 'docs-site.spec.ts' },
+          { title: 'the phone menu opens', file: 'docs-site.spec.ts' },
+        ],
+      }),
+      chromium: docsReport({
+        specs: [{ title: 'the home page renders', file: 'docs-site.spec.ts' }],
+      }),
+      docsWebkit: true,
+    })
+    assert.deepEqual(problems, [
+      'docs WebKit run: "the phone menu opens" (docs-site.spec.ts) ran in WebKit but not in Chromium',
+    ])
+  })
+})
+
+test('counts a test title that ran twice, so two runs of one title are not one', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({ specs: [{ title: 'a page loads', file: 'docs-site.spec.ts' }] }),
+      chromium: docsReport({
+        specs: [
+          { title: 'a page loads', file: 'docs-site.spec.ts' },
+          { title: 'a page loads', file: 'docs-site.spec.ts' },
+        ],
+      }),
+      docsWebkit: true,
+    })
+    assert.deepEqual(problems, [
+      'docs WebKit run: "a page loads" (docs-site.spec.ts) ran in Chromium but not in WebKit',
+    ])
+  })
+})
+
+test('fails when there is no Chromium report to compare the WebKit run with', () => {
+  withFixture((root) => {
+    assert.deepEqual(checkAuditDocs(root, { report: docsReport(), docsWebkit: true }).problems, [
+      'no Chromium docs report to compare the WebKit run with; run pnpm e2e:docs first',
     ])
   })
 })
