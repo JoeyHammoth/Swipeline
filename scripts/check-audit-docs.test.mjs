@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { checkAuditDocs } from './check-audit-docs.mjs'
+import { checkAuditDocs, compareRuns } from './check-audit-docs.mjs'
 
 const DOC = `# Accessibility audit
 
@@ -491,6 +491,63 @@ test('fails when the suite has no audit title to count', () => {
 ] as const`,
     },
   )
+})
+
+/** A report from one engine's run of the archive specs. */
+const archived = ({ expected = 2, unexpected = 0, skipped = 0, titles } = {}) => ({
+  stats: { expected, unexpected, skipped },
+  suites: [
+    {
+      title: 'the archived docs (tag v0.99.99)',
+      file: 'docs-archive.spec.ts',
+      specs: (
+        titles ?? [
+          'an archived page says it is frozen and leads home',
+          'the archived pages in WebKit',
+        ]
+      ).map((title) => ({ title })),
+      suites: [],
+    },
+  ],
+})
+
+test('accepts two archive runs that drove the same tests', () => {
+  assert.deepEqual(compareRuns(archived(), archived()), [])
+})
+
+test('names the archived test an engine did not drive', () => {
+  assert.deepEqual(
+    compareRuns(
+      archived(),
+      archived({ titles: ['an archived page says it is frozen and leads home'] }),
+    ),
+    [
+      'archive runs: "the archived pages in WebKit" (docs-archive.spec.ts) ran in Chromium but not in WebKit',
+    ],
+  )
+})
+
+test('fails an archive run that failed or skipped a test', () => {
+  assert.deepEqual(
+    compareRuns(
+      archived({ unexpected: 1 }),
+      archived({
+        expected: 1,
+        skipped: 1,
+        titles: ['an archived page says it is frozen and leads home'],
+      }),
+    ),
+    [
+      'archive runs: 1 test failed in Chromium',
+      'archive runs: 1 test skipped in WebKit',
+      'archive runs: "the archived pages in WebKit" (docs-archive.spec.ts) ran in Chromium but not in WebKit',
+    ],
+  )
+})
+
+test('an empty archive report is a missing run, not a match', () => {
+  const problems = compareRuns(archived(), { stats: {} })
+  assert.ok(problems.includes('archive runs: the WebKit report holds no tests'))
 })
 
 test('fails when the page has no counts left to compare', () => {

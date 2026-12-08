@@ -169,7 +169,9 @@ here rather than on a reader's click. It reports the count as well
 its own report, and `pnpm audit:docs --docs` compares Chromium's with the count on
 this page while `--docs-webkit` compares the WebKit one with that count and with
 Chromium's test list, so the suite must be the same size and the same tests in
-both. Forced colours
+both. The job that builds the archive from a tag drives that copy in both engines
+too, one `playwright test` per engine, and `pnpm audit:docs --archive` compares
+those two reports the same way. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the
 dialog and the phone menu still work, and the forced-colours scan leaves out
 `color-contrast`, because the system owns the palette and axe then compares the

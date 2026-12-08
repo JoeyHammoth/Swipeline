@@ -1,12 +1,20 @@
 /**
  * Checks internal links across docs/, rfcs/, examples/, root Markdown files,
  * adapters/README.md, and package READMEs, plus every sidebar/nav `link:` in
- * the VitePress config. External URLs and pure anchors are ignored. Exits 1 and
- * lists every broken target.
+ * the VitePress config. External URLs are ignored, and a target that is not a
+ * page needs only to exist. A link that names a page must resolve, and a
+ * `#fragment` must be an id that page actually emits. Exits 1 and lists every
+ * broken target.
+ *
+ * The ids come from VitePress's own Markdown renderer, not from a copy of its
+ * slug rule: `## 3. Form factor` is `#_3-form-factor`, a repeated heading gains
+ * `-1`, and inline code or a link contributes only its text. Rendering the page
+ * is what makes a link to `/reference/a11y-audit#known-gaps` fail the day that
+ * heading is renamed, without reading a build output first.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = new URL('..', import.meta.url).pathname
@@ -102,13 +110,103 @@ export function resolves(fromFile, target) {
   return false
 }
 
-function main() {
+/**
+ * The page a link names, when it names a Markdown page: `page.md`, a directory's
+ * `index.md` or its `README.md`. `resolves` stays the authority on whether a link
+ * works — an image or a folder is a fine target and has no anchors — so this only
+ * answers the narrower question a `#fragment` asks.
+ */
+export function pageFile(fromFile, target) {
+  const clean = decodeURIComponent(target.split('#')[0].split('?')[0])
+  if (!clean) return undefined
+  const bases = clean.startsWith('/')
+    ? [join(DOCS, clean), join(DOCS, 'public', clean)]
+    : [resolve(dirname(fromFile), clean)]
+  for (const base of bases) {
+    if (isFile(base)) return base.endsWith('.md') ? base : undefined
+    if (isFile(`${base}.md`)) return `${base}.md`
+    const index = join(base, 'index.md')
+    if (isFile(index)) return index
+    const readme = join(base, 'README.md')
+    if (isFile(readme)) return readme
+  }
+  return undefined
+}
+
+/** The decoded `#fragment` a target names, if it names one. */
+export function fragmentOf(target) {
+  const index = target.indexOf('#')
+  if (index === -1) return undefined
+  const fragment = target.slice(index + 1)
+  if (!fragment) return undefined
+  try {
+    return decodeURIComponent(fragment)
+  } catch {
+    return fragment
+  }
+}
+
+let renderer
+
+/** VitePress's own Markdown renderer, built once per run. */
+async function markdownRenderer() {
+  if (!renderer) {
+    const { createMarkdownRenderer } = await import('vitepress')
+    renderer = await createMarkdownRenderer(DOCS)
+  }
+  return renderer
+}
+
+/**
+ * Every id a page carries, which is what a fragment can land on. The page is
+ * rendered rather than slugged by hand so the ids are the build's own; an id
+ * written into an HTML block counts too, because a reader can reach it.
+ */
+export async function pageAnchors(markdown) {
+  const html = (await markdownRenderer()).render(markdown)
+  return new Set([...html.matchAll(/\sid="([^"]*)"/g)].map((match) => match[1]))
+}
+
+function short(path) {
+  return path.startsWith(ROOT) ? path.slice(ROOT.length) : path
+}
+
+async function main() {
   const failures = []
+  const anchors = new Map()
+  const idsOf = async (page) => {
+    if (!anchors.has(page)) anchors.set(page, await pageAnchors(readFileSync(page, 'utf8')))
+    return anchors.get(page)
+  }
+
   const checkedFiles = collectMarkdownFiles()
   for (const file of checkedFiles) {
     for (const target of targetsIn(readFileSync(file, 'utf8'))) {
-      if (/^(https?:|mailto:|#)/.test(target)) continue
-      if (!resolves(file, target)) failures.push(`${file.replace(ROOT, '')} -> ${target}`)
+      if (/^(https?:|mailto:)/.test(target)) continue
+      const fragment = fragmentOf(target)
+
+      // A page's own headings, which is the only kind of in-page link here.
+      if (target.startsWith('#')) {
+        if (fragment && !(await idsOf(file)).has(fragment)) {
+          failures.push(`${short(file)} -> ${target} names no anchor the page has`)
+        }
+        continue
+      }
+
+      if (!resolves(file, target)) {
+        failures.push(`${short(file)} -> ${target}`)
+        continue
+      }
+
+      // Only a page the site builds has ids to check: an image, a folder or a
+      // file outside docs/ resolves without one, and a link to it is not wrong.
+      const page = pageFile(file, target)
+      if (!fragment || !page?.startsWith(`${DOCS}${sep}`)) continue
+      if (!(await idsOf(page)).has(fragment)) {
+        failures.push(
+          `${short(file)} -> ${target} names #${fragment}, which ${short(page)} does not have`,
+        )
+      }
     }
   }
 
@@ -126,9 +224,11 @@ function main() {
     for (const failure of failures) console.error(`  ✗ ${failure}`)
     process.exit(1)
   }
-  console.log(`Docs links OK (${checkedFiles.length} markdown files checked)`)
+  console.log(
+    `Docs links OK (${checkedFiles.length} markdown files checked, every fragment an id its target page emits)`,
+  )
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main()
+  await main()
 }

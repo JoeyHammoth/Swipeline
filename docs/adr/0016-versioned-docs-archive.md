@@ -121,3 +121,6 @@ it creates, and a deploy keeps taking the newest real tag.
 The job then drives that copy with the archive specs in Chromium and WebKit. The
 archive is a second build served at a base of its own, and one engine's run says
 nothing about the other's, so the copy a deploy publishes is exercised in both.
+Those are separate `playwright test` invocations, so `pnpm audit:docs --archive`
+compares the two reports test for test: a WebKit run that skipped one of the
+archive specs would otherwise pass on its own.

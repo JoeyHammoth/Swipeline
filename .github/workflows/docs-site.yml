@@ -25,6 +25,8 @@ on:
       - "patches/**"
       - "scripts/docs-archive.mjs"
       - "scripts/check-archive.mjs"
+      # The tag job compares its two archive reports with it.
+      - "scripts/check-audit-docs.mjs"
       # `pnpm e2e:docs` runs through it, and it decides which configs run.
       - "scripts/e2e.mjs"
       - "playwright.docs.config.ts"
@@ -173,3 +175,9 @@ jobs:
           DOCS_SERVE_BUILT: "1"
           DOCS_ARCHIVE_LINK: v0
         run: pnpm exec playwright test --config playwright.docs.webkit.config.ts docs-archive.spec.ts
+
+      # Each engine above is its own `playwright test` invocation, so a config that
+      # ran a different subset would still pass on its own; this compares the two
+      # reports test for test.
+      - name: Both engines drove the same archived tests
+        run: pnpm audit:docs --archive

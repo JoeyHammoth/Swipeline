@@ -1,7 +1,7 @@
 # Roadmap
 
 The public roadmap mirrors the milestone table in the
-[design plan](swipeline-design-and-implementation-plan.md#15-roadmap-and-milestones)
+[design plan](swipeline-design-and-implementation-plan.md#_15-roadmap-and-milestones)
 and the [Swipeline project board](https://github.com/users/JoeyHammoth/projects/12).
 Status here is updated when a milestone's acceptance criteria are met, not when
 work starts.

@@ -4,7 +4,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { collectMarkdownFiles, resolves } from './check-docs-links.mjs'
+import {
+  collectMarkdownFiles,
+  fragmentOf,
+  pageAnchors,
+  pageFile,
+  resolves,
+} from './check-docs-links.mjs'
 
 const ROOT = new URL('..', import.meta.url).pathname
 
@@ -65,6 +71,39 @@ test('does not treat a site-absolute directory as a page', () => {
   // A nav link has to name a page: docs/architecture/ holds pages but no index,
   // and the directory allowance above must not leak into site-absolute links.
   assert.equal(resolves(join(ROOT, 'README.md'), '/architecture/'), false)
+})
+
+test('takes heading ids from VitePress, so a leading digit is prefixed', async () => {
+  const ids = await pageAnchors(
+    '## 3. Form factor\n\n## 5.8.1 Making it framework agnostic\n\n## 17.3 Name check\n',
+  )
+  assert.ok(ids.has('_3-form-factor'))
+  assert.equal(ids.has('3-form-factor'), false)
+  assert.ok(ids.has('_5-8-1-making-it-framework-agnostic'))
+  assert.ok(ids.has('_17-3-name-check'))
+})
+
+test('a repeated heading is suffixed, and inline markup contributes its text', async () => {
+  const ids = await pageAnchors('## Dupe\n\n## Dupe\n\n## `pnpm docs:links` and [links](/x)\n')
+  assert.deepEqual([...ids], ['dupe', 'dupe-1', 'pnpm-docs-links-and-links'])
+})
+
+test('reads the fragment a link names, decoded and only when it names one', () => {
+  assert.equal(fragmentOf('/reference/a11y-audit#known-gaps'), 'known-gaps')
+  assert.equal(fragmentOf('/reference/a11y-audit#'), undefined)
+  assert.equal(fragmentOf('/reference/a11y-audit'), undefined)
+  assert.equal(fragmentOf('#token-contrast'), 'token-contrast')
+})
+
+test('finds the Markdown page a fragment belongs to, and stops at a non-page', () => {
+  const from = join(ROOT, 'docs', 'roadmap.md')
+  assert.equal(
+    pageFile(from, '/reference/stability#security-fixes'),
+    join(ROOT, 'docs', 'reference', 'stability.md'),
+  )
+  assert.equal(pageFile(from, '../CONTRIBUTING.md#setup'), join(ROOT, 'CONTRIBUTING.md'))
+  assert.equal(pageFile(from, '/brand/icons8/open-source-and-coding.png'), undefined)
+  assert.equal(pageFile(from, '/no-such-page'), undefined)
 })
 
 test('ignores untracked root Markdown files', () => {

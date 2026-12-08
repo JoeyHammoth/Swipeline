@@ -68,6 +68,15 @@ under `/v0/`: it archives the newest `v0.*` tag, or the last commit when there i
 none yet, which is why those specs run before the first release instead of
 skipping.
 
+## Docs
+
+`pnpm docs:links` resolves every internal link and every `#fragment` against the
+page it names, so a renamed heading fails CI instead of a reader's click. The ids
+are VitePress's own: lowercase, punctuation dropped, spaces to `-`, a leading
+digit prefixed with `_`, and a repeated heading suffixed `-1`. `## 3. Form
+factor` is therefore `#_3-form-factor`, not `#3-form-factor`; copy the id from
+the rendered page rather than guessing.
+
 ## Good first issues
 
 | Kind | Where to start |

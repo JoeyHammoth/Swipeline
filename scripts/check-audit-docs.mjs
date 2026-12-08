@@ -9,12 +9,17 @@
  * report Playwright writes during the nightly run, so the claim and the run cannot
  * drift apart unnoticed.
  *
+ * It also compares the two runs of one suite, test for test: the docs site in
+ * Chromium and WebKit, and the tag-built archive each engine drives separately.
+ * Two invocations that each ran a different subset would both pass on their own.
+ *
  * Usage:
  *   pnpm audit:docs              # after `pnpm e2e`
  *   pnpm audit:docs --webkit     # after `pnpm e2e:webkit`
  *   pnpm audit:docs --examples   # after `pnpm e2e:examples`
  *   pnpm audit:docs --docs       # after `pnpm e2e:docs`
  *   pnpm audit:docs --docs-webkit # after the WebKit half of `pnpm e2e:docs`
+ *   pnpm audit:docs --archive    # after the tag job's two archive runs
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -146,6 +151,49 @@ function runStats(report) {
     unexpected: Number(stats.unexpected ?? 0),
     skipped: Number(stats.skipped ?? 0),
   }
+}
+
+/** Tests one report holds that the other lacks, named rather than counted. */
+function onlyIn(left, right, label, engine, other) {
+  const problems = []
+  for (const [key, count] of left) {
+    if ((right.get(key) ?? 0) >= count) continue
+    const [file, ...title] = key.split('::')
+    problems.push(`${label}: "${title.join('::')}" (${file}) ran in ${engine} but not in ${other}`)
+  }
+  return problems
+}
+
+/**
+ * Two runs of one suite, compared: no failure or skip on either side, the same
+ * tests in both, and neither report empty. Each engine runs its own
+ * `playwright test` invocation, so matching counts are not evidence of a
+ * matching suite.
+ */
+export function compareRuns(chromium, webkit, label = 'archive runs') {
+  const problems = []
+  for (const [engine, report] of [
+    ['Chromium', chromium],
+    ['WebKit', webkit],
+  ]) {
+    const stats = runStats(report)
+    if (stats.unexpected > 0) {
+      problems.push(
+        `${label}: ${stats.unexpected} test${stats.unexpected === 1 ? '' : 's'} failed in ${engine}`,
+      )
+    }
+    if (stats.skipped > 0) {
+      problems.push(
+        `${label}: ${stats.skipped} test${stats.skipped === 1 ? '' : 's'} skipped in ${engine}`,
+      )
+    }
+    if (testNames(report).size === 0) problems.push(`${label}: the ${engine} report holds no tests`)
+  }
+  const chromiumNames = testNames(chromium)
+  const webkitNames = testNames(webkit)
+  problems.push(...onlyIn(chromiumNames, webkitNames, label, 'Chromium', 'WebKit'))
+  problems.push(...onlyIn(webkitNames, chromiumNames, label, 'WebKit', 'Chromium'))
+  return problems
 }
 
 /**
@@ -287,17 +335,8 @@ export function checkAuditDocs(
       }
       const webkitNames = testNames(report)
       const chromiumNames = testNames(chromium)
-      const onlyIn = (left, right, engine, other) => {
-        for (const [key, count] of left) {
-          if ((right.get(key) ?? 0) >= count) continue
-          const [file, ...title] = key.split('::')
-          problems.push(
-            `${label}: "${title.join('::')}" (${file}) ran in ${engine} but not in ${other}`,
-          )
-        }
-      }
-      onlyIn(chromiumNames, webkitNames, 'Chromium', 'WebKit')
-      onlyIn(webkitNames, chromiumNames, 'WebKit', 'Chromium')
+      problems.push(...onlyIn(chromiumNames, webkitNames, label, 'Chromium', 'WebKit'))
+      problems.push(...onlyIn(webkitNames, chromiumNames, label, 'WebKit', 'Chromium'))
     }
     return { problems }
   }
@@ -353,11 +392,11 @@ function readReport(path) {
 function main() {
   const args = process.argv.slice(2)
   const unknown = args.filter(
-    (arg) => !['--examples', '--docs', '--docs-webkit', '--webkit'].includes(arg),
+    (arg) => !['--examples', '--docs', '--docs-webkit', '--webkit', '--archive'].includes(arg),
   )
   if (unknown.length > 0) {
     console.error(`Unknown argument${unknown.length === 1 ? '' : 's'}: ${unknown.join(' ')}`)
-    console.error('Usage: pnpm audit:docs [--webkit|--examples|--docs|--docs-webkit]')
+    console.error('Usage: pnpm audit:docs [--webkit|--examples|--docs|--docs-webkit|--archive]')
     process.exit(2)
   }
 
@@ -365,10 +404,37 @@ function main() {
   const examples = args.includes('--examples')
   const docs = args.includes('--docs')
   const docsWebkit = args.includes('--docs-webkit')
-  if ([webkit, examples, docs, docsWebkit].filter(Boolean).length > 1) {
-    console.error('Use one of --webkit, --examples, --docs or --docs-webkit.')
+  const archive = args.includes('--archive')
+  if ([webkit, examples, docs, docsWebkit, archive].filter(Boolean).length > 1) {
+    console.error('Use one of --webkit, --examples, --docs, --docs-webkit or --archive.')
     process.exit(2)
   }
+
+  // The tag job drives the tag-built copy with one `playwright test` per engine,
+  // so nothing else compares those two runs; each report is written by the same
+  // configs the docs run uses, and an empty side is a missing run, not a match.
+  if (archive) {
+    const chromiumRun = readReport(join(process.cwd(), REPORTS.docs))
+    const webkitRun = readReport(join(process.cwd(), REPORTS.docsWebkit))
+    const problems = []
+    if (!chromiumRun) {
+      problems.push('no Chromium archive report to compare; run the Chromium archive specs first')
+    }
+    if (!webkitRun) {
+      problems.push('no WebKit archive report to compare; run the WebKit archive specs first')
+    }
+    if (chromiumRun && webkitRun) problems.push(...compareRuns(chromiumRun, webkitRun))
+    if (problems.length > 0) {
+      console.error('The two archive runs do not match:\n')
+      for (const problem of problems) console.error(`  ✗ ${problem}`)
+      process.exit(1)
+    }
+    console.log(
+      'Archive runs match: Chromium and WebKit drove the same archived tests, and neither skipped one.',
+    )
+    return
+  }
+
   const suite = docsWebkit
     ? 'docsWebkit'
     : docs

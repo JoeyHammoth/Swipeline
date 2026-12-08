@@ -1,7 +1,7 @@
 # Decisions on the plan's open questions
 
 The design plan leaves ten questions open in
-[§18](../swipeline-design-and-implementation-plan.md#18-open-questions-and-decisions-needed).
+[§18](../swipeline-design-and-implementation-plan.md#_18-open-questions-and-decisions-needed).
 This page resolves them so implementation is not blocked on a conversation.
 Each resolution names where the reasoning lives.
 

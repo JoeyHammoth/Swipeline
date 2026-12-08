@@ -1,9 +1,9 @@
 # M0 verification: external facts before implementation
 
 **Date:** 2026-11-24. **Scope:** the checks the design plan asks for at the start
-of M0 ([§17.3 naming](../swipeline-design-and-implementation-plan.md#173-name-check-checklist-do-before-creating-the-org),
-[§10.6 security](../swipeline-design-and-implementation-plan.md#106-repository-security-settings-checklist),
-[§11 CI/CD](../swipeline-design-and-implementation-plan.md#11-cicd-with-github-actions)).
+of M0 ([§17.3 naming](../swipeline-design-and-implementation-plan.md#_17-3-name-check-checklist-do-before-creating-the-org),
+[§10.6 security](../swipeline-design-and-implementation-plan.md#_10-6-repository-security-settings-checklist),
+[§11 CI/CD](../swipeline-design-and-implementation-plan.md#_11-ci-cd-with-github-actions)).
 Every claim below was checked directly against the registry, API or binary that
 owns it on that date; the source is given so it can be re-checked.
 
