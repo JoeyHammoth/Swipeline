@@ -62,7 +62,8 @@ The docs site has its own browser suite (`pnpm e2e:docs`): navigation, search,
 the appearance switch, the phone menu, console errors and an axe scan of the home
 page, a guide, the reference and an ADR, plus the search dialog with results, an
 open phone menu and the playground after a swipe, and the same surfaces under
-forced colours and reduced motion. The same run also builds and checks the archive
+forced colours and reduced motion. It runs in Chromium and, when WebKit's browser
+is installed, in WebKit too, the way `pnpm e2e` does. The same run also builds and checks the archive
 under `/v0/`: it archives the newest `v0.*` tag, or the last commit when there is
 none yet, which is why those specs run before the first release instead of
 skipping.

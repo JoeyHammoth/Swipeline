@@ -7,6 +7,12 @@ name: Docs site
 # pages whose router never hydrates, and only a browser sees it. This is a
 # separate workflow because it has nothing in common with the deck conformance
 # suite except Playwright: it builds the site and starts its own preview.
+#
+# `pnpm e2e:docs` runs the suite in Chromium and then, because WebKit is installed
+# before that step, in Safari's engine too. The second job builds the archive the
+# way a deploy does — from a tag, not from the last commit — because the site job
+# above uses the suite's HEAD fallback and the tag path would otherwise go
+# unexercised until the first release.
 on:
   push:
     branches: [main]
@@ -17,7 +23,10 @@ on:
       - "patches/**"
       - "scripts/docs-archive.mjs"
       - "scripts/check-archive.mjs"
+      # `pnpm e2e:docs` runs through it, and it decides which configs run.
+      - "scripts/e2e.mjs"
       - "playwright.docs.config.ts"
+      - "playwright.docs.webkit.config.ts"
       - "package.json"
       - "pnpm-workspace.yaml"
       - "pnpm-lock.yaml"
@@ -59,15 +68,16 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Chromium and WebKit
+        run: pnpm exec playwright install --with-deps chromium webkit
 
-      # Builds the site, serves it at its deploy base, and tears both down. The
-      # archived /v0/ build joins that server: the newest v0.* tag, or the last
-      # commit while there is no tag, so the archive specs run instead of skipping.
-      # The server's own chain runs `docs:archive:check` first — the archive is a
-      # build output, so nothing that reads docs/*.md sees it — and the suite only
-      # starts on a copy whose pages match the archived markdown.
+      # Builds the site, serves it at its deploy base, and tears both down — in
+      # Chromium, then in WebKit. The archived /v0/ build joins that server: the
+      # newest v0.* tag, or the last commit while there is no tag, so the archive
+      # specs run instead of skipping. The server's own chain runs
+      # `docs:archive:check` first — the archive is a build output, so nothing that
+      # reads docs/*.md sees it — and the suite only starts on a copy whose pages
+      # match the archived markdown and the text its build wrote.
       - name: Docs site in a real browser
         run: pnpm e2e:docs
 
@@ -82,5 +92,56 @@ jobs:
           name: docs-site-report
           path: |
             playwright-report/docs
+            playwright-report/docs-webkit
             test-results
           retention-days: 7
+
+  # The site job archives the last commit, because that is what lets the archive
+  # specs run before the first release tag. A deploy archives a tag instead, and
+  # that path — the tag's own tree, lockfile and pages built in a worktree — would
+  # otherwise be exercised for the first time on the first release. This job
+  # creates a placeholder v0 tag in its own throwaway clone (it is never pushed),
+  # builds the archive from it without `--fallback-head`, and checks the copy.
+  tag-archive:
+    name: Archive from a tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # A new commit since the last release is a tree `docs:archive` can build,
+      # and the version number is deliberately impossible: no release is called
+      # v0.99.99, so a report that says this snapshot came from it cannot be
+      # mistaken for a real one. The tag exists only in this runner's clone.
+      - name: Stand in for the first release tag
+        run: git tag v0.99.99
+
+      - name: Build the site the archive is copied into
+        run: pnpm build && pnpm schemas:export && pnpm docs:build
+
+      # No --fallback-head: the ref comes from the tag list, which is the path a
+      # deploy takes and the one the site job never takes before a release.
+      - name: Archive the newest v0.x tag
+        run: pnpm docs:archive
+
+      - name: Check the archived pages
+        run: pnpm docs:archive:check
+
+      # The checker verifies the copy against the build; this verifies which ref
+      # the build was of. A fallback to HEAD would still pass every other step.
+      - name: The copy names the tag it was built from
+        run: |
+          grep -q '"ref": "v0.99.99"' docs/.vitepress/dist/v0/.archive.json

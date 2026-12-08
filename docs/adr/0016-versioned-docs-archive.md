@@ -56,7 +56,9 @@ before there is anything to archive.
   compares the copy with the page list `docs:archive` writes beside it
   (`.archive.json`, one HTML page per markdown file in the archived tree), so a
   page the tag has and the copy lost, or one left over from a different ref,
-  fails too. The docs suite's server runs it before it serves the site, and the
+  fails too. That list also carries each page's title, heading list and a digest
+  of the text its build wrote, and the checker compares the copy with them, so a
+  page swapped for a different one — or an older revision of it — fails as well. The docs suite's server runs it before it serves the site, and the
   deploy runs it after the archive step (allowing the no-tag case, where there is
   nothing to check). A wrong `DOCS_BASE`, a partial copy and a stale page all fail
   there rather than on a reader's first click.
@@ -98,3 +100,16 @@ would be a lie — and no deploy produces it. The archive spec asserts the
 `Archived docs for v0.` prefix rather than an exact label for this reason: the
 label is the tag on a release build and this placeholder in the snapshot, and a
 spec pinned to either one would fail the other.
+
+## Amendment, 2026-12-08
+
+The snapshot proves the install-and-build path, but not the part that picks a ref:
+the docs suite passes `--fallback-head`, so before the first release nothing in CI
+would tell a working tag lookup from one that silently falls back to `HEAD`. The
+`tag-archive` job in `docs-site.yml` covers it. It creates a placeholder `v0.99.99`
+tag in its own clone (never pushed; no release carries that number), builds the
+archive with `pnpm docs:archive` and no fallback flag, runs the checker, and
+asserts the copy's `.archive.json` names that tag as its ref. The tag is the newest
+`v0.*` in that clone, so the job runs the deploy's own selection. From the first
+release tag on, adding a tag changes nothing: the job keeps using the placeholder
+it creates, and a deploy keeps taking the newest real tag.

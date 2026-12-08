@@ -10,11 +10,12 @@
  * suite uses so its archive specs run before the first tag.
  *
  * With the copy it writes `.archive.json`: the ref and, for one HTML page per
- * markdown file in that ref's docs tree, the title and headings that page renders.
- * `check-archive.mjs` reads it to compare what was built with what the archived
- * tree promised.
+ * markdown file in that ref's docs tree, the title and headings that page renders
+ * and a digest of the text its build wrote. `check-archive.mjs` reads it to compare
+ * what was built with what the archived tree and its build promised.
  */
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   cpSync,
   existsSync,
@@ -164,6 +165,40 @@ export function pageHeadings(markdown) {
 }
 
 /**
+ * Inline text of one piece of HTML: tags, comments, character references and the
+ * zero-width space VitePress puts in a heading's permalink anchor all come off, so
+ * two renderings of the same words compare equal. The archive records a digest of
+ * this for each page it builds, and `check-archive.mjs` compares the copy with it.
+ */
+export function pageText(html) {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\u200b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * The text one built page shows, as the archive records it: the character count,
+ * for a report a person can read, and a digest, for the comparison. It is taken
+ * over the text alone, so a copy served at a different base still matches — `<a
+ * href>` targets and asset paths are not text.
+ */
+export function pageTextDigest(html) {
+  const text = pageText(html)
+  return { characters: text.length, digest: createHash('sha256').update(text).digest('hex') }
+}
+
+/**
  * Every page a build of `docsDir` emits, from the markdown that build reads: the
  * page it becomes and the title and headings it renders. `.vitepress` holds the
  * config and theme rather than pages. Markdown under `public/` counts: VitePress
@@ -252,7 +287,17 @@ function main() {
     cpSync(join(worktree, 'docs/.vitepress/dist'), into, { recursive: true })
     // What this build promised, for the static check. Writing it after the copy
     // means a rebuild of another ref cannot leave the previous ref's list behind.
-    const pages = documentedPages(join(worktree, 'docs'))
+    // The text comes from the build rather than the markdown, because a rendered
+    // page's words are not its source's: a table, a code block and a component all
+    // add text the markdown does not spell out.
+    const dist = join(worktree, 'docs/.vitepress/dist')
+    const pages = documentedPages(join(worktree, 'docs')).map((entry) => {
+      const built = join(dist, entry.page)
+      if (!existsSync(built)) {
+        throw new Error(`${entry.page}: the archived build did not emit this page`)
+      }
+      return { ...entry, text: pageTextDigest(readFileSync(built, 'utf8')) }
+    })
     writeFileSync(
       join(into, ARCHIVE_MANIFEST),
       `${JSON.stringify({ ref, label, pages }, null, 2)}\n`,

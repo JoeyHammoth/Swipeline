@@ -36,7 +36,7 @@
     "examples:colours:test": "node --test scripts/check-example-colours.test.mjs",
     "e2e": "node scripts/e2e.mjs",
     "e2e:webkit": "playwright test --config playwright.webkit.config.ts",
-    "e2e:docs": "playwright test --config playwright.docs.config.ts",
+    "e2e:docs": "node scripts/e2e.mjs --docs",
     "e2e:examples": "playwright test --config playwright.examples.config.ts",
     "licenses:check": "node scripts/check-licenses.mjs",
     "package:licenses": "node scripts/check-package-licenses.mjs",

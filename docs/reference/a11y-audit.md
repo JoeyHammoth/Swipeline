@@ -10,7 +10,7 @@ This page records results from a run, not intentions.
 | Binding fixture pages (`/react.html`, `/element.html`, `/vue.html`, `/svelte.html`, `/ssr.html`) | Yes | axe + the audit suite + binding conformance; `/ssr.html` also hydrates server-rendered markup | Not done |
 | Card templates (`text`, `media`, `facts`) as rendered by the bindings | Yes, through the fixtures | axe + conformance | Not done |
 | Example apps (`books-react`, `recipes-react`, `movies-tmdb`, `papers-html`, `breweries-html`) | Yes, nightly | axe via `pnpm e2e:examples` | Not done |
-| Docs site (`pnpm e2e:docs`) | Yes, on every push that touches it | axe + the docs suite: pages, the search dialog with results, the playground after a swipe, the phone menu, forced colours and reduced motion | Not done |
+| Docs site (`pnpm e2e:docs`) | Yes, on every push that touches it | axe + the docs suite in Chromium and WebKit: pages, the search dialog with results, the playground after a swipe, the phone menu, forced colours and reduced motion | Not done |
 | React Native (`examples/books-expo`) | Android and iOS, weekly | launches, reports its like, and labelled controls in the accessibility tree on both platforms (`android.yml`, `ios.yml`); no axe | Not done |
 
 ## Automated results
@@ -133,9 +133,10 @@ rather than the CSS stand-in, and every screen reader in the checklist below.
 
 ## Docs site (every push)
 
-`pnpm e2e:docs` builds the site, serves it at its deploy base and drives it in a
-browser, and builds the archived `/v0/` copy the way a deploy does. It scans the
-home page, a guide, a reference page and an ADR in light
+`pnpm e2e:docs` builds the site, serves it at its deploy base and drives it in
+Chromium and, when WebKit's browser is installed, in WebKit — CI installs it, so
+there it is both engines. The same run builds the archived `/v0/` copy the way a
+deploy does. It scans the home page, a guide, a reference page and an ADR in light
 and dark; the search dialog with results, before and after the selection moves
 and after the query changes; the playground after a swipe, where the taste bars
 and the "why this card" line first exist, and again with every card swiped, where
@@ -157,7 +158,8 @@ the markdown tree it built: a page with no banner, an asset or link served from
 the current site instead of `/v0/`, a page the archived markdown has and the copy
 does not, a page left over from an earlier ref, or an empty copy all fail the step
 rather than a reader's first click. Each page's `<title>` and headings are
-compared with the markdown that built it as well, so a copy of the wrong page
+compared with the markdown that built it, and its text with the text its own build
+wrote, so a copy of the wrong page — or an older revision of the right one —
 fails like a missing one. It reports the count as well — 75 pages, one per
 markdown page, on the last build. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the

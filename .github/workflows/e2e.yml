@@ -28,6 +28,7 @@ on:
       - "packages/binding-testkit/**"
       - "examples/**"
       - "e2e/**"
+      - "scripts/e2e.mjs"
       - "playwright.config.ts"
       - "playwright.webkit.config.ts"
       - ".github/workflows/e2e.yml"

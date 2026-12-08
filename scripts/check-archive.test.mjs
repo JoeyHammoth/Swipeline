@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { archivePages, checkArchive, pageProblems, rootUrls } from './check-archive.mjs'
+import { pageTextDigest } from './docs-archive.mjs'
 
 const BASE = '/Swipeline/v0/'
 const SITE_ROOT = '/Swipeline/'
@@ -31,19 +32,25 @@ function write(root, path, content) {
 
 /**
  * One page entry as `docs:archive` writes it: the page, the title its `#` heading
- * gives it, and its headings in order. The fixture page renders exactly one
- * `# Config` heading under a `Config | Swipeline` title, so an entry that matches
- * it is the default.
+ * gives it, its headings in order, and the text its build wrote. The digest comes
+ * from the built HTML, so an entry matches the page it was taken from by
+ * construction and a test only overrides what it means to disagree about.
  */
-function pageEntry(page, { title = 'Config', headings = [{ level: 1, text: 'Config' }] } = {}) {
-  return { page, title, headings }
+const DEFAULT_PAGE = page()
+
+function pageEntry(
+  path,
+  html = DEFAULT_PAGE,
+  { title = 'Config', headings = [{ level: 1, text: 'Config' }] } = {},
+) {
+  return { page: path, title, headings, text: pageTextDigest(html) }
 }
 
 /** The page list for a fixture copy, one entry per built page but the 404. */
 function pageEntries(pages) {
   return Object.keys(pages)
     .filter((path) => path !== '404.html')
-    .map((path) => pageEntry(path))
+    .map((path) => pageEntry(path, pages[path]))
 }
 
 /**
@@ -212,6 +219,26 @@ test('fails an old page list that names pages but carries no headings', () => {
   }
 })
 
+test('fails a page list whose entries carry no page text', () => {
+  const root = mkdtempSync(join(tmpdir(), 'swipeline-archive-'))
+  try {
+    write(root, 'index.html', page())
+    write(
+      root,
+      '.archive.json',
+      JSON.stringify({
+        ref: 'v0.4.1',
+        pages: [{ page: 'index.html', title: 'Config', headings: [{ level: 1, text: 'Config' }] }],
+      }),
+    )
+    assert.deepEqual(checkArchive({ dir: root, base: BASE }).problems, [
+      `${root}: no usable .archive.json; rebuild with pnpm docs:archive so the copy lists the pages, titles and headings it promised`,
+    ])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('fails a page whose title belongs to another page', () => {
   withFixture(
     (root) => {
@@ -238,7 +265,7 @@ test('fails a page that lost a heading its markdown has', () => {
     { 'index.html': page(), 'reference/config.html': page() },
     [
       pageEntry('index.html'),
-      pageEntry('reference/config.html', {
+      pageEntry('reference/config.html', DEFAULT_PAGE, {
         headings: [
           { level: 1, text: 'Config' },
           { level: 3, text: 'Usage' },
@@ -259,7 +286,7 @@ test('fails a page whose headings are in a different order', () => {
     { 'index.html': page(), 'reference/config.html': page({ extra: '<h2>Usage</h2>' }) },
     [
       pageEntry('index.html'),
-      pageEntry('reference/config.html', {
+      pageEntry('reference/config.html', page({ extra: '<h2>Usage</h2>' }), {
         headings: [
           { level: 2, text: 'Usage' },
           { level: 1, text: 'Config' },
@@ -270,12 +297,29 @@ test('fails a page whose headings are in a different order', () => {
 })
 
 test('accepts a heading the markdown does not have, as the home layout renders', () => {
+  const home = page({ extra: '<h2>A block the markdown does not have</h2>' })
   withFixture(
     (root) => {
       assert.deepEqual(checkArchive({ dir: root, base: BASE }).problems, [])
     },
-    { 'index.html': page({ extra: '<h2>A block the markdown does not have</h2>' }) },
-    [pageEntry('index.html')],
+    { 'index.html': home },
+    [pageEntry('index.html', home)],
+  )
+})
+
+test('fails a page whose text is not the text the build wrote', () => {
+  const built = page({ extra: '<p>An older revision of this page.</p>' })
+  withFixture(
+    (root) => {
+      const { problems } = checkArchive({ dir: root, base: BASE })
+      assert.deepEqual(problems, [
+        `${join(root, 'reference/config.html')}: the page's text is ${pageTextDigest(built).characters} characters where the build wrote ${pageTextDigest(DEFAULT_PAGE).characters}`,
+      ])
+    },
+    { 'index.html': page(), 'reference/config.html': built },
+    // The list records what the build wrote, which is the page as it was before
+    // the extra paragraph: the copy on disk is a different revision of it.
+    [pageEntry('index.html'), pageEntry('reference/config.html')],
   )
 })
 

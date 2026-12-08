@@ -11,9 +11,10 @@
  * left over from a different ref. This walks the built HTML, compares it with the
  * page list `docs:archive` wrote from the archived markdown, and fails on any of
  * those. It also compares each page's `<title>` and headings with the markdown that
- * built it, so a copy that is really another page is caught here too. It never
- * builds anything, so it is cheap enough to run beside the deploy and before the
- * docs suite serves the site.
+ * built it, and its text with the text the build wrote into it, so a copy that is
+ * really another page — or an older revision of the right one — is caught here too.
+ * It never builds anything, so it is cheap enough to run beside the deploy and
+ * before the docs suite serves the site.
  *
  * Usage:
  *   pnpm docs:archive:check                   # after `pnpm docs:build && pnpm docs:archive`
@@ -22,7 +23,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { ARCHIVE_MANIFEST, archiveBase } from './docs-archive.mjs'
+import { ARCHIVE_MANIFEST, archiveBase, pageText, pageTextDigest } from './docs-archive.mjs'
 
 export const DEFAULT_ARCHIVE_DIR = 'docs/.vitepress/dist/v0'
 
@@ -76,28 +77,6 @@ export function pageProblems(html, { base, siteRoot }) {
   return problems
 }
 
-/**
- * Inline text of one piece of HTML: tags, comments, character references and the
- * zero-width space VitePress puts in a heading's permalink anchor all come off, so
- * two renderings of the same words compare equal.
- */
-function pageText(html) {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/\u200b/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
 /** The text of the built page's `<title>`, which is the page title and site title. */
 export function pageTitle(html) {
   const match = /<title>([\s\S]*?)<\/title>/i.exec(html)
@@ -129,9 +108,10 @@ export function pageHeadings(html) {
  * notices first — fails here even though its banner and links are right. Headings
  * the markdown does not have are allowed: the home layout's hero and an HTML block
  * inside a page add headings of their own, and they belong to the page rather than
- * being evidence of the wrong one.
+ * being evidence of the wrong one. The text is compared with what the archive's own
+ * build wrote, which is what `docs:archive` recorded from that build.
  */
-export function contentProblems(html, { title, headings }) {
+export function contentProblems(html, { title, headings, text }) {
   const problems = []
   const builtTitle = pageTitle(html)
   if (title && !(builtTitle ?? '').startsWith(title)) {
@@ -141,6 +121,7 @@ export function contentProblems(html, { title, headings }) {
   }
   const built = pageHeadings(html)
   let cursor = 0
+  let headingsMatch = true
   for (const heading of headings) {
     let found = false
     for (let index = cursor; index < built.length; index += 1) {
@@ -154,7 +135,18 @@ export function contentProblems(html, { title, headings }) {
       problems.push(
         `the markdown's ${'#'.repeat(heading.level)} ${JSON.stringify(heading.text)} heading is not on the page`,
       )
+      headingsMatch = false
       break
+    }
+  }
+  // Two problems for one cause read as two: a copy of another page fails on its
+  // headings, and its text would fail for the same reason.
+  if (headingsMatch && text) {
+    const shown = pageTextDigest(html)
+    if (shown.digest !== text.digest) {
+      problems.push(
+        `the page's text is ${shown.characters} characters where the build wrote ${text.characters}`,
+      )
     }
   }
   return problems
@@ -172,15 +164,19 @@ function isPageEntry(entry) {
         heading.level >= 1 &&
         heading.level <= 6 &&
         typeof heading.text === 'string',
-    )
+    ) &&
+    Number.isInteger(entry.text?.characters) &&
+    entry.text.characters >= 0 &&
+    typeof entry.text.digest === 'string' &&
+    /^[0-9a-f]{64}$/.test(entry.text.digest)
   )
 }
 
 /**
  * The page list `docs-archive.mjs` wrote beside the copy: the ref it built and, per
- * page, the title and headings the archived markdown gives it. `null` means the
- * archive was copied by hand or by an older script, and there is nothing to compare
- * the built pages with.
+ * page, the title and headings the archived markdown gives it and the text the build
+ * wrote. `null` means the archive was copied by hand or by an older script, and
+ * there is nothing to compare the built pages with.
  */
 export function readManifest(dir) {
   const path = join(dir, ARCHIVE_MANIFEST)
@@ -300,7 +296,7 @@ function main() {
     return
   }
   console.log(
-    `The archive holds ${pages.length} pages, one per markdown page at ${manifest?.ref ?? 'the archived ref'}: each names its v0.x snapshot, matches the title and headings of its markdown, and keeps its assets and links inside /v0/.`,
+    `The archive holds ${pages.length} pages, one per markdown page at ${manifest?.ref ?? 'the archived ref'}: each names its v0.x snapshot, matches the title and headings of its markdown, holds the text its build wrote, and keeps its assets and links inside /v0/.`,
   )
 }
 
