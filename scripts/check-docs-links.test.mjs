@@ -8,6 +8,7 @@ import {
   checkDocsLinks,
   collectMarkdownFiles,
   fragmentOf,
+  htmlTargetsIn,
   pageAnchors,
   pageFile,
   resolves,
@@ -87,6 +88,17 @@ test('takes heading ids from VitePress, so a leading digit is prefixed', async (
 test('a repeated heading is suffixed, and inline markup contributes its text', async () => {
   const ids = await pageAnchors('## Dupe\n\n## Dupe\n\n## `pnpm docs:links` and [links](/x)\n')
   assert.deepEqual([...ids], ['dupe', 'dupe-1', 'pnpm-docs-links-and-links'])
+})
+
+test('reads raw HTML targets, and leaves a fenced example alone', () => {
+  const markdown = [
+    '<a href="https://example.com/a">A</a>',
+    '<img src="/brand/logo.png">',
+    '```html',
+    '<a href="https://example.com/fenced">x</a>',
+    '```',
+  ].join('\n')
+  assert.deepEqual(htmlTargetsIn(markdown), ['https://example.com/a', '/brand/logo.png'])
 })
 
 test('reads the fragment a link names, decoded and only when it names one', () => {

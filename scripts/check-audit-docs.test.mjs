@@ -12,7 +12,9 @@ passing.
 
 **axe**, with the tags \`wcag2a\`, \`wcag2aa\`, \`wcag21a\`, \`wcag21aa\` and \`wcag22aa\`:
 
+- 0 violations on all five fixture pages.
 - **Binding conformance.** 7/7 checks per binding in the same run.
+- **Behavioural checks**, on each of the four bindings, and eight tap checks.
 
 Last run 2026-11-27: 4/4 pages, 0 violations.
 
@@ -25,7 +27,23 @@ WebKit: 33/33 passed on 2026-12-07.
 
 const AXE = `export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] as const`
 
-const CONFORMANCE = `expect(report).toEqual({ binding: name, checks: 7 })`
+const CONFORMANCE = `const FIXTURES = ['react', 'element', 'vue', 'svelte'] as const
+
+expect(report).toEqual({ binding: name, checks: 7 })`
+
+const VITE_APP = `export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: {
+        react: page('./react.html'),
+        element: page('./element.html'),
+        vue: page('./vue.html'),
+        svelte: page('./svelte.html'),
+        ssr: page('./ssr.html'),
+      },
+    },
+  },
+})`
 
 const EXAMPLES = `const APPS = [
   { name: 'books-react', port: 4181 },
@@ -64,6 +82,7 @@ function fixture(overrides = {}) {
   const files = {
     'docs/reference/a11y-audit.md': DOC,
     'docs/.vitepress/dist/v0/.archive.json': archiveManifest(),
+    'examples/conformance/vite.config.ts': VITE_APP,
     'e2e/axe.ts': AXE,
     'e2e/binding-conformance.spec.ts': CONFORMANCE,
     'e2e/examples/example-apps.spec.ts': EXAMPLES,
@@ -99,8 +118,17 @@ const examplesReport = (titles, stats = {}) => ({
   ],
 })
 
-const webkitReport = (stats = {}) => ({
-  stats: { expected: 33, unexpected: 0, skipped: 0, ...stats },
+const tapSpecs = ['react', 'element', 'vue', 'svelte'].flatMap((name) => [
+  {
+    title: `${name}: a finger tap is a touch pointer and the card keeps the pan`,
+    file: 'safari-touch.spec.ts',
+  },
+  { title: `${name}: a finger tap on an action button commits it`, file: 'safari-touch.spec.ts' },
+])
+
+const webkitReport = ({ expected = 33, unexpected = 0, skipped = 0, specs = tapSpecs } = {}) => ({
+  stats: { expected, unexpected, skipped },
+  suites: [{ title: 'webkit', file: 'safari-touch.spec.ts', specs, suites: [] }],
 })
 
 const docsReport = ({
@@ -157,8 +185,57 @@ test('fails when a binding reports a different number of checks', () => {
         'docs/reference/a11y-audit.md records 7/7 conformance checks; e2e/binding-conformance.spec.ts reports 8',
       ])
     },
-    { 'e2e/binding-conformance.spec.ts': 'expect(report).toEqual({ binding: name, checks: 8 })' },
+    {
+      'e2e/binding-conformance.spec.ts': `const FIXTURES = ['react', 'element', 'vue', 'svelte'] as const
+
+expect(report).toEqual({ binding: name, checks: 8 })`,
+    },
   )
+})
+
+test('fails when the fixture build holds more pages than the page records', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-audit.md records 5 fixture pages; examples/conformance/vite.config.ts builds 6',
+      ])
+    },
+    {
+      'examples/conformance/vite.config.ts': VITE_APP.replace(
+        "ssr: page('./ssr.html'),",
+        "ssr: page('./ssr.html'),\n        extra: page('./extra.html'),",
+      ),
+    },
+  )
+})
+
+test('fails when the conformance spec drives fewer bindings than the page records', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-audit.md records 4 bindings; e2e/binding-conformance.spec.ts drives 3',
+      ])
+    },
+    {
+      'e2e/binding-conformance.spec.ts': `const FIXTURES = ['react', 'element', 'vue'] as const
+
+expect(report).toEqual({ binding: name, checks: 7 })`,
+    },
+  )
+})
+
+test('fails when the WebKit run drove a different number of tap checks', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: webkitReport({ specs: tapSpecs.slice(0, 7) }),
+      webkit: true,
+    })
+    assert.deepEqual(problems, [
+      'docs/reference/a11y-audit.md records 8 tap checks; the WebKit run drove 7',
+    ])
+  })
 })
 
 test('fails when the example app list and the page disagree', () => {
@@ -614,6 +691,8 @@ test('fails when the page has no counts left to compare', () => {
       assert.deepEqual(problems, [
         'docs/reference/a11y-audit.md: no "with the tags" list to compare the axe rule set against',
         'docs/reference/a11y-audit.md: no "N/N checks per binding" result to compare',
+        'docs/reference/a11y-audit.md: no "N fixture pages" result to compare the conformance app against',
+        'docs/reference/a11y-audit.md: no "on each of the N bindings" result to compare the conformance spec against',
         'docs/reference/a11y-audit.md: no "N/N pages" result to compare',
         'docs/reference/a11y-audit.md: no "N tests, all passing" result to compare the run against',
       ])

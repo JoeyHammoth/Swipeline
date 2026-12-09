@@ -70,7 +70,7 @@
     "docs:specs:test": "node --test scripts/check-docs-specs.test.mjs",
     "docs:links:test": "node --test scripts/check-docs-links.test.mjs",
     "docs:links:external": "node scripts/check-external-links.mjs",
-    "docs:links:external:test": "node --test scripts/check-external-links.test.mjs",
+    "docs:links:external:test": "node --test scripts/check-external-links.test.mjs scripts/file-external-link-issue.test.mjs",
     "audit:docs": "node scripts/check-audit-docs.mjs",
     "audit:docs:test": "node --test scripts/check-audit-docs.test.mjs",
     "bench:gate": "vitest run packages/bench/test/bench.test.ts",

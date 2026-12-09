@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = new URL('..', import.meta.url).pathname
 const DOCS = join(ROOT, 'docs')
 const LINK = /!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g
+const HTML_TARGET = /(?:href|src)\s*=\s*["']([^"']+)["']/g
 
 function isFile(path) {
   return existsSync(path) && statSync(path).isFile()
@@ -81,16 +82,32 @@ export function collectMarkdownFiles(root = ROOT) {
   return files
 }
 
-export function targetsIn(markdown) {
-  const targets = []
+/** Lines that are prose, with fenced code left out: a link shown as an example
+ * is not a link a reader can take. */
+function* proseLines(markdown) {
   let fenced = false
   for (const line of markdown.split('\n')) {
     if (line.trim().startsWith('```')) {
       fenced = !fenced
       continue
     }
-    if (fenced) continue
+    if (!fenced) yield line
+  }
+}
+
+export function targetsIn(markdown) {
+  const targets = []
+  for (const line of proseLines(markdown)) {
     for (const match of line.matchAll(LINK)) targets.push(match[1])
+  }
+  return targets
+}
+
+/** Targets written as raw HTML (`<a href>`, `<img src>`), outside fenced code. */
+export function htmlTargetsIn(markdown) {
+  const targets = []
+  for (const line of proseLines(markdown)) {
+    for (const match of line.matchAll(HTML_TARGET)) targets.push(match[1])
   }
   return targets
 }

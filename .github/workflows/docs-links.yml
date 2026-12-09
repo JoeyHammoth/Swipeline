@@ -2,7 +2,8 @@ name: Docs links
 
 # A page's links inside this repository are checked on every push in CI. A target
 # outside it can move, be deleted or go private without a commit here, so those
-# are asked for on a schedule and on demand rather than on a pull request.
+# are asked for on a schedule and on demand rather than on a pull request. A
+# failure files one issue naming the targets, so the news is not left in a log.
 
 on:
   schedule:
@@ -11,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  issues: write # one issue per broken set, not one per weekly run
 
 concurrency:
   group: docs-links
@@ -40,4 +42,19 @@ jobs:
       # before it exists, are named with their reasons in the checker. A target
       # that a reader would find broken still fails this job.
       - name: External links answer
+        id: links
+        continue-on-error: true
         run: pnpm docs:links:external
+
+      # The checker leaves its report, so the issue names every target without
+      # asking the hosts twice. An issue already open carries the title, and the
+      # next run says so instead of filing a second one.
+      - name: File the issue once
+        if: steps.links.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/file-external-link-issue.mjs
+
+      - name: Fail while a link needs a look
+        if: steps.links.outcome == 'failure'
+        run: exit 1

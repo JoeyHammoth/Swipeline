@@ -4,10 +4,13 @@
  * ignores anything that leaves this repository, so nothing on a push sees it.
  *
  * This asks each external target for its page and fails on a status a reader
- * would get, or on a request that never answered. It reads Markdown links the
- * way `docs:links` does, one GET per distinct URL, a few at a time. It runs on a
- * weekly schedule rather than on a push, because the targets are outside this
+ * would get, or on a request that never answered. It reads Markdown links and
+ * raw HTML targets (`<a href>`, `<img src>`) the way `docs:links` reads the
+ * Markdown ones, one GET per distinct URL, a few at a time. It runs on a weekly
+ * schedule rather than on a push, because the targets are outside this
  * repository and a failure here is news rather than a reason to block a change.
+ * It writes `test-results/external-links.json` so the workflow can file an issue
+ * naming the targets without asking every host twice.
  *
  * A host that refuses automated requests (403 on every page) is not evidence of
  * a broken link, and `swipeline.dev` is the site the packages link to before the
@@ -17,9 +20,10 @@
  * Usage:
  *   pnpm docs:links:external
  */
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { collectMarkdownFiles, targetsIn } from './check-docs-links.mjs'
+import { collectMarkdownFiles, htmlTargetsIn, targetsIn } from './check-docs-links.mjs'
 
 const ROOT = new URL('..', import.meta.url).pathname
 
@@ -29,6 +33,9 @@ export const SKIPPED_HOSTS = new Map([
   ['www.themoviedb.org', 'answers automated requests with 403'],
   ['swipeline.dev', 'the public site is not registered yet (issue #18)'],
 ])
+
+/** Where `main` leaves what it found, for the issue the workflow files. */
+export const REPORT = 'test-results/external-links.json'
 
 /** The browser-like identity a site can recognise, rather than Node's default. */
 const USER_AGENT = 'SwipelineDocsLinkCheck/1.0 (+https://github.com/JoeyHammoth/Swipeline)'
@@ -40,7 +47,8 @@ const USER_AGENT = 'SwipelineDocsLinkCheck/1.0 (+https://github.com/JoeyHammoth/
 export function externalTargets(files, read = (path) => readFileSync(path, 'utf8')) {
   const targets = new Map()
   for (const file of files) {
-    for (const target of targetsIn(read(file))) {
+    const markdown = read(file)
+    for (const target of [...targetsIn(markdown), ...htmlTargetsIn(markdown)]) {
       if (!/^https?:\/\//.test(target)) continue
       const from = targets.get(target) ?? []
       if (!from.includes(file)) from.push(file)
@@ -129,6 +137,8 @@ export async function checkExternalLinks({
 
 async function main() {
   const { failures, checked, answered, skipped } = await checkExternalLinks()
+  mkdirSync(dirname(REPORT), { recursive: true })
+  writeFileSync(REPORT, `${JSON.stringify({ checked, answered, skipped, failures }, null, 2)}\n`)
   if (failures.length > 0) {
     console.error(`Unreachable external links (${failures.length}):\n`)
     for (const failure of failures) console.error(`  ✗ ${failure}`)

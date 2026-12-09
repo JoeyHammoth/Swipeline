@@ -101,6 +101,27 @@ test('treats a network error as unreachable, not as a pass', async () => {
   })
 })
 
+test('checks a raw HTML anchor too, but not one shown as an example', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'swipeline-external-links-'))
+  try {
+    mkdirSync(join(root, 'docs'), { recursive: true })
+    const file = join(root, 'docs', 'page.md')
+    writeFileSync(
+      file,
+      [`<a href="${A}">a</a>`, '```html', `<a href="${B}">b</a>`, '```', ''].join('\n'),
+    )
+
+    const { checked } = await checkExternalLinks({
+      files: [file],
+      root,
+      fetchImpl: answering(),
+    })
+    assert.equal(checked, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('checks external targets only', async () => {
   await withFixture(['#top', '/guide', 'https://example.com/x'], async ({ files, root }) => {
     const { checked } = await checkExternalLinks({ files, root, fetchImpl: answering() })

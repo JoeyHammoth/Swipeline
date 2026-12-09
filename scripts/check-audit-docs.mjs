@@ -29,6 +29,7 @@ import { DEFAULT_ARCHIVE_DIR, readManifest } from './check-archive.mjs'
 const DOC = 'docs/reference/a11y-audit.md'
 const AXE = 'e2e/axe.ts'
 const CONFORMANCE = 'e2e/binding-conformance.spec.ts'
+const CONFORMANCE_APP = 'examples/conformance/vite.config.ts'
 const EXAMPLES = 'e2e/examples/example-apps.spec.ts'
 const REPORTS = {
   fixtures: 'test-results/audit-fixtures.json',
@@ -56,6 +57,42 @@ function ratio(markdown, pattern, unit) {
   const match = markdown.match(pattern)
   if (!match) return undefined
   return { value: Number(match[1]), total: Number(match[2]), unit }
+}
+
+const NUMBER_WORDS = new Map([
+  ['one', 1],
+  ['two', 2],
+  ['three', 3],
+  ['four', 4],
+  ['five', 5],
+  ['six', 6],
+  ['seven', 7],
+  ['eight', 8],
+  ['nine', 9],
+  ['ten', 10],
+])
+
+/** A count the page states in prose (`five`, or `5`), from `pattern`'s capture. */
+function counted(markdown, pattern) {
+  const match = markdown.match(pattern)
+  if (!match) return undefined
+  const word = match[1].toLowerCase()
+  const value = NUMBER_WORDS.get(word) ?? Number(word)
+  return Number.isInteger(value) ? value : undefined
+}
+
+/** The pages the conformance app builds: one per binding plus the SSR page. */
+function codedFixturePages(source) {
+  const input = source.match(/input:\s*\{([\s\S]*?)\n\s*\}/)
+  if (!input) return undefined
+  return [...input[1].matchAll(/\.html/g)].length
+}
+
+/** The bindings `e2e/binding-conformance.spec.ts` drives. */
+function codedBindings(source) {
+  const array = source.match(/const FIXTURES\s*=\s*\[([^\]]*)\]/)
+  if (!array) return undefined
+  return [...array[1].matchAll(/'([^']+)'/g)].map((match) => match[1])
 }
 
 /** The tags `e2e/axe.ts` runs. */
@@ -241,6 +278,36 @@ export function checkAuditDocs(
     )
   }
 
+  // Two counts stated in prose come from the suite rather than from a run: how
+  // many fixture pages the conformance app builds, and how many bindings the
+  // conformance spec drives. A new binding adds a page, so leaving either to the
+  // reader is how a page written for four outlives a fifth.
+  const fixturePageClaim = counted(markdown, /0 violations on all (\w+) fixture pages/)
+  const fixturePages = codedFixturePages(readFileSync(join(root, CONFORMANCE_APP), 'utf8'))
+  if (fixturePageClaim === undefined) {
+    problems.push(`${DOC}: no "N fixture pages" result to compare the conformance app against`)
+  } else if (fixturePages === undefined) {
+    problems.push(`${CONFORMANCE_APP}: no build input to count the fixture pages from`)
+  } else if (fixturePages !== fixturePageClaim) {
+    problems.push(
+      `${DOC} records ${fixturePageClaim} fixture pages; ${CONFORMANCE_APP} builds ${fixturePages}`,
+    )
+  }
+
+  const bindingClaim = counted(markdown, /on each of the (\w+) bindings/)
+  const bindings = codedBindings(readFileSync(join(root, CONFORMANCE), 'utf8'))
+  if (bindingClaim === undefined) {
+    problems.push(
+      `${DOC}: no "on each of the N bindings" result to compare the conformance spec against`,
+    )
+  } else if (!bindings) {
+    problems.push(`${CONFORMANCE}: no FIXTURES list to count the bindings from`)
+  } else if (bindings.length !== bindingClaim) {
+    problems.push(
+      `${DOC} records ${bindingClaim} bindings; ${CONFORMANCE} drives ${bindings.length}`,
+    )
+  }
+
   const pages = ratio(markdown, /(\d+)\/(\d+) pages, 0 violations/, 'pages')
   const examplesSource = readFileSync(join(root, EXAMPLES), 'utf8')
   const apps = codedExampleApps(examplesSource)
@@ -287,6 +354,16 @@ export function checkAuditDocs(
       problems.push(
         `${DOC} records ${claimed.total} WebKit tests; the WebKit run executed ${stats.expected}`,
       )
+    }
+
+    // The page says how many tap checks Safari's half runs. The suite's own
+    // titles carry the word, so the run is the count rather than a transcription.
+    const tapClaim = counted(markdown, /(\w+) tap checks/)
+    const taps = auditedTests(report, 'tap')
+    if (tapClaim === undefined) {
+      problems.push(`${DOC}: no "N tap checks" result to compare the WebKit run against`)
+    } else if (taps !== tapClaim) {
+      problems.push(`${DOC} records ${tapClaim} tap checks; the WebKit run drove ${taps}`)
     }
     return { problems }
   }
