@@ -183,9 +183,17 @@ export function compareRuns(chromium, webkit, label = 'archive runs') {
       )
     }
     if (stats.skipped > 0) {
-      problems.push(
-        `${label}: ${stats.skipped} test${stats.skipped === 1 ? '' : 's'} skipped in ${engine}`,
-      )
+      // Named when the report says which test sat out, and counted otherwise;
+      // a skip neither engine has a reason for is the thing worth reading.
+      const skipped = skippedTests(report)
+      for (const test of skipped) {
+        problems.push(`${label}: "${test.title}" (${test.file}) skipped in ${engine}`)
+      }
+      if (stats.skipped > skipped.length) {
+        problems.push(
+          `${label}: ${stats.skipped} test${stats.skipped === 1 ? '' : 's'} skipped in ${engine}`,
+        )
+      }
     }
     if (testNames(report).size === 0) problems.push(`${label}: the ${engine} report holds no tests`)
   }
@@ -304,28 +312,11 @@ export function checkAuditDocs(
     }
 
     const stats = runStats(report)
-    if (stats.unexpected > 0) {
-      problems.push(`${label}: ${stats.unexpected} test${stats.unexpected === 1 ? '' : 's'} failed`)
-    }
-    // A skip is named rather than counted: the count says nothing about which
-    // test sat the run out, and the archive the suite needs is built every run.
-    const skipped = skippedTests(report)
-    if (stats.skipped > skipped.length) {
-      problems.push(`${label}: ${stats.skipped} tests skipped; nothing in the docs suite skips`)
-    }
-    for (const test of skipped) {
-      problems.push(
-        `${label}: "${test.title}" (${test.file}) skipped; nothing in the docs suite skips`,
-      )
-    }
-    if (claimed !== undefined && stats.expected + stats.skipped !== claimed) {
-      problems.push(
-        `${DOC} records ${claimed} tests in the docs suite; ${run} executed ${stats.expected + stats.skipped}`,
-      )
-    }
-    // A WebKit config that excluded one spec and gained another would match the
-    // page's count and read as a passing run in both engines; naming the tests
-    // both reports hold is what makes "the same suite" true rather than plausible.
+    // The site job runs the whole docs suite twice, so its two reports are
+    // compared with the same rules the tag job's archive reports get: a failure
+    // or a skip on either side, a report that holds nothing, and every test
+    // named in both. The count check below cannot see a Chromium run that failed
+    // a test it still counted.
     if (docsWebkit) {
       if (!chromium) {
         problems.push(
@@ -333,10 +324,29 @@ export function checkAuditDocs(
         )
         return { problems }
       }
-      const webkitNames = testNames(report)
-      const chromiumNames = testNames(chromium)
-      problems.push(...onlyIn(chromiumNames, webkitNames, label, 'Chromium', 'WebKit'))
-      problems.push(...onlyIn(webkitNames, chromiumNames, label, 'WebKit', 'Chromium'))
+      problems.push(...compareRuns(chromium, report, 'docs runs'))
+    } else {
+      if (stats.unexpected > 0) {
+        problems.push(
+          `${label}: ${stats.unexpected} test${stats.unexpected === 1 ? '' : 's'} failed`,
+        )
+      }
+      // A skip is named rather than counted: the count says nothing about which
+      // test sat the run out, and the archive the suite needs is built every run.
+      const skipped = skippedTests(report)
+      if (stats.skipped > skipped.length) {
+        problems.push(`${label}: ${stats.skipped} tests skipped; nothing in the docs suite skips`)
+      }
+      for (const test of skipped) {
+        problems.push(
+          `${label}: "${test.title}" (${test.file}) skipped; nothing in the docs suite skips`,
+        )
+      }
+    }
+    if (claimed !== undefined && stats.expected + stats.skipped !== claimed) {
+      problems.push(
+        `${DOC} records ${claimed} tests in the docs suite; ${run} executed ${stats.expected + stats.skipped}`,
+      )
     }
     return { problems }
   }

@@ -90,7 +90,9 @@ jobs:
       - name: Audit page matches the docs run
         run: pnpm audit:docs --docs
 
-      - name: Audit page matches the WebKit docs run
+      # Both reports are compared test for test, the way the tag job compares
+      # its two archive runs: a failure or a skip on either side fails this.
+      - name: Both engines ran the same docs suite
         run: pnpm audit:docs --docs-webkit
 
       - name: Keep the report on failure

@@ -87,7 +87,12 @@ const webkitReport = (stats = {}) => ({
   stats: { expected: 33, unexpected: 0, skipped: 0, ...stats },
 })
 
-const docsReport = ({ expected = 36, unexpected = 0, skipped = 0, specs = [] } = {}) => ({
+const docsReport = ({
+  expected = 36,
+  unexpected = 0,
+  skipped = 0,
+  specs = [{ title: 'the home page renders', file: 'docs-site.spec.ts' }],
+} = {}) => ({
   stats: { expected, unexpected, skipped },
   suites: [{ title: 'the docs suite', file: 'docs-site.spec.ts', specs, suites: [] }],
 })
@@ -333,7 +338,7 @@ test('names a test the WebKit docs run skipped', () => {
       docsWebkit: true,
     })
     assert.deepEqual(problems, [
-      'docs WebKit run: "the home page renders and lists the site sections" (docs-site.spec.ts) skipped; nothing in the docs suite skips',
+      'docs runs: "the home page renders and lists the site sections" (docs-site.spec.ts) skipped in WebKit',
     ])
   })
 })
@@ -353,7 +358,7 @@ test('fails when an engine ran a test the other did not', () => {
       docsWebkit: true,
     })
     assert.deepEqual(problems, [
-      'docs WebKit run: "the search dialog passes" (docs-accessibility.spec.ts) ran in Chromium but not in WebKit',
+      'docs runs: "the search dialog passes" (docs-accessibility.spec.ts) ran in Chromium but not in WebKit',
     ])
   })
 })
@@ -373,8 +378,20 @@ test('names a test only WebKit ran', () => {
       docsWebkit: true,
     })
     assert.deepEqual(problems, [
-      'docs WebKit run: "the phone menu opens" (docs-site.spec.ts) ran in WebKit but not in Chromium',
+      'docs runs: "the phone menu opens" (docs-site.spec.ts) ran in WebKit but not in Chromium',
     ])
+  })
+})
+
+test('fails when the Chromium docs run skipped a test, which nothing in the suite does', () => {
+  withFixture((root) => {
+    const specs = [{ title: 'the home page renders', file: 'docs-site.spec.ts' }]
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({ specs }),
+      chromium: docsReport({ expected: 35, skipped: 1, specs }),
+      docsWebkit: true,
+    })
+    assert.deepEqual(problems, ['docs runs: 1 test skipped in Chromium'])
   })
 })
 
@@ -391,7 +408,7 @@ test('counts a test title that ran twice, so two runs of one title are not one',
       docsWebkit: true,
     })
     assert.deepEqual(problems, [
-      'docs WebKit run: "a page loads" (docs-site.spec.ts) ran in Chromium but not in WebKit',
+      'docs runs: "a page loads" (docs-site.spec.ts) ran in Chromium but not in WebKit',
     ])
   })
 })

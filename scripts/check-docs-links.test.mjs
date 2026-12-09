@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
+  checkDocsLinks,
   collectMarkdownFiles,
   fragmentOf,
   pageAnchors,
@@ -104,6 +105,41 @@ test('finds the Markdown page a fragment belongs to, and stops at a non-page', (
   assert.equal(pageFile(from, '../CONTRIBUTING.md#setup'), join(ROOT, 'CONTRIBUTING.md'))
   assert.equal(pageFile(from, '/brand/icons8/open-source-and-coding.png'), undefined)
   assert.equal(pageFile(from, '/no-such-page'), undefined)
+})
+
+test('checks a whole fixture repository, fragments included', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'swipeline-docs-links-'))
+  try {
+    execFileSync('git', ['init'], { cwd: dir, stdio: 'ignore' })
+    mkdirSync(join(dir, 'docs', 'guide'), { recursive: true })
+    mkdirSync(join(dir, 'docs', 'public', 'brand'), { recursive: true })
+    writeFileSync(join(dir, 'docs', 'public', 'brand', 'logo.png'), '')
+    writeFileSync(
+      join(dir, 'docs', 'index.md'),
+      [
+        '# Home',
+        '',
+        '[in page](#home)',
+        '[in page, missing](#missing)',
+        '[page, present](/guide#present)',
+        '[page, missing](/guide#absent)',
+        '[an image](/brand/logo.png#whatever)',
+        '',
+      ].join('\n'),
+    )
+    writeFileSync(join(dir, 'docs', 'guide', 'index.md'), '# Guide\n\n## Present\n')
+
+    const { failures, files, fragments } = await checkDocsLinks(dir)
+    assert.equal(files, 2)
+    // The image's fragment is not a fragment of a page, so it is not counted.
+    assert.equal(fragments, 4)
+    assert.deepEqual(failures, [
+      '/docs/index.md -> #missing names no anchor the page has',
+      '/docs/index.md -> /guide#absent names #absent, which /docs/guide/index.md does not have',
+    ])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('ignores untracked root Markdown files', () => {
