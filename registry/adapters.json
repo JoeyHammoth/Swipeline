@@ -65,7 +65,7 @@
       "maintainers": ["JoeyHammoth"],
       "attributionRequired": true,
       "rateLimitNotes": "Rate limited per client by Algolia; cache search pages rather than polling.",
-      "termsUrl": "https://news.ycombinator.com/legal",
+      "termsUrl": "https://news.ycombinator.com/newsguidelines.html",
       "conformance": "passing"
     }
   ]

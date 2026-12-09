@@ -77,6 +77,13 @@ digit prefixed with `_`, and a repeated heading suffixed `-1`. `## 3. Form
 factor` is therefore `#_3-form-factor`, not `#3-form-factor`; copy the id from
 the rendered page rather than guessing.
 
+`pnpm docs:links:external` asks each external target for its page, and the
+`docs-links` workflow runs it weekly rather than on a push: a site outside this
+repository can move without a commit here. Hosts that refuse automated requests,
+and the `swipeline.dev` links that wait on the domain, are named with their
+reasons in `scripts/check-external-links.mjs`, so the job fails on a link a
+reader would find broken rather than on a bot being turned away.
+
 ## Good first issues
 
 | Kind | Where to start |

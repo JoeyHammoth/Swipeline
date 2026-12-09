@@ -1,0 +1,43 @@
+name: Docs links
+
+# A page's links inside this repository are checked on every push in CI. A target
+# outside it can move, be deleted or go private without a commit here, so those
+# are asked for on a schedule and on demand rather than on a pull request.
+
+on:
+  schedule:
+    - cron: "19 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-links
+  cancel-in-progress: true
+
+jobs:
+  external:
+    name: External links answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Hosts that refuse automated requests, and the domain the packages link to
+      # before it exists, are named with their reasons in the checker. A target
+      # that a reader would find broken still fails this job.
+      - name: External links answer
+        run: pnpm docs:links:external

@@ -11,6 +11,10 @@
  * `-1`, and inline code or a link contributes only its text. Rendering the page
  * is what makes a link to `/reference/a11y-audit#known-gaps` fail the day that
  * heading is renamed, without reading a build output first.
+ *
+ * The report counts the files, the internal links and the fragments it checked,
+ * so a run that walked fewer pages is visible in the log rather than inferred
+ * from a green tick.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -77,7 +81,7 @@ export function collectMarkdownFiles(root = ROOT) {
   return files
 }
 
-function targetsIn(markdown) {
+export function targetsIn(markdown) {
   const targets = []
   let fenced = false
   for (const line of markdown.split('\n')) {
@@ -180,6 +184,7 @@ export async function checkDocsLinks(root = ROOT) {
   const docs = join(root, 'docs')
   const failures = []
   let fragments = 0
+  let links = 0
   const anchors = new Map()
   const idsOf = async (page) => {
     if (!anchors.has(page)) {
@@ -192,6 +197,7 @@ export async function checkDocsLinks(root = ROOT) {
   for (const file of checkedFiles) {
     for (const target of targetsIn(readFileSync(file, 'utf8'))) {
       if (/^(https?:|mailto:)/.test(target)) continue
+      links += 1
       const fragment = fragmentOf(target)
 
       // A page's own headings, which is the only kind of in-page link here.
@@ -236,11 +242,11 @@ export async function checkDocsLinks(root = ROOT) {
     }
   }
 
-  return { failures, files: checkedFiles.length, fragments }
+  return { failures, files: checkedFiles.length, fragments, links }
 }
 
 async function main() {
-  const { failures, files, fragments } = await checkDocsLinks()
+  const { failures, files, fragments, links } = await checkDocsLinks()
   if (failures.length > 0) {
     console.error(`Broken internal docs links (${failures.length}):\n`)
     for (const failure of failures) console.error(`  ✗ ${failure}`)
@@ -250,7 +256,8 @@ async function main() {
     fragments === 0
       ? 'no #fragment links'
       : `${fragments} #fragment link${fragments === 1 ? '' : 's'}, each an id its target page emits`
-  console.log(`Docs links OK (${files} markdown files checked, ${fragmentNote})`)
+  const linkNote = `${links} internal link${links === 1 ? '' : 's'}`
+  console.log(`Docs links OK (${files} markdown files checked, ${linkNote}, ${fragmentNote})`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

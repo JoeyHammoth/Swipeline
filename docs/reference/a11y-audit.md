@@ -165,12 +165,15 @@ the files the copy holds as well, and every `#fragment` — on a link into the
 archive or inside a page — against the ids of the page it lands on, so a page
 pointing at something the archive does not have, or at a heading it lost, fails
 here rather than on a reader's click. It reports the count as well
-— 75 pages, one per markdown page, on the last build. Each engine's docs run keeps
-its own report, and `pnpm audit:docs --docs` compares Chromium's with the count on
-this page while `--docs-webkit` compares the WebKit one with that count and with
-the Chromium report the way `--archive` compares the tag job's two: a failure or a
-skip on either side, a report that holds nothing, and every test named in both, so
-the suite must be the same size and the same tests in both. The job that builds the archive from a tag drives that copy in both engines
+— 75 pages, one per markdown page, on the last build — and `pnpm audit:docs
+--docs` compares that number with the manifest the build writes beside the copy,
+so a page the last archive added or dropped fails here until this page is
+updated. Each engine's docs run keeps its own report, and `pnpm audit:docs
+--docs` compares Chromium's with the count on this page while `--docs-webkit`
+compares the WebKit one with that count and with the Chromium report the way
+`--archive` compares the tag job's two: a failure or a skip on either side, a
+report that holds nothing, and every test named in both, so the suite must be
+the same size and the same tests in both. The job that builds the archive from a tag drives that copy in both engines
 too, one `playwright test` per engine, and `pnpm audit:docs --archive` compares
 those two reports the same way. Forced colours
 and reduced motion get their own passes: the reduced-motion tests check that the

@@ -129,8 +129,10 @@ test('checks a whole fixture repository, fragments included', async () => {
     )
     writeFileSync(join(dir, 'docs', 'guide', 'index.md'), '# Guide\n\n## Present\n')
 
-    const { failures, files, fragments } = await checkDocsLinks(dir)
+    const { failures, files, fragments, links } = await checkDocsLinks(dir)
     assert.equal(files, 2)
+    // Every internal target, including the two that fail and the image.
+    assert.equal(links, 5)
     // The image's fragment is not a fragment of a page, so it is not counted.
     assert.equal(fragments, 4)
     assert.deepEqual(failures, [

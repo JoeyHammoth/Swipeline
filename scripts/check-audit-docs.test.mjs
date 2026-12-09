@@ -18,6 +18,8 @@ Last run 2026-11-27: 4/4 pages, 0 violations.
 
 The suite is 36 tests in the docs suite, and none of them skip.
 
+The archive reports 75 pages, one per markdown page, on the last build.
+
 WebKit: 33/33 passed on 2026-12-07.
 `
 
@@ -37,6 +39,19 @@ const AUDIT_TITLE = 'passes the WCAG A/AA rules'
 // A locator names an element, not a page, and must not inflate the count.
 const list = page.getByRole('list', { name: 'Papers' })`
 
+/** The manifest `docs:archive` writes beside the copy: the ref and its pages. */
+const archiveManifest = (pages = 75) =>
+  JSON.stringify({
+    ref: 'HEAD',
+    label: 'v0.0.0-unreleased',
+    pages: Array.from({ length: pages }, (_, index) => ({
+      page: `page-${index}.html`,
+      title: 'Page',
+      headings: [],
+      text: { characters: 0, digest: '0'.repeat(64) },
+    })),
+  })
+
 function write(root, path, content) {
   const target = join(root, path)
   mkdirSync(dirname(target), { recursive: true })
@@ -48,6 +63,7 @@ function fixture(overrides = {}) {
   const root = mkdtempSync(join(tmpdir(), 'swipeline-audit-docs-'))
   const files = {
     'docs/reference/a11y-audit.md': DOC,
+    'docs/.vitepress/dist/v0/.archive.json': archiveManifest(),
     'e2e/axe.ts': AXE,
     'e2e/binding-conformance.spec.ts': CONFORMANCE,
     'e2e/examples/example-apps.spec.ts': EXAMPLES,
@@ -225,6 +241,30 @@ test('accepts a docs run that matches the page', () => {
   withFixture((root) => {
     assert.deepEqual(checkAuditDocs(root, { report: docsReport(), docs: true }).problems, [])
   })
+})
+
+test('fails when the built archive has more pages than the page records', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: docsReport(), docs: true })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-audit.md records 75 archive pages; the archive built 76',
+      ])
+    },
+    { 'docs/.vitepress/dist/v0/.archive.json': archiveManifest(76) },
+  )
+})
+
+test('fails when there is no archive manifest to count the pages', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: docsReport(), docs: true })
+      assert.deepEqual(problems, [
+        'docs/.vitepress/dist/v0: no archive manifest to count its pages; run pnpm e2e:docs first',
+      ])
+    },
+    { 'docs/.vitepress/dist/v0/.archive.json': '' },
+  )
 })
 
 test('fails when the docs run executed a different number of tests', () => {

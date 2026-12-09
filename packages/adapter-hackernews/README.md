@@ -23,4 +23,4 @@ counted as dropped.
 Attribution is required: name Algolia for Hacker News and link the item page. The
 API is rate limited per client and is meant to be cached rather than polled — see
 [the API documentation](https://hn.algolia.com/api) and
-[Hacker News's API terms](https://news.ycombinator.com/legal).
+[Hacker News's guidelines](https://news.ycombinator.com/newsguidelines.html).

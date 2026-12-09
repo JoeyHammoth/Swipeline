@@ -24,6 +24,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { DEFAULT_ARCHIVE_DIR, readManifest } from './check-archive.mjs'
 
 const DOC = 'docs/reference/a11y-audit.md'
 const AXE = 'e2e/axe.ts'
@@ -301,6 +302,26 @@ export function checkAuditDocs(
     const claimed = number(markdown, /(\d+) tests in the docs suite/)
     if (claimed === undefined) {
       problems.push(`${DOC}: no "N tests in the docs suite" result to compare ${run} against`)
+    }
+
+    // The page records the size of the archived copy too, and that number comes
+    // from the build rather than from a run: `docs:archive` writes a manifest
+    // beside the copy it just built, and the page's count has to be that build's.
+    // A page added or removed in the docs tree changes it without changing a test.
+    const archivePages = number(markdown, /(\d+) pages, one per markdown page/)
+    const archive = readManifest(join(root, DEFAULT_ARCHIVE_DIR))
+    if (archivePages === undefined) {
+      problems.push(
+        `${DOC}: no "N pages, one per markdown page" result to compare the built archive against`,
+      )
+    } else if (!archive) {
+      problems.push(
+        `${DEFAULT_ARCHIVE_DIR}: no archive manifest to count its pages; run pnpm e2e:docs first`,
+      )
+    } else if (archive.pages.length !== archivePages) {
+      problems.push(
+        `${DOC} records ${archivePages} archive pages; the archive built ${archive.pages.length}`,
+      )
     }
     if (!report) {
       problems.push(
