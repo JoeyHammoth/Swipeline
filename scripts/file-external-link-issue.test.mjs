@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  closingComment,
   duplicates,
   ISSUE_TITLE,
   issueBody,
@@ -74,6 +75,17 @@ test('the run summary carries the filed issue link', () => {
   assert.deepEqual(summaryLines(plan({ issues: [open(4)], failures: ['x'] })), [
     'Nothing filed: #4 is already open.',
   ])
+})
+
+test('the closing comment names the run that answered everywhere', () => {
+  assert.match(
+    closingComment('https://github.com/o/r/actions/runs/9'),
+    /Run: https:\/\/github\.com\/o\/r\/actions\/runs\/9$/,
+  )
+  assert.equal(
+    closingComment(undefined),
+    'The weekly external-link check now answers every target again; closing.',
+  )
 })
 
 test('the run summary says which issues a green run closed', () => {

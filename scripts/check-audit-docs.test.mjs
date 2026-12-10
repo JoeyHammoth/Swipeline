@@ -67,6 +67,45 @@ const IOS_SMOKE = `ruby scripts/add-uitest-target.rb`
 
 const IOS_UITEST = `let ready = NSPredicate { _, _ in app.buttons.count >= 3 }`
 
+const GESTURES_KEYBOARD = `export const DEFAULT_KEYMAP: Readonly<Record<string, SwipeDirection>> = Object.freeze({
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+})
+
+export const ACTION_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  like: 'Like',
+  dislike: 'Dislike',
+  superlike: 'Superlike',
+  later: 'Later',
+  skip: 'Skip',
+  undo: 'Undo',
+})
+
+  const directions: SwipeDirection[] = ['left', 'right', 'up', 'down']
+`
+
+const GESTURES_INTENT = `export const DEFAULT_DIRECTION_ACTIONS: Readonly<Record<SwipeDirection, SwipeAction>> =
+  Object.freeze({
+    right: 'like',
+    left: 'dislike',
+    up: 'superlike',
+    down: 'later',
+  })`
+
+const I18N = `export const en = Object.freeze({
+  'deck.undoAria': 'Undo last swipe (U)',
+})`
+
+const NATIVE_GUIDE = `Both green — the run reported the same five labelled controls the Android
+tree shows, failing if fewer than three labelled controls appear.
+`
+
+const NATIVE_EXAMPLE = `- Android fails unless at least three controls expose labels.
+- iOS fails unless at least three controls carry labels.
+`
+
 const EXAMPLES = `const APPS = [
   { name: 'books-react', port: 4181 },
   { name: 'recipes-react', port: 4182 },
@@ -113,6 +152,11 @@ function fixture(overrides = {}) {
     'examples/books-expo/scripts/android-smoke.sh': ANDROID_SMOKE,
     'examples/books-expo/scripts/ios-smoke.sh': IOS_SMOKE,
     'examples/books-expo/uitest/SmokeUITests.swift': IOS_UITEST,
+    'packages/gestures/src/keyboard.ts': GESTURES_KEYBOARD,
+    'packages/gestures/src/intent.ts': GESTURES_INTENT,
+    'packages/i18n/src/index.ts': I18N,
+    'docs/guides/react-native.md': NATIVE_GUIDE,
+    'examples/books-expo/README.md': NATIVE_EXAMPLE,
     ...overrides,
   }
   for (const [path, content] of Object.entries(files)) write(root, path, content)
@@ -277,15 +321,61 @@ test('fails when the iOS UI test waits for a different minimum', () => {
   )
 })
 
-test('fails when the page names a label count its own list does not hold', () => {
+test('fails when the page names a label count the binding does not expose', () => {
   withFixture(
     (root) => {
       const { problems } = checkAuditDocs(root, { report: report() })
       assert.deepEqual(problems, [
-        'docs/reference/a11y-audit.md records 6 native labels but lists 5',
+        'docs/reference/a11y-audit.md records 6 native labels; the binding exposes 5',
       ])
     },
     { 'docs/reference/a11y-audit.md': DOC.replace('same five labels', 'same six labels') },
+  )
+})
+
+test('fails when the page names a label the binding does not expose', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-audit.md lists native labels the binding does not expose: missing `Love (Right)`; unexpected `Like (Right)`',
+      ])
+    },
+    {
+      'packages/gestures/src/keyboard.ts': GESTURES_KEYBOARD.replace(
+        "like: 'Like'",
+        "like: 'Love'",
+      ),
+    },
+  )
+})
+
+test('fails when the native guide names a different label count', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/guides/react-native.md records 6 labelled controls; the binding exposes 5',
+      ])
+    },
+    { 'docs/guides/react-native.md': NATIVE_GUIDE.replace('same five', 'same six') },
+  )
+})
+
+test('fails when the Expo README states a different minimum', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'examples/books-expo/README.md records a minimum of 4 labelled controls; docs/reference/a11y-audit.md records 3',
+      ])
+    },
+    {
+      'examples/books-expo/README.md': NATIVE_EXAMPLE.replace(
+        'at least three controls expose',
+        'at least four controls expose',
+      ),
+    },
   )
 })
 

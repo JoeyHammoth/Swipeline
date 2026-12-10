@@ -21,9 +21,15 @@ export const REPORT = 'test-results/external-links.json'
 
 const MISSING_REPORT = 'the check ended without writing a report; see the job log'
 
-/** What the issue says when the check answers everywhere again. */
-export const CLOSED_COMMENT =
-  'The weekly external-link check now answers every target again; closing.'
+/**
+ * What the issue says when the check answers everywhere again. The run that
+ * closed it is linked, so a reader can see the evidence without searching.
+ */
+export function closingComment(runUrl) {
+  const lines = ['The weekly external-link check now answers every target again; closing.']
+  if (runUrl) lines.push('', `Run: ${runUrl}`)
+  return lines.join('\n')
+}
 
 /**
  * The body: one line per target a reader would find broken. A run that failed
@@ -134,8 +140,9 @@ function main() {
       recordSummary(summaryLines(decision))
       return
     }
+    const comment = closingComment(runUrl())
     for (const number of decision.numbers) {
-      gh(['issue', 'close', String(number), '--comment', CLOSED_COMMENT])
+      gh(['issue', 'close', String(number), '--comment', comment])
     }
     console.log(`Closed ${numbers}: every external link answers again.`)
     recordSummary(summaryLines(decision))

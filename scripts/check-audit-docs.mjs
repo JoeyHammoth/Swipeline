@@ -34,6 +34,11 @@ const EXAMPLES = 'e2e/examples/example-apps.spec.ts'
 const ANDROID_WORKFLOW = '.github/workflows/android.yml'
 const IOS_WORKFLOW = '.github/workflows/ios.yml'
 const IOS_UITEST = 'examples/books-expo/uitest/SmokeUITests.swift'
+const GESTURES_KEYBOARD = 'packages/gestures/src/keyboard.ts'
+const GESTURES_INTENT = 'packages/gestures/src/intent.ts'
+const I18N = 'packages/i18n/src/index.ts'
+const NATIVE_GUIDE = 'docs/guides/react-native.md'
+const NATIVE_EXAMPLE = 'examples/books-expo/README.md'
 const REPORTS = {
   fixtures: 'test-results/audit-fixtures.json',
   webkit: 'test-results/audit-webkit.json',
@@ -156,6 +161,40 @@ function nativeLabels(markdown) {
   const paragraph = markdown.match(/Both print the same [\s\S]*?\n\n/)
   if (!paragraph) return []
   return [...paragraph[0].matchAll(/`([^`]+ \([^`)]+\))`/g)].map((match) => match[1])
+}
+
+/** The entries of an `Object.freeze({ key: 'value' })` declaration. */
+function frozenEntries(source, name) {
+  const match = source.match(new RegExp(`${name}[^=]*=\\s*Object\\.freeze\\(\\{([\\s\\S]*?)\\}\\)`))
+  if (!match) return undefined
+  return new Map([...match[1].matchAll(/(\w+):\s*'([^']+)'/g)].map((entry) => [entry[1], entry[2]]))
+}
+
+/**
+ * The labels the native deck exposes, from the code that builds its buttons: one
+ * per gesture direction with the shortcut letter, plus the undo control's
+ * translated label.
+ */
+function nativeLabelSet({ keyboard, intent, i18n }) {
+  const actions = frozenEntries(intent, 'DEFAULT_DIRECTION_ACTIONS')
+  const labels = frozenEntries(keyboard, 'ACTION_LABELS')
+  const keymap = frozenEntries(keyboard, 'DEFAULT_KEYMAP')
+  const order = keyboard.match(/const directions:\s*SwipeDirection\[\]\s*=\s*\[([^\]]*)\]/)
+  const undo = i18n.match(/'deck\.undoAria':\s*'([^']+)'/)
+  if (!actions || !labels || !keymap || !order || !undo) return undefined
+
+  const shortcuts = new Map()
+  for (const [key, direction] of keymap) {
+    if (!shortcuts.has(direction)) shortcuts.set(direction, key.replace('Arrow', ''))
+  }
+  const exposed = []
+  for (const entry of order[1].matchAll(/'([^']+)'/g)) {
+    const label = labels.get(actions.get(entry[1]))
+    const shortcut = shortcuts.get(entry[1])
+    if (label === undefined || shortcut === undefined) return undefined
+    exposed.push(`${label} (${shortcut})`)
+  }
+  return new Set([...exposed, undo[1]])
 }
 
 /** The specs in a run whose title carries the audit marker. */
@@ -339,18 +378,42 @@ export function checkAuditDocs(
     )
   }
 
-  // The native section records what the two weekly jobs print. Both counts are
-  // read from the scripts those jobs run rather than transcribed: a raised
-  // minimum or an extra label changes the job before it changes this page.
+  // The native section records what the two weekly jobs print and what the deck
+  // exposes. The labels come from the binding's own button builder, the minimum
+  // from the scripts the jobs run: a renamed action or a raised threshold changes
+  // the code before it changes this page.
   const nativeLabelClaim = counted(markdown, /same (\w+) labels/)
-  const labels = nativeLabels(markdown)
+  const listedLabels = nativeLabels(markdown)
+  const expectedLabels = nativeLabelSet({
+    keyboard: readFileSync(join(root, GESTURES_KEYBOARD), 'utf8'),
+    intent: readFileSync(join(root, GESTURES_INTENT), 'utf8'),
+    i18n: readFileSync(join(root, I18N), 'utf8'),
+  })
   if (nativeLabelClaim === undefined) {
     problems.push(`${DOC}: no "same N labels" result to compare with the native trees`)
-  } else if (labels.length !== nativeLabelClaim) {
-    problems.push(`${DOC} records ${nativeLabelClaim} native labels but lists ${labels.length}`)
+  } else if (!expectedLabels) {
+    problems.push(`${GESTURES_KEYBOARD}: no button labels to compare with the native trees`)
+  } else {
+    if (expectedLabels.size !== nativeLabelClaim) {
+      problems.push(
+        `${DOC} records ${nativeLabelClaim} native labels; the binding exposes ${expectedLabels.size}`,
+      )
+    }
+    const missing = [...expectedLabels].filter((label) => !listedLabels.includes(label))
+    const extra = listedLabels.filter((label) => !expectedLabels.has(label))
+    if (missing.length > 0 || extra.length > 0) {
+      const parts = []
+      if (missing.length > 0) {
+        parts.push(`missing ${missing.map((label) => `\`${label}\``).join(', ')}`)
+      }
+      if (extra.length > 0) {
+        parts.push(`unexpected ${extra.map((label) => `\`${label}\``).join(', ')}`)
+      }
+      problems.push(`${DOC} lists native labels the binding does not expose: ${parts.join('; ')}`)
+    }
   }
 
-  const minimumClaim = counted(markdown, /fewer than (\w+) labelled controls/)
+  const minimumClaim = counted(markdown, /fewer than (\w+) labelled\s+controls/)
   if (minimumClaim === undefined) {
     problems.push(
       `${DOC}: no "fewer than N labelled controls" result to compare the native jobs against`,
@@ -380,6 +443,44 @@ export function checkAuditDocs(
       } else if (minimum !== minimumClaim) {
         problems.push(
           `${DOC} records a minimum of ${minimumClaim} labelled controls; ${IOS_UITEST} waits for ${minimum}`,
+        )
+      }
+    }
+  }
+
+  // Two pages beside the audit repeat the native facts: the guide states the
+  // label count and the minimum, the example README states the minimum once per
+  // platform. They move with the binding and the jobs or they are wrong.
+  const guide = readFileSync(join(root, NATIVE_GUIDE), 'utf8')
+  const guideLabels = counted(guide, /same (\w+) labelled controls/)
+  if (guideLabels === undefined) {
+    problems.push(`${NATIVE_GUIDE}: no "same N labelled controls" result to compare`)
+  } else if (expectedLabels && guideLabels !== expectedLabels.size) {
+    problems.push(
+      `${NATIVE_GUIDE} records ${guideLabels} labelled controls; the binding exposes ${expectedLabels.size}`,
+    )
+  }
+  const guideMinimum = counted(guide, /fewer than (\w+) labelled\s+controls/)
+  if (guideMinimum === undefined) {
+    problems.push(`${NATIVE_GUIDE}: no "fewer than N labelled controls" result to compare`)
+  } else if (minimumClaim !== undefined && guideMinimum !== minimumClaim) {
+    problems.push(
+      `${NATIVE_GUIDE} records a minimum of ${guideMinimum} labelled controls; ${DOC} records ${minimumClaim}`,
+    )
+  }
+
+  const example = readFileSync(join(root, NATIVE_EXAMPLE), 'utf8')
+  const exampleMinima = [
+    ...example.matchAll(/at least (\w+) controls (?:expose|carry) labels/g),
+  ].map((match) => match[1])
+  if (exampleMinima.length === 0) {
+    problems.push(`${NATIVE_EXAMPLE}: no "at least N controls ... labels" claim to compare`)
+  } else if (minimumClaim !== undefined) {
+    for (const word of exampleMinima) {
+      const value = NUMBER_WORDS.get(word.toLowerCase()) ?? Number(word)
+      if (value !== minimumClaim) {
+        problems.push(
+          `${NATIVE_EXAMPLE} records a minimum of ${value} labelled controls; ${DOC} records ${minimumClaim}`,
         )
       }
     }
