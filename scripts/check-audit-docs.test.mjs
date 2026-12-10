@@ -16,6 +16,10 @@ passing.
 - **Binding conformance.** 7/7 checks per binding in the same run.
 - **Behavioural checks**, on each of the four bindings, and eight tap checks.
 
+Both print the same five labels from the platform's accessibility tree —
+\`Dislike (Left)\`, \`Later (Down)\`, \`Like (Right)\`, \`Superlike (Up)\` and
+\`Undo last swipe (U)\` — and fail if fewer than three labelled controls appear.
+
 Last run 2026-11-27: 4/4 pages, 0 violations.
 
 The suite is 36 tests in the docs suite, and none of them skip.
@@ -44,6 +48,24 @@ const VITE_APP = `export default defineConfig({
     },
   },
 })`
+
+const ANDROID_WORKFLOW = `steps:
+  - name: Run the scripted swipe on an emulator
+    with:
+      script: bash examples/books-expo/scripts/android-smoke.sh`
+
+const IOS_WORKFLOW = `steps:
+  - name: Build, install and launch on a simulator
+    run: bash examples/books-expo/scripts/ios-smoke.sh`
+
+const ANDROID_SMOKE = `COUNT=3
+if [ "$COUNT" -lt 3 ]; then
+  echo "::error::only $COUNT labelled controls in the accessibility tree"
+fi`
+
+const IOS_SMOKE = `ruby scripts/add-uitest-target.rb`
+
+const IOS_UITEST = `let ready = NSPredicate { _, _ in app.buttons.count >= 3 }`
 
 const EXAMPLES = `const APPS = [
   { name: 'books-react', port: 4181 },
@@ -86,6 +108,11 @@ function fixture(overrides = {}) {
     'e2e/axe.ts': AXE,
     'e2e/binding-conformance.spec.ts': CONFORMANCE,
     'e2e/examples/example-apps.spec.ts': EXAMPLES,
+    '.github/workflows/android.yml': ANDROID_WORKFLOW,
+    '.github/workflows/ios.yml': IOS_WORKFLOW,
+    'examples/books-expo/scripts/android-smoke.sh': ANDROID_SMOKE,
+    'examples/books-expo/scripts/ios-smoke.sh': IOS_SMOKE,
+    'examples/books-expo/uitest/SmokeUITests.swift': IOS_UITEST,
     ...overrides,
   }
   for (const [path, content] of Object.entries(files)) write(root, path, content)
@@ -223,6 +250,42 @@ test('fails when the conformance spec drives fewer bindings than the page record
 
 expect(report).toEqual({ binding: name, checks: 7 })`,
     },
+  )
+})
+
+test('fails when the native label minimum is lower than the page records', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-audit.md records a minimum of 3 labelled controls; examples/books-expo/scripts/android-smoke.sh enforces 2',
+      ])
+    },
+    { 'examples/books-expo/scripts/android-smoke.sh': ANDROID_SMOKE.replace('-lt 3', '-lt 2') },
+  )
+})
+
+test('fails when the iOS UI test waits for a different minimum', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-audit.md records a minimum of 3 labelled controls; examples/books-expo/uitest/SmokeUITests.swift waits for 4',
+      ])
+    },
+    { 'examples/books-expo/uitest/SmokeUITests.swift': IOS_UITEST.replace('>= 3', '>= 4') },
+  )
+})
+
+test('fails when the page names a label count its own list does not hold', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-audit.md records 6 native labels but lists 5',
+      ])
+    },
+    { 'docs/reference/a11y-audit.md': DOC.replace('same five labels', 'same six labels') },
   )
 })
 
@@ -693,6 +756,8 @@ test('fails when the page has no counts left to compare', () => {
         'docs/reference/a11y-audit.md: no "N/N checks per binding" result to compare',
         'docs/reference/a11y-audit.md: no "N fixture pages" result to compare the conformance app against',
         'docs/reference/a11y-audit.md: no "on each of the N bindings" result to compare the conformance spec against',
+        'docs/reference/a11y-audit.md: no "same N labels" result to compare with the native trees',
+        'docs/reference/a11y-audit.md: no "fewer than N labelled controls" result to compare the native jobs against',
         'docs/reference/a11y-audit.md: no "N/N pages" result to compare',
         'docs/reference/a11y-audit.md: no "N tests, all passing" result to compare the run against',
       ])

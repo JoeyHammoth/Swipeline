@@ -48,9 +48,11 @@ jobs:
 
       # The checker leaves its report, so the issue names every target without
       # asking the hosts twice. An issue already open carries the title, and the
-      # next run says so instead of filing a second one.
-      - name: File the issue once
-        if: steps.links.outcome == 'failure'
+      # next run says so instead of filing a second one. A run that answers
+      # everywhere closes that issue again, so a repaired link leaves no stale
+      # report open.
+      - name: File or close the issue
+        if: steps.links.outcome == 'success' || steps.links.outcome == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/file-external-link-issue.mjs

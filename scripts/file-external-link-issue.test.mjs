@@ -36,12 +36,27 @@ test('the body links the run when the runner names one', () => {
 })
 
 test('files when no open issue carries the title', () => {
-  const decision = plan({ issues: [{ number: 12, title: 'Something else entirely' }] })
+  const decision = plan({
+    issues: [{ number: 12, title: 'Something else entirely' }],
+    failures: ['x'],
+  })
   assert.deepEqual(decision, { action: 'file', title: ISSUE_TITLE, dryRun: false })
 })
 
 test('skips when the issue is already open, and names it', () => {
-  assert.equal(plan({ issues: [open(103)] }).reason, '#103 is already open')
+  assert.equal(plan({ issues: [open(103)], failures: ['x'] }).reason, '#103 is already open')
+})
+
+test('closes the issue when every target answers again', () => {
+  assert.deepEqual(plan({ issues: [open(103)], failures: [] }), {
+    action: 'close',
+    numbers: [103],
+    dryRun: false,
+  })
+})
+
+test('does nothing when every target answers and no issue is open', () => {
+  assert.deepEqual(plan({ issues: [], failures: [] }), { action: 'none' })
 })
 
 test('matches the whole title, not a shared prefix', () => {
@@ -49,14 +64,25 @@ test('matches the whole title, not a shared prefix', () => {
 })
 
 test('the run summary carries the filed issue link', () => {
-  const decision = plan({ issues: [] })
+  const decision = plan({ issues: [], failures: ['x'] })
   assert.deepEqual(summaryLines(decision, 'https://github.com/o/r/issues/7'), [
     `Filed "${ISSUE_TITLE}": https://github.com/o/r/issues/7`,
   ])
-  assert.deepEqual(summaryLines(plan({ issues: [], dryRun: true })), [
+  assert.deepEqual(summaryLines(plan({ issues: [], failures: ['x'], dryRun: true })), [
     `Dry run: would file "${ISSUE_TITLE}".`,
   ])
-  assert.deepEqual(summaryLines(plan({ issues: [open(4)] })), [
+  assert.deepEqual(summaryLines(plan({ issues: [open(4)], failures: ['x'] })), [
     'Nothing filed: #4 is already open.',
+  ])
+})
+
+test('the run summary says which issues a green run closed', () => {
+  const decision = plan({ issues: [open(3), open(9)], failures: [] })
+  assert.deepEqual(summaryLines(decision), ['Closed #3, #9: every external link answers again.'])
+  assert.deepEqual(summaryLines({ ...decision, dryRun: true }), [
+    'Dry run: would close #3, #9: every external link answers again.',
+  ])
+  assert.deepEqual(summaryLines({ action: 'none' }), [
+    'Nothing to do: every external link answers and no issue is open.',
   ])
 })

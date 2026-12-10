@@ -1,12 +1,14 @@
 /**
  * Files one issue when the weekly external-link check finds a target a reader
- * cannot open.
+ * cannot open, and closes it when a later run finds every target answering
+ * again.
  *
  * A red run is invisible unless someone opens the Actions tab, and the targets
  * themselves are only in a step log. This turns the report the checker wrote into
  * an issue: one open issue at a time, so a later run that finds the same moved
  * page again does not file another, and the text names each target with the pages
- * that link it.
+ * that link it. The next run that answers everywhere closes the issue, so a
+ * fixed link does not leave a stale report open.
  *
  * Usage:
  *   node scripts/file-external-link-issue.mjs [--dry-run]
@@ -18,6 +20,10 @@ export const ISSUE_TITLE = 'External docs links no longer answer'
 export const REPORT = 'test-results/external-links.json'
 
 const MISSING_REPORT = 'the check ended without writing a report; see the job log'
+
+/** What the issue says when the check answers everywhere again. */
+export const CLOSED_COMMENT =
+  'The weekly external-link check now answers every target again; closing.'
 
 /**
  * The body: one line per target a reader would find broken. A run that failed
@@ -41,15 +47,32 @@ export function duplicates(issues) {
   return issues.filter((issue) => issue.title === ISSUE_TITLE).map((issue) => issue.number)
 }
 
-/** What a run should do, from the issues that are already open. */
-export function plan({ issues = [], dryRun = false } = {}) {
+/**
+ * What a run should do, from the report it was handed and the issues already
+ * open: close a stale issue when nothing is broken, file once when something is.
+ */
+export function plan({ issues = [], failures = [], dryRun = false } = {}) {
   const found = duplicates(issues)
+  if (failures.length === 0) {
+    if (found.length === 0) return { action: 'none' }
+    return { action: 'close', numbers: found, dryRun }
+  }
   if (found.length > 0) return { action: 'skip', reason: `#${found[0]} is already open` }
   return { action: 'file', title: ISSUE_TITLE, dryRun }
 }
 
 /** The line the run page shows, so a reader finds the issue without the log. */
 export function summaryLines(decision, url = null) {
+  if (decision.action === 'none') {
+    return ['Nothing to do: every external link answers and no issue is open.']
+  }
+  if (decision.action === 'close') {
+    const numbers = decision.numbers.map((number) => `#${number}`).join(', ')
+    if (decision.dryRun) {
+      return [`Dry run: would close ${numbers}: every external link answers again.`]
+    }
+    return [`Closed ${numbers}: every external link answers again.`]
+  }
   if (decision.action === 'skip') return [`Nothing filed: ${decision.reason}.`]
   if (decision.dryRun) return [`Dry run: would file "${decision.title}".`]
   return [`Filed "${decision.title}": ${url}`]
@@ -94,14 +117,31 @@ function main() {
   const dryRun = args.includes('--dry-run')
   const hasReport = existsSync(REPORT)
   const report = hasReport ? JSON.parse(readFileSync(REPORT, 'utf8')) : {}
-  if (hasReport && report.failures?.length === 0) {
-    console.log('Nothing to file: the report holds no failure.')
-    recordSummary(['Nothing filed: the report holds no failure.'])
+  // A run that dies before writing its report is still news; only a report with
+  // no failure closes an earlier issue.
+  const failures = hasReport && Array.isArray(report.failures) ? report.failures : [MISSING_REPORT]
+
+  const decision = plan({ issues: openIssues(), failures, dryRun })
+  if (decision.action === 'none') {
+    console.log('Nothing to do: every external link answers and no issue is open.')
+    recordSummary(summaryLines(decision))
+    return
+  }
+  if (decision.action === 'close') {
+    const numbers = decision.numbers.map((number) => `#${number}`).join(', ')
+    if (dryRun) {
+      console.log(`Would close ${numbers}: every external link answers again.`)
+      recordSummary(summaryLines(decision))
+      return
+    }
+    for (const number of decision.numbers) {
+      gh(['issue', 'close', String(number), '--comment', CLOSED_COMMENT])
+    }
+    console.log(`Closed ${numbers}: every external link answers again.`)
+    recordSummary(summaryLines(decision))
     return
   }
   const body = issueBody(report, { runUrl: runUrl() })
-
-  const decision = plan({ issues: openIssues(), dryRun })
   if (decision.action === 'skip') {
     console.log(`Nothing to file: ${decision.reason}.`)
     recordSummary(summaryLines(decision))

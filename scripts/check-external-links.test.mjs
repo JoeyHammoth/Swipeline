@@ -3,7 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { checkExternalLinks, externalTargets, SKIPPED_HOSTS } from './check-external-links.mjs'
+import {
+  checkExternalLinks,
+  externalTargets,
+  SKIPPED_HOSTS,
+  skipLines,
+} from './check-external-links.mjs'
 
 const A = 'https://example.com/a'
 const B = 'https://example.com/b'
@@ -84,6 +89,18 @@ test('skips a host that refuses automated requests, and says it did', async () =
 
 test('leaves the domain that does not exist yet to the issue that tracks it', () => {
   assert.match(SKIPPED_HOSTS.get('swipeline.dev'), /#18/)
+})
+
+test('names each skipped host with the reason and how many links wait on it', () => {
+  const skipped = [
+    { host: 'icons8.com', url: 'https://icons8.com/icon/a' },
+    { host: 'icons8.com', url: 'https://icons8.com/icon/b' },
+    { host: 'swipeline.dev', url: 'https://swipeline.dev/' },
+  ]
+  assert.deepEqual(skipLines(skipped), [
+    `  icons8.com: 2 links — ${SKIPPED_HOSTS.get('icons8.com')}`,
+    `  swipeline.dev: 1 link — ${SKIPPED_HOSTS.get('swipeline.dev')}`,
+  ])
 })
 
 test('treats a network error as unreachable, not as a pass', async () => {

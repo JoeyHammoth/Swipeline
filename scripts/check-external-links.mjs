@@ -83,6 +83,20 @@ function linkedFrom(from, root) {
 }
 
 /**
+ * One line per skipped host, with why it is skipped and how many links wait on
+ * it. Printing only the host name leaves a reader unable to tell a host that
+ * refuses bots from one that was forgotten.
+ */
+export function skipLines(skipped, skippedHosts = SKIPPED_HOSTS) {
+  const counts = new Map()
+  for (const entry of skipped) counts.set(entry.host, (counts.get(entry.host) ?? 0) + 1)
+  return [...counts].map(([host, count]) => {
+    const reason = skippedHosts.get(host) ?? 'no reason recorded'
+    return `  ${host}: ${count} link${count === 1 ? '' : 's'} — ${reason}`
+  })
+}
+
+/**
  * Check every external link under `root`. `fetchImpl` is injected so the tests
  * never touch the network; `timeout` is per request and `concurrency` bounds how
  * many hosts are asked at once. Returns the broken targets, the number of
@@ -144,12 +158,9 @@ async function main() {
     for (const failure of failures) console.error(`  ✗ ${failure}`)
     process.exit(1)
   }
-  const hosts = [...new Set(skipped.map((entry) => entry.host))]
-  const skippedNote =
-    hosts.length === 0
-      ? ''
-      : `, ${skipped.length} skipped on hosts not checked (${hosts.join(', ')})`
+  const skippedNote = skipped.length === 0 ? '' : `, ${skipped.length} skipped`
   console.log(`External links OK (${checked} external links: ${answered} answered${skippedNote})`)
+  for (const line of skipLines(skipped)) console.log(line)
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) main()

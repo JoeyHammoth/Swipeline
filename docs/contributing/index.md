@@ -85,7 +85,8 @@ without a commit here. Hosts that refuse automated requests, and the
 `scripts/check-external-links.mjs`, so the job fails on a link a reader would
 find broken rather than on a bot being turned away. A failure files one issue
 naming every target and the pages that link it, and the run still fails, so the
-news does not stay in a log.
+news does not stay in a log; a later run that answers everywhere closes that
+issue again.
 
 ## Good first issues
 

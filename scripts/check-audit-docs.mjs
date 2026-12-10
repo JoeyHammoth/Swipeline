@@ -31,6 +31,9 @@ const AXE = 'e2e/axe.ts'
 const CONFORMANCE = 'e2e/binding-conformance.spec.ts'
 const CONFORMANCE_APP = 'examples/conformance/vite.config.ts'
 const EXAMPLES = 'e2e/examples/example-apps.spec.ts'
+const ANDROID_WORKFLOW = '.github/workflows/android.yml'
+const IOS_WORKFLOW = '.github/workflows/ios.yml'
+const IOS_UITEST = 'examples/books-expo/uitest/SmokeUITests.swift'
 const REPORTS = {
   fixtures: 'test-results/audit-fixtures.json',
   webkit: 'test-results/audit-webkit.json',
@@ -125,6 +128,34 @@ function codedExampleApps(source) {
 function codedAuditTitle(source) {
   const match = source.match(/AUDIT_TITLE\s*=\s*'([^']+)'/)
   return match ? match[1] : undefined
+}
+
+/**
+ * The smoke script a native workflow runs. The audit page names the workflow, not
+ * the script, so the count is read through the job that actually executes it.
+ */
+function nativeScript(workflow) {
+  const match = workflow.match(/bash\s+(examples\/books-expo\/scripts\/[\w.-]+)/)
+  return match ? match[1] : undefined
+}
+
+/** The labelled-control minimum `android-smoke.sh` enforces. */
+function androidMinimum(source) {
+  const match = source.match(/-lt\s+(\d+)/)
+  return match ? Number(match[1]) : undefined
+}
+
+/** The labelled-control minimum the iOS UI test waits for. */
+function iosMinimum(source) {
+  const match = source.match(/buttons\.count\s*>=\s*(\d+)/)
+  return match ? Number(match[1]) : undefined
+}
+
+/** The labels the native paragraph lists, in the order it names them. */
+function nativeLabels(markdown) {
+  const paragraph = markdown.match(/Both print the same [\s\S]*?\n\n/)
+  if (!paragraph) return []
+  return [...paragraph[0].matchAll(/`([^`]+ \([^`)]+\))`/g)].map((match) => match[1])
 }
 
 /** The specs in a run whose title carries the audit marker. */
@@ -306,6 +337,52 @@ export function checkAuditDocs(
     problems.push(
       `${DOC} records ${bindingClaim} bindings; ${CONFORMANCE} drives ${bindings.length}`,
     )
+  }
+
+  // The native section records what the two weekly jobs print. Both counts are
+  // read from the scripts those jobs run rather than transcribed: a raised
+  // minimum or an extra label changes the job before it changes this page.
+  const nativeLabelClaim = counted(markdown, /same (\w+) labels/)
+  const labels = nativeLabels(markdown)
+  if (nativeLabelClaim === undefined) {
+    problems.push(`${DOC}: no "same N labels" result to compare with the native trees`)
+  } else if (labels.length !== nativeLabelClaim) {
+    problems.push(`${DOC} records ${nativeLabelClaim} native labels but lists ${labels.length}`)
+  }
+
+  const minimumClaim = counted(markdown, /fewer than (\w+) labelled controls/)
+  if (minimumClaim === undefined) {
+    problems.push(
+      `${DOC}: no "fewer than N labelled controls" result to compare the native jobs against`,
+    )
+  } else {
+    const androidJob = nativeScript(readFileSync(join(root, ANDROID_WORKFLOW), 'utf8'))
+    if (!androidJob) {
+      problems.push(`${ANDROID_WORKFLOW}: no smoke script to read the label minimum from`)
+    } else {
+      const minimum = androidMinimum(readFileSync(join(root, androidJob), 'utf8'))
+      if (minimum === undefined) {
+        problems.push(`${androidJob}: no "-lt N" labelled-control minimum`)
+      } else if (minimum !== minimumClaim) {
+        problems.push(
+          `${DOC} records a minimum of ${minimumClaim} labelled controls; ${androidJob} enforces ${minimum}`,
+        )
+      }
+    }
+
+    const iosJob = nativeScript(readFileSync(join(root, IOS_WORKFLOW), 'utf8'))
+    if (!iosJob) {
+      problems.push(`${IOS_WORKFLOW}: no smoke script to read the label minimum from`)
+    } else {
+      const minimum = iosMinimum(readFileSync(join(root, IOS_UITEST), 'utf8'))
+      if (minimum === undefined) {
+        problems.push(`${IOS_UITEST}: no "buttons.count >= N" labelled-control minimum`)
+      } else if (minimum !== minimumClaim) {
+        problems.push(
+          `${DOC} records a minimum of ${minimumClaim} labelled controls; ${IOS_UITEST} waits for ${minimum}`,
+        )
+      }
+    }
   }
 
   const pages = ratio(markdown, /(\d+)\/(\d+) pages, 0 violations/, 'pages')
