@@ -39,6 +39,9 @@ const GESTURES_INTENT = 'packages/gestures/src/intent.ts'
 const I18N = 'packages/i18n/src/index.ts'
 const NATIVE_GUIDE = 'docs/guides/react-native.md'
 const NATIVE_EXAMPLE = 'examples/books-expo/README.md'
+const NATIVE_STATUS = 'docs/reference/binding-status.md'
+const NATIVE_MANUAL = 'docs/reference/a11y-manual-script.md'
+const EXPO_APP = 'examples/books-expo/src/App.tsx'
 const REPORTS = {
   fixtures: 'test-results/audit-fixtures.json',
   webkit: 'test-results/audit-webkit.json',
@@ -423,12 +426,29 @@ export function checkAuditDocs(
     if (!androidJob) {
       problems.push(`${ANDROID_WORKFLOW}: no smoke script to read the label minimum from`)
     } else {
-      const minimum = androidMinimum(readFileSync(join(root, androidJob), 'utf8'))
+      const script = readFileSync(join(root, androidJob), 'utf8')
+      const minimum = androidMinimum(script)
       if (minimum === undefined) {
         problems.push(`${androidJob}: no "-lt N" labelled-control minimum`)
       } else if (minimum !== minimumClaim) {
         problems.push(
           `${DOC} records a minimum of ${minimumClaim} labelled controls; ${androidJob} enforces ${minimum}`,
+        )
+      }
+
+      // The job looks for the deck root by the label the app gives it; a rename
+      // in `App.tsx` would leave the job looking for a string that no longer exists.
+      const rootLabel = script.match(/content-desc="([^"]+)"/)
+      const deckLabel = readFileSync(join(root, EXPO_APP), 'utf8').match(
+        /<SwipeDeck[^>]*\blabel="([^"]+)"/,
+      )
+      if (!deckLabel) {
+        problems.push(`${EXPO_APP}: no "<SwipeDeck label>" to compare the Android tree with`)
+      } else if (!rootLabel) {
+        problems.push(`${androidJob}: no 'content-desc="…"' deck root to compare`)
+      } else if (rootLabel[1] !== deckLabel[1]) {
+        problems.push(
+          `${androidJob} looks for a "${rootLabel[1]}" deck root; ${EXPO_APP} labels it "${deckLabel[1]}"`,
         )
       }
     }
@@ -483,6 +503,20 @@ export function checkAuditDocs(
           `${NATIVE_EXAMPLE} records a minimum of ${value} labelled controls; ${DOC} records ${minimumClaim}`,
         )
       }
+    }
+  }
+
+  // Two more pages state the same minimum: the binding-status summary and the
+  // manual screen-reader script. A raised threshold has to reach them too.
+  for (const path of [NATIVE_STATUS, NATIVE_MANUAL]) {
+    const source = readFileSync(join(root, path), 'utf8')
+    const claim = counted(source, /at\s+least (\w+) controls carry labels/)
+    if (claim === undefined) {
+      problems.push(`${path}: no "at least N controls carry labels" result to compare`)
+    } else if (minimumClaim !== undefined && claim !== minimumClaim) {
+      problems.push(
+        `${path} records a minimum of ${claim} labelled controls; ${DOC} records ${minimumClaim}`,
+      )
     }
   }
 

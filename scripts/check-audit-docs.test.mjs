@@ -58,7 +58,10 @@ const IOS_WORKFLOW = `steps:
   - name: Build, install and launch on a simulator
     run: bash examples/books-expo/scripts/ios-smoke.sh`
 
-const ANDROID_SMOKE = `COUNT=3
+const ANDROID_SMOKE = `if ! grep -q 'content-desc="Book deck"' ui.xml; then
+  exit 1
+fi
+COUNT=3
 if [ "$COUNT" -lt 3 ]; then
   echo "::error::only $COUNT labelled controls in the accessibility tree"
 fi`
@@ -105,6 +108,16 @@ tree shows, failing if fewer than three labelled controls appear.
 const NATIVE_EXAMPLE = `- Android fails unless at least three controls expose labels.
 - iOS fails unless at least three controls carry labels.
 `
+
+const NATIVE_STATUS = `Both native jobs assert that at
+least three controls carry labels in the platform's accessibility tree.`
+
+const NATIVE_MANUAL = `The Android job reads the platform's accessibility tree and fails
+unless the deck root and at least three controls carry labels.`
+
+const EXPO_APP = `export default function App() {
+  return <SwipeDeck store={deck.store} label="Book deck" />
+}`
 
 const EXAMPLES = `const APPS = [
   { name: 'books-react', port: 4181 },
@@ -157,6 +170,9 @@ function fixture(overrides = {}) {
     'packages/i18n/src/index.ts': I18N,
     'docs/guides/react-native.md': NATIVE_GUIDE,
     'examples/books-expo/README.md': NATIVE_EXAMPLE,
+    'docs/reference/binding-status.md': NATIVE_STATUS,
+    'docs/reference/a11y-manual-script.md': NATIVE_MANUAL,
+    'examples/books-expo/src/App.tsx': EXPO_APP,
     ...overrides,
   }
   for (const [path, content] of Object.entries(files)) write(root, path, content)
@@ -376,6 +392,42 @@ test('fails when the Expo README states a different minimum', () => {
         'at least four controls expose',
       ),
     },
+  )
+})
+
+test('fails when the binding status states a different minimum', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/binding-status.md records a minimum of 4 labelled controls; docs/reference/a11y-audit.md records 3',
+      ])
+    },
+    { 'docs/reference/binding-status.md': NATIVE_STATUS.replace('three', 'four') },
+  )
+})
+
+test('fails when the manual script states a different minimum', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-manual-script.md records a minimum of 4 labelled controls; docs/reference/a11y-audit.md records 3',
+      ])
+    },
+    { 'docs/reference/a11y-manual-script.md': NATIVE_MANUAL.replace('three', 'four') },
+  )
+})
+
+test('fails when the Android job looks for a different deck label', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'examples/books-expo/scripts/android-smoke.sh looks for a "Book deck" deck root; examples/books-expo/src/App.tsx labels it "Reading deck"',
+      ])
+    },
+    { 'examples/books-expo/src/App.tsx': EXPO_APP.replace('Book deck', 'Reading deck') },
   )
 })
 

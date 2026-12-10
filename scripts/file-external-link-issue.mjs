@@ -15,6 +15,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 
 export const ISSUE_TITLE = 'External docs links no longer answer'
 export const REPORT = 'test-results/external-links.json'
@@ -118,56 +119,62 @@ function runUrl() {
   return `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`
 }
 
-function main() {
-  const args = process.argv.slice(2)
+/**
+ * One run, with its I/O injected: the CLI wires the report file, `gh` and the
+ * step summary, and the tests drive the same paths with a fake. Returns the
+ * lines recorded on the run page.
+ */
+export function main({
+  args = process.argv.slice(2),
+  reportPath = REPORT,
+  listIssues = openIssues,
+  exec = gh,
+  url = runUrl(),
+  record = recordSummary,
+  log = console.log,
+} = {}) {
   const dryRun = args.includes('--dry-run')
-  const hasReport = existsSync(REPORT)
-  const report = hasReport ? JSON.parse(readFileSync(REPORT, 'utf8')) : {}
+  const hasReport = existsSync(reportPath)
+  const report = hasReport ? JSON.parse(readFileSync(reportPath, 'utf8')) : {}
   // A run that dies before writing its report is still news; only a report with
   // no failure closes an earlier issue.
   const failures = hasReport && Array.isArray(report.failures) ? report.failures : [MISSING_REPORT]
 
-  const decision = plan({ issues: openIssues(), failures, dryRun })
+  const decision = plan({ issues: listIssues(), failures, dryRun })
+  const done = (lines) => {
+    record(lines)
+    return lines
+  }
   if (decision.action === 'none') {
-    console.log('Nothing to do: every external link answers and no issue is open.')
-    recordSummary(summaryLines(decision))
-    return
+    log('Nothing to do: every external link answers and no issue is open.')
+    return done(summaryLines(decision))
   }
   if (decision.action === 'close') {
     const numbers = decision.numbers.map((number) => `#${number}`).join(', ')
     if (dryRun) {
-      console.log(`Would close ${numbers}: every external link answers again.`)
-      recordSummary(summaryLines(decision))
-      return
+      log(`Would close ${numbers}: every external link answers again.`)
+      return done(summaryLines(decision))
     }
-    const comment = closingComment(runUrl())
+    const comment = closingComment(url)
     for (const number of decision.numbers) {
-      gh(['issue', 'close', String(number), '--comment', comment])
+      exec(['issue', 'close', String(number), '--comment', comment])
     }
-    console.log(`Closed ${numbers}: every external link answers again.`)
-    recordSummary(summaryLines(decision))
-    return
+    log(`Closed ${numbers}: every external link answers again.`)
+    return done(summaryLines(decision))
   }
-  const body = issueBody(report, { runUrl: runUrl() })
+  const body = issueBody(report, { runUrl: url })
   if (decision.action === 'skip') {
-    console.log(`Nothing to file: ${decision.reason}.`)
-    recordSummary(summaryLines(decision))
-    return
+    log(`Nothing to file: ${decision.reason}.`)
+    return done(summaryLines(decision))
   }
   if (dryRun) {
-    console.log(`Would file: ${decision.title}`)
-    console.log(body)
-    recordSummary(summaryLines(decision))
-    return
+    log(`Would file: ${decision.title}`)
+    log(body)
+    return done(summaryLines(decision))
   }
-  const url = gh(['issue', 'create', '--title', decision.title, '--body', body])
-  console.log(`Filed ${url}`)
-  recordSummary(summaryLines(decision, url))
+  const filed = exec(['issue', 'create', '--title', decision.title, '--body', body])
+  log(`Filed ${filed}`)
+  return done(summaryLines(decision, filed))
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href
-) {
-  main()
-}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()

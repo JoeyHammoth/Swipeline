@@ -1,13 +1,31 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import {
   closingComment,
   duplicates,
   ISSUE_TITLE,
   issueBody,
+  main,
   plan,
   summaryLines,
 } from './file-external-link-issue.mjs'
+
+/** A report file, and its directory, for a run to read. */
+function withReport(report, run) {
+  const dir = mkdtempSync(join(tmpdir(), 'swipeline-issue-'))
+  try {
+    const path = join(dir, 'report.json')
+    writeFileSync(path, JSON.stringify(report))
+    return run(path)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+const quiet = () => {}
 
 const open = (number, title = ISSUE_TITLE) => ({ number, title })
 
@@ -75,6 +93,114 @@ test('the run summary carries the filed issue link', () => {
   assert.deepEqual(summaryLines(plan({ issues: [open(4)], failures: ['x'] })), [
     'Nothing filed: #4 is already open.',
   ])
+})
+
+test('main files one issue with the report body and records its link', () => {
+  withReport({ failures: ['https://example.com/gone answered 404'] }, (reportPath) => {
+    const calls = []
+    const recorded = []
+    const lines = main({
+      reportPath,
+      listIssues: () => [],
+      exec: (args) => {
+        calls.push(args)
+        return 'https://github.com/o/r/issues/8'
+      },
+      url: 'https://github.com/o/r/actions/runs/9',
+      log: quiet,
+      record: (value) => recorded.push(value),
+    })
+    assert.equal(calls.length, 1)
+    assert.deepEqual(calls[0].slice(0, 4), ['issue', 'create', '--title', ISSUE_TITLE])
+    assert.match(calls[0][5], /https:\/\/example\.com\/gone answered 404/)
+    assert.match(calls[0][5], /Run: https:\/\/github\.com\/o\/r\/actions\/runs\/9/)
+    assert.deepEqual(lines, [`Filed "${ISSUE_TITLE}": https://github.com/o/r/issues/8`])
+    assert.deepEqual(recorded, [lines])
+  })
+})
+
+test('main closes an open issue with the run link', () => {
+  withReport({ failures: [] }, (reportPath) => {
+    const calls = []
+    const lines = main({
+      reportPath,
+      listIssues: () => [open(42)],
+      exec: (args) => {
+        calls.push(args)
+        return ''
+      },
+      url: 'https://github.com/o/r/actions/runs/999',
+      log: quiet,
+      record: quiet,
+    })
+    assert.deepEqual(calls, [
+      [
+        'issue',
+        'close',
+        '42',
+        '--comment',
+        closingComment('https://github.com/o/r/actions/runs/999'),
+      ],
+    ])
+    assert.deepEqual(lines, ['Closed #42: every external link answers again.'])
+  })
+})
+
+test('main does nothing on a green report with no open issue', () => {
+  withReport({ failures: [] }, (reportPath) => {
+    const calls = []
+    const lines = main({
+      reportPath,
+      listIssues: () => [],
+      exec: (args) => {
+        calls.push(args)
+        return ''
+      },
+      log: quiet,
+      record: quiet,
+    })
+    assert.deepEqual(calls, [])
+    assert.deepEqual(lines, ['Nothing to do: every external link answers and no issue is open.'])
+  })
+})
+
+test('main files when the check left no report', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'swipeline-issue-'))
+  try {
+    const calls = []
+    main({
+      reportPath: join(dir, 'absent.json'),
+      listIssues: () => [],
+      exec: (args) => {
+        calls.push(args)
+        return 'https://github.com/o/r/issues/9'
+      },
+      log: quiet,
+      record: quiet,
+    })
+    assert.match(calls[0][5], /the check ended without writing a report/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('main leaves a dry run without touching an issue', () => {
+  withReport({ failures: [] }, (reportPath) => {
+    const calls = []
+    const lines = main({
+      args: ['--dry-run'],
+      reportPath,
+      listIssues: () => [open(3)],
+      exec: (args) => {
+        calls.push(args)
+        return ''
+      },
+      log: quiet,
+      record: quiet,
+    })
+    assert.deepEqual(calls, [])
+    assert.deepEqual(lines, ['Dry run: would close #3: every external link answers again.'])
+  })
 })
 
 test('the closing comment names the run that answered everywhere', () => {
