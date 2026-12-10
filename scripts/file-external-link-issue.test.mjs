@@ -146,6 +146,26 @@ test('main closes an open issue with the run link', () => {
   })
 })
 
+test('main skips while the issue is already open, and records why', () => {
+  withReport({ failures: ['https://example.com/gone answered 404'] }, (reportPath) => {
+    const calls = []
+    const recorded = []
+    const lines = main({
+      reportPath,
+      listIssues: () => [open(4)],
+      exec: (args) => {
+        calls.push(args)
+        return ''
+      },
+      log: quiet,
+      record: (value) => recorded.push(value),
+    })
+    assert.deepEqual(calls, [])
+    assert.deepEqual(lines, ['Nothing filed: #4 is already open.'])
+    assert.deepEqual(recorded, [lines])
+  })
+})
+
 test('main does nothing on a green report with no open issue', () => {
   withReport({ failures: [] }, (reportPath) => {
     const calls = []

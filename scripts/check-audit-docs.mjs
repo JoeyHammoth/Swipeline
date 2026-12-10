@@ -41,6 +41,7 @@ const NATIVE_GUIDE = 'docs/guides/react-native.md'
 const NATIVE_EXAMPLE = 'examples/books-expo/README.md'
 const NATIVE_STATUS = 'docs/reference/binding-status.md'
 const NATIVE_MANUAL = 'docs/reference/a11y-manual-script.md'
+const ACCESSIBILITY_GUIDE = 'docs/guides/accessibility.md'
 const EXPO_APP = 'examples/books-expo/src/App.tsx'
 const REPORTS = {
   fixtures: 'test-results/audit-fixtures.json',
@@ -381,6 +382,24 @@ export function checkAuditDocs(
     )
   }
 
+  // Two pages name how many fixture pages the browser suite drives. That number
+  // is the binding list, not the conformance build's inputs, which also hold the
+  // SSR page the suite does not scan.
+  const pageClaims = [
+    [NATIVE_MANUAL, /same (\w+) pages/],
+    [ACCESSIBILITY_GUIDE, /against the (\w+) binding fixture pages/],
+  ]
+  for (const [path, pattern] of pageClaims) {
+    const claim = counted(readFileSync(join(root, path), 'utf8'), pattern)
+    if (claim === undefined) {
+      problems.push(`${path}: no "N fixture pages" result to compare with the binding list`)
+    } else if (bindings && claim !== bindings.length) {
+      problems.push(
+        `${path} records ${claim} fixture pages; ${CONFORMANCE} drives ${bindings.length}`,
+      )
+    }
+  }
+
   // The native section records what the two weekly jobs print and what the deck
   // exposes. The labels come from the binding's own button builder, the minimum
   // from the scripts the jobs run: a renamed action or a raised threshold changes
@@ -457,13 +476,32 @@ export function checkAuditDocs(
     if (!iosJob) {
       problems.push(`${IOS_WORKFLOW}: no smoke script to read the label minimum from`)
     } else {
-      const minimum = iosMinimum(readFileSync(join(root, IOS_UITEST), 'utf8'))
+      const iosTest = readFileSync(join(root, IOS_UITEST), 'utf8')
+      const minimum = iosMinimum(iosTest)
       if (minimum === undefined) {
         problems.push(`${IOS_UITEST}: no "buttons.count >= N" labelled-control minimum`)
       } else if (minimum !== minimumClaim) {
         problems.push(
           `${DOC} records a minimum of ${minimumClaim} labelled controls; ${IOS_UITEST} waits for ${minimum}`,
         )
+      }
+
+      // The iOS test also rejects an exposed control with no label, and two pages
+      // say so. If the assertion goes, the pages would promise a check no job makes.
+      const checksUnlabelled = /label\.isEmpty/.test(iosTest)
+      const stating = [NATIVE_GUIDE, NATIVE_EXAMPLE].filter((path) =>
+        /unlabelled|without a label/.test(readFileSync(join(root, path), 'utf8')),
+      )
+      if (checksUnlabelled) {
+        for (const path of [NATIVE_GUIDE, NATIVE_EXAMPLE]) {
+          if (!stating.includes(path)) {
+            problems.push(
+              `${path} does not say the iOS run fails on an unlabelled control; ${IOS_UITEST} checks label.isEmpty`,
+            )
+          }
+        }
+      } else if (stating.length > 0) {
+        problems.push(`${IOS_UITEST}: no "label.isEmpty" check for an unlabelled control`)
       }
     }
   }
@@ -510,7 +548,7 @@ export function checkAuditDocs(
   // manual screen-reader script. A raised threshold has to reach them too.
   for (const path of [NATIVE_STATUS, NATIVE_MANUAL]) {
     const source = readFileSync(join(root, path), 'utf8')
-    const claim = counted(source, /at\s+least (\w+) controls carry labels/)
+    const claim = counted(source, /at\s+least (\w+)\s+controls carry labels/)
     if (claim === undefined) {
       problems.push(`${path}: no "at least N controls carry labels" result to compare`)
     } else if (minimumClaim !== undefined && claim !== minimumClaim) {

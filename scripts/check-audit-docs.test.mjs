@@ -68,7 +68,8 @@ fi`
 
 const IOS_SMOKE = `ruby scripts/add-uitest-target.rb`
 
-const IOS_UITEST = `let ready = NSPredicate { _, _ in app.buttons.count >= 3 }`
+const IOS_UITEST = `let ready = NSPredicate { _, _ in app.buttons.count >= 3 }
+XCTAssertFalse(label.isEmpty, "a control is exposed without a label")`
 
 const GESTURES_KEYBOARD = `export const DEFAULT_KEYMAP: Readonly<Record<string, SwipeDirection>> = Object.freeze({
   ArrowLeft: 'left',
@@ -102,18 +103,22 @@ const I18N = `export const en = Object.freeze({
 })`
 
 const NATIVE_GUIDE = `Both green — the run reported the same five labelled controls the Android
-tree shows, failing if fewer than three labelled controls appear.
+tree shows, failing if fewer than three labelled controls appear or any control is unlabelled.
 `
 
 const NATIVE_EXAMPLE = `- Android fails unless at least three controls expose labels.
-- iOS fails unless at least three controls carry labels.
+- iOS fails unless at least three controls carry labels and no control is unlabelled.
 `
+
+const ACCESSIBILITY_GUIDE = `axe runs with the tags against the four binding fixture pages in the \`e2e\`
+workflow, in the default theme and with forced colours active.`
 
 const NATIVE_STATUS = `Both native jobs assert that at
 least three controls carry labels in the platform's accessibility tree.`
 
-const NATIVE_MANUAL = `The Android job reads the platform's accessibility tree and fails
-unless the deck root and at least three controls carry labels.`
+const NATIVE_MANUAL = `That is the same four pages the suite scans. The Android job reads the
+platform's accessibility tree and fails unless the deck root and at least three
+controls carry labels.`
 
 const EXPO_APP = `export default function App() {
   return <SwipeDeck store={deck.store} label="Book deck" />
@@ -172,6 +177,7 @@ function fixture(overrides = {}) {
     'examples/books-expo/README.md': NATIVE_EXAMPLE,
     'docs/reference/binding-status.md': NATIVE_STATUS,
     'docs/reference/a11y-manual-script.md': NATIVE_MANUAL,
+    'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE,
     'examples/books-expo/src/App.tsx': EXPO_APP,
     ...overrides,
   }
@@ -303,6 +309,8 @@ test('fails when the conformance spec drives fewer bindings than the page record
       const { problems } = checkAuditDocs(root, { report: report() })
       assert.deepEqual(problems, [
         'docs/reference/a11y-audit.md records 4 bindings; e2e/binding-conformance.spec.ts drives 3',
+        'docs/reference/a11y-manual-script.md records 4 fixture pages; e2e/binding-conformance.spec.ts drives 3',
+        'docs/guides/accessibility.md records 4 fixture pages; e2e/binding-conformance.spec.ts drives 3',
       ])
     },
     {
@@ -416,6 +424,63 @@ test('fails when the manual script states a different minimum', () => {
       ])
     },
     { 'docs/reference/a11y-manual-script.md': NATIVE_MANUAL.replace('three', 'four') },
+  )
+})
+
+test('fails when the manual script names a different fixture-page count', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/a11y-manual-script.md records 3 fixture pages; e2e/binding-conformance.spec.ts drives 4',
+      ])
+    },
+    { 'docs/reference/a11y-manual-script.md': NATIVE_MANUAL.replace('same four', 'same three') },
+  )
+})
+
+test('fails when the accessibility guide names a different fixture-page count', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/guides/accessibility.md records 5 fixture pages; e2e/binding-conformance.spec.ts drives 4',
+      ])
+    },
+    {
+      'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE.replace(
+        'the four binding',
+        'the five binding',
+      ),
+    },
+  )
+})
+
+test('fails when the iOS test stops rejecting unlabelled controls', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'examples/books-expo/uitest/SmokeUITests.swift: no "label.isEmpty" check for an unlabelled control',
+      ])
+    },
+    {
+      'examples/books-expo/uitest/SmokeUITests.swift': IOS_UITEST.split('\n')[0],
+    },
+  )
+})
+
+test('fails when the guide drops the unlabelled-control rule the test enforces', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/guides/react-native.md does not say the iOS run fails on an unlabelled control; examples/books-expo/uitest/SmokeUITests.swift checks label.isEmpty',
+      ])
+    },
+    {
+      'docs/guides/react-native.md': NATIVE_GUIDE.replace(' or any control is unlabelled', ''),
+    },
   )
 })
 
