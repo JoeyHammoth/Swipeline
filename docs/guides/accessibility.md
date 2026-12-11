@@ -37,10 +37,11 @@ shortcut hint.
 
 ## Screen reader narrative
 
-When the card advances, the live region announces:
+When the card advances, the live region announces the template the catalog defines,
+with the card's title and one-based position:
 
 ```text
-Card 4 of 20: "Project Hail Mary", by Andy Weir. 3 tags. Actions: dislike, undo, superlike, like.
+Project Hail Mary, card 4
 ```
 
 Keep announcements short. Do not read the body automatically; a long abstract on

@@ -102,6 +102,7 @@ const GESTURES_INTENT = `export const DEFAULT_DIRECTION_ACTIONS: Readonly<Record
 
 const I18N = `export const en = Object.freeze({
   'deck.undoAria': 'Undo last swipe (U)',
+  'deck.announce': '{title}, card {position}',
 })`
 
 const NATIVE_GUIDE = `Both green — the run reported the same five labelled controls the Android
@@ -128,6 +129,14 @@ tags against the four binding fixture pages in the \`e2e\` workflow.
 | \`U\` | undo |
 | \`Tab\` / \`Shift+Tab\` | move between actions |
 
+## Screen reader narrative
+
+When the card advances, the live region announces:
+
+\`\`\`text
+Project Hail Mary, card 4
+\`\`\`
+
 ## Testing it
 `
 
@@ -142,6 +151,7 @@ const I18N_GUIDE = `## Passing a catalog to a binding
 | Key | English |
 |---|---|
 | \`deck.undoAria\` | Undo last swipe (U) |
+| \`deck.announce\` | \`{title}, card {position}\` |
 
 \`en\` exports exactly this set, so it is the file to copy.
 
@@ -545,6 +555,23 @@ test('fails when the requirements row names a different undo key', () => {
     },
     {
       'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE.replace('`U` undoes', '`Z` undoes'),
+    },
+  )
+})
+
+test('fails when the announcement example is not what the template renders', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/guides/accessibility.md announces "Card 4 of 20: Project Hail Mary"; `deck.announce` is "{title}, card {position}"',
+      ])
+    },
+    {
+      'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE.replace(
+        'Project Hail Mary, card 4',
+        'Card 4 of 20: Project Hail Mary',
+      ),
     },
   )
 })

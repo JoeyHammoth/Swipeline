@@ -170,6 +170,26 @@ function exampleProps(markdown) {
   return [...tag[1].matchAll(/(\w+)=/g)].map((match) => match[1])
 }
 
+/** The sample line the guide shows after "live region announces". */
+function announcementSample(markdown) {
+  const block = markdown.match(/live region announces[\s\S]*?```text\n([^\n]+)\n```/)
+  if (!block) return undefined
+  return block[1]
+}
+
+/** True when `sample` is `template` with its placeholders filled in. */
+function fitsTemplate(template, sample) {
+  const pattern = template
+    .split(/(\{\w+\})/)
+    .map((part) => {
+      if (part === '{title}') return '(.+)'
+      if (part === '{position}') return '(\\d+)'
+      return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    })
+    .join('')
+  return new RegExp(`^${pattern}$`).test(sample)
+}
+
 /** The tags `e2e/axe.ts` runs. */
 function codedTags(source) {
   const array = source.match(/WCAG_TAGS\s*=\s*\[([^\]]*)\]/)
@@ -508,6 +528,22 @@ export function checkAuditDocs(
         `${ACCESSIBILITY_GUIDE} maps ${undoRow[0]} to undo; ${GESTURES_KEYBOARD} uses ${codedKeys.undo}`,
       )
     }
+    // The announcement is one template with the card's title and position; the
+    // page used to show a richer sentence no binding ever renders.
+    const announce = readFileSync(join(root, I18N), 'utf8').match(/'deck\.announce':\s*'([^']+)'/)
+    const sample = announcementSample(accessibilityGuide)
+    if (!sample) {
+      problems.push(
+        `${ACCESSIBILITY_GUIDE}: no announcement example after "live region announces" to compare with the template`,
+      )
+    } else if (!announce) {
+      problems.push(`${I18N}: no 'deck.announce' template to compare the announcement example with`)
+    } else if (!fitsTemplate(announce[1], sample)) {
+      problems.push(
+        `${ACCESSIBILITY_GUIDE} announces ${JSON.stringify(sample)}; \`deck.announce\` is "${announce[1]}"`,
+      )
+    }
+
     const sentence = accessibilityGuide.match(/configured actions; `([^`]+)` undoes/)
     if (!sentence) {
       problems.push(`${ACCESSIBILITY_GUIDE}: no "N undoes" sentence to compare the undo key with`)

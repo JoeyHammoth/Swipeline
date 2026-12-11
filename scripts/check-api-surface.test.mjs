@@ -72,6 +72,38 @@ test('flags a row for a package that no longer exists', () => {
   assert.match(problems[0], /gone: has a row but is not a workspace package/)
 })
 
+test('accepts an exception the package actually exports', () => {
+  const problems = check(
+    workspace(
+      twoPackages,
+      page(['| `@swipeline/alpha` | contract | `Shape`: supported |', rows[1]]),
+    ),
+  )
+  assert.deepEqual(problems, [])
+})
+
+test('flags an exception symbol the reference does not list', () => {
+  const problems = check(
+    workspace(
+      twoPackages,
+      page(['| `@swipeline/alpha` | contract | `Ghost`: supported |', rows[1]]),
+    ),
+  )
+  assert.deepEqual(problems, [
+    '@swipeline/alpha: exception `Ghost` is not a symbol in the generated reference',
+  ])
+})
+
+test('flags an exception cell it cannot read', () => {
+  const problems = check(
+    workspace(
+      twoPackages,
+      page(['| `@swipeline/alpha` | contract | `Shape` supported |', rows[1]]),
+    ),
+  )
+  assert.match(problems[0], /cannot read the exception cell/)
+})
+
 test('flags a default level the page itself does not define', () => {
   const problems = check(
     workspace(twoPackages, page(['| `@swipeline/alpha` | maybe | — |', rows[1]])),

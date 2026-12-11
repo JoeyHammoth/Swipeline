@@ -79,10 +79,13 @@ export function surfaceProblems(root = ROOT) {
     ]
   }
   const table = page.slice(start, end)
-  const records = [...table.matchAll(/^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|/gm)].map((match) => ({
-    name: match[1],
-    level: match[2].replace(/[*`]/g, '').trim(),
-  }))
+  const records = [...table.matchAll(/^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*(.*?)\s*\|$/gm)].map(
+    (match) => ({
+      name: match[1],
+      level: match[2].replace(/[*`]/g, '').trim(),
+      exceptions: match[3],
+    }),
+  )
   const rows = records.map((record) => record.name)
 
   const packages = surfacePackages(root)
@@ -108,6 +111,51 @@ export function surfaceProblems(root = ROOT) {
   }
 
   const reference = generateApiReference(root)
+  // Every exception names a symbol from the package's section in the generated
+  // reference. A renamed export leaves the table promising a symbol nobody can
+  // import, and the table's own promise of a counted surface hides it.
+  const referenceSymbols = new Map()
+  let section
+  for (const line of reference.split('\n')) {
+    const heading = line.match(/^## `([^`]+)`$/)
+    if (heading) {
+      section = heading[1]
+      referenceSymbols.set(section, new Set())
+      continue
+    }
+    const row = line.match(/^\| `([^`]+)` \|/)
+    if (row && section) referenceSymbols.get(section).add(row[1])
+  }
+  for (const record of records) {
+    if (record.exceptions.trim() === '—') continue
+    for (const group of record.exceptions.split(';')) {
+      const [names, exceptionLevel] = group.split(':')
+      if (!names?.trim() || !exceptionLevel?.trim()) {
+        problems.push(
+          `${record.name}: cannot read the exception cell "${record.exceptions.trim()}"`,
+        )
+        continue
+      }
+      for (const name of names
+        .split(',')
+        .map((entry) => entry.replace(/[`*\s]/g, ''))
+        .filter(Boolean)) {
+        const symbols = referenceSymbols.get(record.name)
+        if (!symbols) {
+          problems.push(
+            `${record.name}: has an exception (\`${name}\`) but no section in the reference`,
+          )
+          break
+        }
+        if (!symbols.has(name)) {
+          problems.push(
+            `${record.name}: exception \`${name}\` is not a symbol in the generated reference`,
+          )
+        }
+      }
+    }
+  }
+
   // `component` is the Svelte binding's compiled default export, the one kind that is
   // not a TypeScript declaration.
   const exportRow = /^\| `[^`]+` \| (?:const|function|class|interface|type|enum|component) \|/gm
