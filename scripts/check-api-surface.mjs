@@ -21,6 +21,8 @@ const PAGE = 'docs/reference/api-surface.md'
 const SECTION = '## Classification'
 const NEXT_SECTION = '## What the review changed'
 
+const LEVELS = new Set(['contract', 'supported', 'internal', 'decision'])
+
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 const TEENS = [
   'ten',
@@ -77,10 +79,21 @@ export function surfaceProblems(root = ROOT) {
     ]
   }
   const table = page.slice(start, end)
-  const rows = [...table.matchAll(/^\|\s*`([^`]+)`\s*\|/gm)].map((match) => match[1])
+  const records = [...table.matchAll(/^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|/gm)].map((match) => ({
+    name: match[1],
+    level: match[2].replace(/[*`]/g, '').trim(),
+  }))
+  const rows = records.map((record) => record.name)
 
   const packages = surfacePackages(root)
   const seen = new Set()
+  for (const record of records) {
+    if (!LEVELS.has(record.level)) {
+      problems.push(
+        `${record.name}: default level "${record.level}" is not contract, supported, internal or decision`,
+      )
+    }
+  }
   for (const row of rows) {
     if (seen.has(row)) problems.push(`${row}: listed twice in the table`)
     seen.add(row)

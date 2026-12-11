@@ -72,6 +72,15 @@ test('flags a row for a package that no longer exists', () => {
   assert.match(problems[0], /gone: has a row but is not a workspace package/)
 })
 
+test('flags a default level the page itself does not define', () => {
+  const problems = check(
+    workspace(twoPackages, page(['| `@swipeline/alpha` | maybe | — |', rows[1]])),
+  )
+  assert.deepEqual(problems, [
+    '@swipeline/alpha: default level "maybe" is not contract, supported, internal or decision',
+  ])
+})
+
 test('flags a duplicate row', () => {
   const problems = check(workspace(twoPackages, page([...rows, rows[1]])))
   assert.deepEqual(problems, ['@swipeline/beta: listed twice in the table'])

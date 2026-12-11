@@ -43,6 +43,7 @@ const NATIVE_STATUS = 'docs/reference/binding-status.md'
 const NATIVE_MANUAL = 'docs/reference/a11y-manual-script.md'
 const ACCESSIBILITY_GUIDE = 'docs/guides/accessibility.md'
 const I18N_GUIDE = 'docs/reference/i18n.md'
+const REACT_PROPS = 'packages/react/src/index.tsx'
 const EXPO_APP = 'examples/books-expo/src/App.tsx'
 const REPORTS = {
   fixtures: 'test-results/audit-fixtures.json',
@@ -118,6 +119,55 @@ function guideTags(markdown) {
   // Start after the phrase: the guide backticks the tool's own name before it.
   const listed = line.slice(line.indexOf('runs with the'))
   return [...listed.matchAll(/`([^`]+)`/g)].map((match) => match[1])
+}
+
+const KEY_SYMBOLS = new Map([
+  ['ArrowLeft', '←'],
+  ['ArrowRight', '→'],
+  ['ArrowUp', '↑'],
+  ['ArrowDown', '↓'],
+])
+
+/** The guide's keyboard table as `key → action`. */
+function guideKeyboard(markdown) {
+  const section = markdown.match(/## Keyboard map[^\n]*\n([\s\S]*?)\n## /)
+  if (!section) return undefined
+  return new Map(
+    [...section[1].matchAll(/^\| `([^`]+)` \| ([a-z]+) \|$/gm)].map((match) => [
+      match[1],
+      match[2],
+    ]),
+  )
+}
+
+/** The arrows the binding maps, and the undo letter it defaults to. */
+function codedKeyboard({ keyboard, intent }) {
+  const keymap = frozenEntries(keyboard, 'DEFAULT_KEYMAP')
+  const actions = frozenEntries(intent, 'DEFAULT_DIRECTION_ACTIONS')
+  const undo = keyboard.match(/undoKey \?\? '(\w)'/)
+  if (!keymap || !actions || !undo) return undefined
+  const rows = new Map()
+  for (const [key, direction] of keymap) {
+    const symbol = KEY_SYMBOLS.get(key)
+    const action = actions.get(direction)
+    if (!symbol || !action) return undefined
+    rows.set(symbol, action)
+  }
+  return { rows, undo: undo[1] }
+}
+
+/** The props `SwipeDeckProps` declares. */
+function propNames(source) {
+  const block = source.match(/interface SwipeDeckProps \{([\s\S]*?)\n\}/)
+  if (!block) return undefined
+  return [...block[1].matchAll(/^\s*(\w+)\??:/gm)].map((match) => match[1])
+}
+
+/** The props the i18n reference's `<SwipeDeck … />` example passes. */
+function exampleProps(markdown) {
+  const tag = markdown.match(/<SwipeDeck\b([^>]*)\/>/)
+  if (!tag) return undefined
+  return [...tag[1].matchAll(/(\w+)=/g)].map((match) => match[1])
 }
 
 /** The tags `e2e/axe.ts` runs. */
@@ -400,6 +450,70 @@ export function checkAuditDocs(
     if (extra.length > 0) {
       problems.push(
         `${I18N_GUIDE} lists keys the \`en\` catalog does not define: ${extra.map((key) => `\`${key}\``).join(', ')}`,
+      )
+    }
+  }
+
+  // The example teaches the prop names, so a renamed prop would leave every
+  // reader's first attempt failing type-check.
+  const examplePropList = exampleProps(readFileSync(join(root, I18N_GUIDE), 'utf8'))
+  const declaredProps = propNames(readFileSync(join(root, REACT_PROPS), 'utf8'))
+  if (!examplePropList) {
+    problems.push(`${I18N_GUIDE}: no "<SwipeDeck … />" example to compare with the binding's props`)
+  } else if (!declaredProps) {
+    problems.push(`${REACT_PROPS}: no SwipeDeckProps interface to compare the i18n example against`)
+  } else {
+    const undeclared = examplePropList.filter((prop) => !declaredProps.includes(prop))
+    if (undeclared.length > 0) {
+      problems.push(
+        `${I18N_GUIDE}'s example passes props the binding does not declare: ${undeclared.map((prop) => `\`${prop}\``).join(', ')}`,
+      )
+    }
+  }
+
+  // The keyboard map is repeated from the binding, and it had drifted: the guide
+  // said Z undid the last swipe while the controller has always used u.
+  const accessibilityGuide = readFileSync(join(root, ACCESSIBILITY_GUIDE), 'utf8')
+  const guideKeys = guideKeyboard(accessibilityGuide)
+  const codedKeys = codedKeyboard({
+    keyboard: readFileSync(join(root, GESTURES_KEYBOARD), 'utf8'),
+    intent: readFileSync(join(root, GESTURES_INTENT), 'utf8'),
+  })
+  if (!guideKeys) {
+    problems.push(
+      `${ACCESSIBILITY_GUIDE}: no "## Keyboard map" table to compare the binding against`,
+    )
+  } else if (!codedKeys) {
+    problems.push(
+      `${GESTURES_KEYBOARD}: no keymap and undo key to compare the keyboard table against`,
+    )
+  } else {
+    for (const [symbol, action] of codedKeys.rows) {
+      const stated = guideKeys.get(symbol)
+      if (stated === undefined) {
+        problems.push(
+          `${ACCESSIBILITY_GUIDE} has no ${symbol} row; the binding maps ${symbol} to ${action}`,
+        )
+      } else if (stated !== action) {
+        problems.push(
+          `${ACCESSIBILITY_GUIDE} maps ${symbol} to ${stated}; the binding maps ${symbol} to ${action}`,
+        )
+      }
+    }
+    const undoRow = [...guideKeys].find(([, action]) => action === 'undo')
+    if (!undoRow) {
+      problems.push(`${ACCESSIBILITY_GUIDE}: the keyboard map has no undo row`)
+    } else if (undoRow[0].toLowerCase() !== codedKeys.undo.toLowerCase()) {
+      problems.push(
+        `${ACCESSIBILITY_GUIDE} maps ${undoRow[0]} to undo; ${GESTURES_KEYBOARD} uses ${codedKeys.undo}`,
+      )
+    }
+    const sentence = accessibilityGuide.match(/configured actions; `([^`]+)` undoes/)
+    if (!sentence) {
+      problems.push(`${ACCESSIBILITY_GUIDE}: no "N undoes" sentence to compare the undo key with`)
+    } else if (sentence[1].toLowerCase() !== codedKeys.undo.toLowerCase()) {
+      problems.push(
+        `${ACCESSIBILITY_GUIDE} says ${sentence[1]} undoes; ${GESTURES_KEYBOARD} uses ${codedKeys.undo}`,
       )
     }
   }

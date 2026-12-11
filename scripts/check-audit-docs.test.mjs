@@ -88,6 +88,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = Object.freeze({
 })
 
   const directions: SwipeDirection[] = ['left', 'right', 'up', 'down']
+
+  const undoKey = options.undoKey ?? 'u'
 `
 
 const GESTURES_INTENT = `export const DEFAULT_DIRECTION_ACTIONS: Readonly<Record<SwipeDirection, SwipeAction>> =
@@ -111,9 +113,31 @@ const NATIVE_EXAMPLE = `- Android fails unless at least three controls expose la
 `
 
 const ACCESSIBILITY_GUIDE = `axe runs with the \`wcag2a\`, \`wcag2aa\`, \`wcag21a\`, \`wcag21aa\` and \`wcag22aa\`
-tags against the four binding fixture pages in the \`e2e\` workflow.`
+tags against the four binding fixture pages in the \`e2e\` workflow.
 
-const I18N_GUIDE = `## Keys
+| Every action has a keyboard shortcut | Arrow keys map to the configured actions; \`U\` undoes |
+
+## Keyboard map (default)
+
+| Key | Action |
+|---|---|
+| \`←\` | dislike |
+| \`→\` | like |
+| \`↑\` | superlike |
+| \`↓\` | later |
+| \`U\` | undo |
+| \`Tab\` / \`Shift+Tab\` | move between actions |
+
+## Testing it
+`
+
+const I18N_GUIDE = `## Passing a catalog to a binding
+
+\`\`\`tsx
+<SwipeDeck store={store} messages={de} locale="de-DE" />
+\`\`\`
+
+## Keys
 
 | Key | English |
 |---|---|
@@ -123,6 +147,13 @@ const I18N_GUIDE = `## Keys
 
 ## What is localised, and what is not
 `
+
+const REACT_PROPS = `export interface SwipeDeckProps {
+  store: DeckStore
+  messages?: Messages
+  locale?: string
+  reducedMotion?: boolean
+}`
 
 const NATIVE_STATUS = `Both native jobs assert that at
 least three controls carry labels in the platform's accessibility tree.`
@@ -190,6 +221,7 @@ function fixture(overrides = {}) {
     'docs/reference/a11y-manual-script.md': NATIVE_MANUAL,
     'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE,
     'docs/reference/i18n.md': I18N_GUIDE,
+    'packages/react/src/index.tsx': REACT_PROPS,
     'examples/books-expo/src/App.tsx': EXPO_APP,
     ...overrides,
   }
@@ -465,6 +497,68 @@ test('fails when the accessibility guide names a different fixture-page count', 
         'the four binding',
         'the five binding',
       ),
+    },
+  )
+})
+
+test('fails when the keyboard map names a different action', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/guides/accessibility.md maps ↓ to skip; the binding maps ↓ to later',
+      ])
+    },
+    {
+      'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE.replace(
+        '| `↓` | later |',
+        '| `↓` | skip |',
+      ),
+    },
+  )
+})
+
+test('fails when the keyboard map names a different undo key', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/guides/accessibility.md maps Z to undo; packages/gestures/src/keyboard.ts uses u',
+      ])
+    },
+    {
+      'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE.replace(
+        '| `U` | undo |',
+        '| `Z` | undo |',
+      ),
+    },
+  )
+})
+
+test('fails when the requirements row names a different undo key', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/guides/accessibility.md says Z undoes; packages/gestures/src/keyboard.ts uses u',
+      ])
+    },
+    {
+      'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE.replace('`U` undoes', '`Z` undoes'),
+    },
+  )
+})
+
+test('fails when the i18n example passes a prop the binding does not declare', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        "docs/reference/i18n.md's example passes props the binding does not declare: `catalog`",
+      ])
+    },
+    {
+      'docs/reference/i18n.md': I18N_GUIDE.replace('messages={de}', 'catalog={de}'),
     },
   )
 })

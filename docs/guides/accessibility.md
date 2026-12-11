@@ -12,7 +12,7 @@ part of a binding's definition of done, not a later audit.
 | Requirement | How it is met | Checked by |
 |---|---|---|
 | Every action has a button | Default templates render a control row | Component tests + conformance |
-| Every action has a keyboard shortcut | Arrow keys map to the configured actions; `Z` undoes | Conformance suite |
+| Every action has a keyboard shortcut | Arrow keys map to the configured actions; `U` undoes | Conformance suite |
 | Card changes are announced | ARIA live region with title and position | Conformance suite |
 | Focus is managed on advance | Focus stays in the action group, not lost to `body` | Component tests |
 | Reduced motion is honoured | `prefers-reduced-motion` switches to a fade, durations go to 0 | Conformance suite |
@@ -27,7 +27,7 @@ part of a binding's definition of done, not a later audit.
 | `→` | like |
 | `↑` | superlike |
 | `↓` | later |
-| `Z` | undo |
+| `U` | undo |
 | `Tab` / `Shift+Tab` | move between actions |
 | `Enter` / `Space` | activate the focused action |
 
