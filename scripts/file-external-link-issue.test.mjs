@@ -223,6 +223,27 @@ test('main leaves a dry run without touching an issue', () => {
   })
 })
 
+test('main files nothing on a dry run with failures, and says what it would file', () => {
+  withReport({ failures: ['https://example.com/gone answered 404'] }, (reportPath) => {
+    const calls = []
+    const recorded = []
+    const lines = main({
+      args: ['--dry-run'],
+      reportPath,
+      listIssues: () => [],
+      exec: (args) => {
+        calls.push(args)
+        return ''
+      },
+      log: quiet,
+      record: (value) => recorded.push(value),
+    })
+    assert.deepEqual(calls, [])
+    assert.deepEqual(lines, [`Dry run: would file "${ISSUE_TITLE}".`])
+    assert.deepEqual(recorded, [lines])
+  })
+})
+
 test('the closing comment names the run that answered everywhere', () => {
   assert.match(
     closingComment('https://github.com/o/r/actions/runs/9'),

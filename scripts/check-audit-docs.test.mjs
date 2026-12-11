@@ -110,8 +110,19 @@ const NATIVE_EXAMPLE = `- Android fails unless at least three controls expose la
 - iOS fails unless at least three controls carry labels and no control is unlabelled.
 `
 
-const ACCESSIBILITY_GUIDE = `axe runs with the tags against the four binding fixture pages in the \`e2e\`
-workflow, in the default theme and with forced colours active.`
+const ACCESSIBILITY_GUIDE = `axe runs with the \`wcag2a\`, \`wcag2aa\`, \`wcag21a\`, \`wcag21aa\` and \`wcag22aa\`
+tags against the four binding fixture pages in the \`e2e\` workflow.`
+
+const I18N_GUIDE = `## Keys
+
+| Key | English |
+|---|---|
+| \`deck.undoAria\` | Undo last swipe (U) |
+
+\`en\` exports exactly this set, so it is the file to copy.
+
+## What is localised, and what is not
+`
 
 const NATIVE_STATUS = `Both native jobs assert that at
 least three controls carry labels in the platform's accessibility tree.`
@@ -178,6 +189,7 @@ function fixture(overrides = {}) {
     'docs/reference/binding-status.md': NATIVE_STATUS,
     'docs/reference/a11y-manual-script.md': NATIVE_MANUAL,
     'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE,
+    'docs/reference/i18n.md': I18N_GUIDE,
     'examples/books-expo/src/App.tsx': EXPO_APP,
     ...overrides,
   }
@@ -264,6 +276,7 @@ test('fails when the axe tag set changed in the code', () => {
       const { problems } = checkAuditDocs(root, { report: report() })
       assert.deepEqual(problems, [
         'docs/reference/a11y-audit.md lists axe tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa; e2e/axe.ts runs wcag2a, wcag2aa, wcag21a, wcag21aa',
+        'docs/guides/accessibility.md lists axe tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa; e2e/axe.ts runs wcag2a, wcag2aa, wcag21a, wcag21aa',
       ])
     },
     { 'e2e/axe.ts': `export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']` },
@@ -451,6 +464,54 @@ test('fails when the accessibility guide names a different fixture-page count', 
       'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE.replace(
         'the four binding',
         'the five binding',
+      ),
+    },
+  )
+})
+
+test('fails when the accessibility guide lists a different axe tag set', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/guides/accessibility.md lists axe tags wcag2a, wcag2aa, wcag21a, wcag21aa; e2e/axe.ts runs wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa',
+      ])
+    },
+    {
+      'docs/guides/accessibility.md': ACCESSIBILITY_GUIDE.replace(' and `wcag22aa`', ''),
+    },
+  )
+})
+
+test('fails when the i18n table omits a key the catalog defines', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/i18n.md omits keys the `en` catalog defines: `deck.label`',
+      ])
+    },
+    {
+      'packages/i18n/src/index.ts': I18N.replace(
+        "'deck.undoAria': 'Undo last swipe (U)',",
+        "'deck.undoAria': 'Undo last swipe (U)',\n  'deck.label': 'Swipe deck',",
+      ),
+    },
+  )
+})
+
+test('fails when the i18n table lists a key the catalog dropped', () => {
+  withFixture(
+    (root) => {
+      const { problems } = checkAuditDocs(root, { report: report() })
+      assert.deepEqual(problems, [
+        'docs/reference/i18n.md lists keys the `en` catalog does not define: `actions.skip`',
+      ])
+    },
+    {
+      'docs/reference/i18n.md': I18N_GUIDE.replace(
+        '| `deck.undoAria` | Undo last swipe (U) |',
+        '| `deck.undoAria` | Undo last swipe (U) |\n| `actions.skip` | Skip |',
       ),
     },
   )

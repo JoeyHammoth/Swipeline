@@ -42,6 +42,7 @@ const NATIVE_EXAMPLE = 'examples/books-expo/README.md'
 const NATIVE_STATUS = 'docs/reference/binding-status.md'
 const NATIVE_MANUAL = 'docs/reference/a11y-manual-script.md'
 const ACCESSIBILITY_GUIDE = 'docs/guides/accessibility.md'
+const I18N_GUIDE = 'docs/reference/i18n.md'
 const EXPO_APP = 'examples/books-expo/src/App.tsx'
 const REPORTS = {
   fixtures: 'test-results/audit-fixtures.json',
@@ -107,6 +108,18 @@ function codedBindings(source) {
   return [...array[1].matchAll(/'([^']+)'/g)].map((match) => match[1])
 }
 
+/**
+ * Every backticked token on the accessibility guide's axe line. The guide repeats
+ * the tag set the audit page records, so the two must name the same rules.
+ */
+function guideTags(markdown) {
+  const line = markdown.split('\n').find((text) => text.includes('runs with the'))
+  if (!line) return undefined
+  // Start after the phrase: the guide backticks the tool's own name before it.
+  const listed = line.slice(line.indexOf('runs with the'))
+  return [...listed.matchAll(/`([^`]+)`/g)].map((match) => match[1])
+}
+
 /** The tags `e2e/axe.ts` runs. */
 function codedTags(source) {
   const array = source.match(/WCAG_TAGS\s*=\s*\[([^\]]*)\]/)
@@ -165,6 +178,20 @@ function nativeLabels(markdown) {
   const paragraph = markdown.match(/Both print the same [\s\S]*?\n\n/)
   if (!paragraph) return []
   return [...paragraph[0].matchAll(/`([^`]+ \([^`)]+\))`/g)].map((match) => match[1])
+}
+
+/** The keys the i18n reference's table lists, from its backticked cells. */
+function documentedKeys(markdown) {
+  const section = markdown.match(/## Keys\n([\s\S]*?)\n## /)
+  if (!section) return undefined
+  return [...section[1].matchAll(/`([a-z]+\.[a-zA-Z]+)`/g)].map((match) => match[1])
+}
+
+/** The keys `en` in `packages/i18n/src/index.ts` defines. */
+function catalogKeys(source) {
+  const match = source.match(/export const en[^=]*=\s*Object\.freeze\(\{([\s\S]*?)\n\}\)/)
+  if (!match) return undefined
+  return [...match[1].matchAll(/'([^']+)':/g)].map((entry) => entry[1])
 }
 
 /** The entries of an `Object.freeze({ key: 'value' })` declaration. */
@@ -338,6 +365,43 @@ export function checkAuditDocs(
     problems.push(`${AXE}: no WCAG_TAGS array to compare the audit page against`)
   } else if (tags.join(',') !== axeTags.join(',')) {
     problems.push(`${DOC} lists axe tags ${tags.join(', ')}; ${AXE} runs ${axeTags.join(', ')}`)
+  }
+
+  // The guide beside the audit states the same tag set. A rule added to `axe.ts`
+  // would leave the guide promising a scan narrower than the one that runs.
+  const guideTagList = guideTags(readFileSync(join(root, ACCESSIBILITY_GUIDE), 'utf8'))
+  if (!guideTagList) {
+    problems.push(
+      `${ACCESSIBILITY_GUIDE}: no "axe runs with the" tag list to compare the axe rule set against`,
+    )
+  } else if (axeTags && guideTagList.join(',') !== axeTags.join(',')) {
+    problems.push(
+      `${ACCESSIBILITY_GUIDE} lists axe tags ${guideTagList.join(', ')}; ${AXE} runs ${axeTags.join(', ')}`,
+    )
+  }
+
+  // The i18n reference is the table a translator copies. It says `en` exports
+  // exactly this set, so a key added to the catalog but not here leaves a
+  // translation missing a string the binding renders.
+  const listedKeys = documentedKeys(readFileSync(join(root, I18N_GUIDE), 'utf8'))
+  const exportedKeys = catalogKeys(readFileSync(join(root, I18N), 'utf8'))
+  if (!listedKeys) {
+    problems.push(`${I18N_GUIDE}: no "## Keys" table to compare the catalog against`)
+  } else if (!exportedKeys) {
+    problems.push(`${I18N}: no \`en\` catalog to compare the i18n table against`)
+  } else {
+    const missing = exportedKeys.filter((key) => !listedKeys.includes(key))
+    const extra = listedKeys.filter((key) => !exportedKeys.includes(key))
+    if (missing.length > 0) {
+      problems.push(
+        `${I18N_GUIDE} omits keys the \`en\` catalog defines: ${missing.map((key) => `\`${key}\``).join(', ')}`,
+      )
+    }
+    if (extra.length > 0) {
+      problems.push(
+        `${I18N_GUIDE} lists keys the \`en\` catalog does not define: ${extra.map((key) => `\`${key}\``).join(', ')}`,
+      )
+    }
   }
 
   const conformance = ratio(markdown, /(\d+)\/(\d+) checks per binding/, 'checks')
