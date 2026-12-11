@@ -69,8 +69,8 @@ const report = await assertBindingConformance(
 // report: { binding: 'vue', checks: 7 }
 ```
 
-Covered: render from the snapshot, a control per action, pointer gestures on the
-root, ArrowRight advancing, `u` undoing, a polite live region, and teardown that
+Covered: render from the snapshot, a control per action, an `HTMLElement` root,
+ArrowRight advancing, `u` undoing, a polite live region, and teardown that
 detaches the root. Failures are collected into one `BindingConformanceError`.
 
 The browser run reads two more things the DOM suite cannot see: the computed

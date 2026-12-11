@@ -14,8 +14,8 @@ test results in this repository, not intentions.
 
 Every binding passes the same seven behaviours through `assertBindingConformance`:
 the first card renders from the snapshot, there is at least one control per
-action, the root receives pointer gestures, ArrowRight advances, `u` undoes, a
-polite live region exists, and `destroy` detaches the root. A failing binding
+action, the root is an `HTMLElement`, ArrowRight advances, `u` undoes, a polite
+live region exists, and `destroy` detaches the root. A failing binding
 reports every failure in one `BindingConformanceError`.
 
 ## How the browser run works

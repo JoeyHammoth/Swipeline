@@ -70,6 +70,8 @@
     "docs:specs:test": "node --test scripts/check-docs-specs.test.mjs",
     "docs:quickstart": "node scripts/check-quickstart-commands.mjs",
     "docs:quickstart:test": "node --test scripts/check-quickstart-commands.test.mjs",
+    "docs:reference": "node scripts/check-reference-docs.mjs",
+    "docs:reference:test": "node --test scripts/check-reference-docs.test.mjs",
     "docs:links:test": "node --test scripts/check-docs-links.test.mjs",
     "docs:links:external": "node scripts/check-external-links.mjs",
     "docs:links:external:test": "node --test scripts/check-external-links.test.mjs scripts/file-external-link-issue.test.mjs",

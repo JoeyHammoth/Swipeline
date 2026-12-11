@@ -198,6 +198,12 @@ jobs:
       - name: Quickstart commands exist
         run: pnpm docs:quickstart && pnpm docs:quickstart:test
 
+      # Three reference pages restate code: the manifest and engine defaults,
+      # the bindings the conformance suite drives, and the event shape and
+      # action weights. None is regenerated, so each is checked against its source.
+      - name: Reference pages match the code
+        run: pnpm docs:reference && pnpm docs:reference:test
+
       # These use a fake fetch, so CI stays offline; the links themselves are
       # asked for by the weekly docs-links workflow.
       - name: External link checker regression tests
