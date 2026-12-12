@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="Open book">
-  <rect x="0.5" y="0.5" width="47" height="47" rx="12" fill="#171a33" stroke="#333a63"/>
-  <g transform="translate(12 12)" fill="none" stroke="#b3a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 7v14"/>
-    <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
-  </g>
-  <circle cx="38" cy="10" r="2.5" fill="#25c2a0"/>
-</svg>

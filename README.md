@@ -23,6 +23,13 @@ Swipeline is a TypeScript toolkit for building local-first, swipeable recommenda
 
 [Documentation](https://joeyhammoth.github.io/Swipeline/) · [Playground](https://joeyhammoth.github.io/Swipeline/playground) · [Roadmap](docs/roadmap.md) · [Discussions](https://github.com/JoeyHammoth/Swipeline/discussions)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/brand/screenshots/playground-dark.png">
+    <img alt="The docs playground after three swipes: a book card with tags, facts and a why-this-card line, the four swipe buttons below it, and a taste panel listing the tags the swipes have lifted" src="docs/public/brand/screenshots/playground-light.png" width="720">
+  </picture>
+</p>
+
 ## What you get
 
 | | |

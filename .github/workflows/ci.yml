@@ -284,3 +284,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm docs:build
+      # The banner, the icon set and the playground screenshots are committed
+      # assets referenced from Markdown, which no build reads: a renamed file
+      # reaches the site as a blank box. This also holds the package README
+      # headers to the generated block.
+      - name: Brand assets resolve, stay within budget and are all used
+        run: pnpm brand:check && pnpm brand:check:test

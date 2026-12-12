@@ -163,6 +163,22 @@
   }
 }
 
+/* Screenshot pair: the site toggle decides which file shows, so a dark-mode
+   reader never gets the light capture. The alt text lives on both images, and a
+   single `display` swap keeps the layout stable. */
+.swl-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--swl-radius-sm);
+}
+
+html:not(.dark) .swl-shot-dark,
+html.dark .swl-shot-light {
+  display: none;
+}
+
 /* Archive banner: one per page in a /v0/ build, so a reader knows it is frozen. */
 .version-banner {
   margin: 0 0 1.5rem;

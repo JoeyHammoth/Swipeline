@@ -7,6 +7,7 @@
 | `banner-dark.svg`, `banner-light.svg` | Authored for Swipeline | Apache-2.0 (same as the project) |
 | `social-preview.svg` | Authored for Swipeline | Apache-2.0 (same as the project) |
 | `social-preview.png` | Rendered from `social-preview.svg` | Apache-2.0 (same as the project) |
+| `screenshots/playground-light.png`, `screenshots/playground-dark.png` | Captured from `docs/playground.md` by `pnpm docs:shots` | Apache-2.0 (same as the project) |
 | `icons/blocks.svg` | Derived from Lucide `blocks` | ISC |
 | `icons/shield-check.svg` | Derived from Lucide `shield-check` | ISC |
 | `icons/plug.svg` | Derived from Lucide `plug` | ISC |
@@ -14,9 +15,7 @@
 | `icons/accessibility.svg` | Derived from Lucide `accessibility` | ISC |
 | `icons/flask.svg` | Derived from Lucide `flask-conical` | ISC |
 | `icons/keyboard.svg` | Derived from Lucide `keyboard` | ISC |
-| `icons/book-open.svg` | Derived from Lucide `book-open` | ISC |
 | `icons/git-pull-request.svg` | Derived from Lucide `git-pull-request` | ISC |
-| `icons/messages-square.svg` | Derived from Lucide `messages-square` | ISC |
 
 The icon set is redrawn at a 48 px grid with a shared tile, stroke width and
 accent dot, so the README, the docs site and the wiki show one family.
