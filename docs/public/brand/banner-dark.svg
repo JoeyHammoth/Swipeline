@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="banner-dark-title banner-dark-desc">
+  <title id="banner-dark-title">Swipeline</title>
+  <desc id="banner-dark-desc">Swipeline, from any source to a ranked deck. A local-first TypeScript toolkit for swipeable recommendation decks.</desc>
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7a6bff"/>
+      <stop offset="1" stop-color="#25c2a0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="18%" r="72%">
+      <stop offset="0" stop-color="#7a6bff" stop-opacity="0.30"/>
+      <stop offset="0.55" stop-color="#25c2a0" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#0f1020" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#05060f" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="320" fill="#0f1020"/>
+  <rect width="1280" height="320" fill="url(#glow)"/>
+
+  <!-- Mark: two cards and one pipeline arrow, the same mark as logo.svg -->
+  <g transform="translate(64 78)">
+    <rect width="48" height="48" rx="12" fill="#171a33" stroke="#333a63"/>
+    <g transform="rotate(-10 24 24)">
+      <rect x="10" y="14" width="19" height="26" rx="4" fill="#2a2b45" stroke="#7a6bff" stroke-width="1.6"/>
+    </g>
+    <g transform="rotate(6 24 24)">
+      <rect x="18" y="10" width="19" height="26" rx="4" fill="url(#card)"/>
+      <path d="M23 20h9M23 25h6" stroke="#0f1020" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <path d="M36 34h6m-3-3 3 3-3 3" fill="none" stroke="#25c2a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Wordmark and one-line pitch, on one baseline grid -->
+  <text x="128" y="114" fill="#f4f4ff" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="700" letter-spacing="-1.1">Swipeline</text>
+  <text x="129" y="146" fill="#d9d9ea" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18">From any source to a ranked deck.</text>
+  <text x="129" y="171" fill="#a9a9c4" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">A local-first TypeScript toolkit for swipeable recommendation decks.</text>
+
+  <!-- Three facts, one rounded chip each -->
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#c9cbe4">
+    <rect x="128" y="204" width="96" height="28" rx="14" fill="#171a33" stroke="#333a63"/>
+    <text x="176" y="222" text-anchor="middle">TypeScript</text>
+    <rect x="232" y="204" width="98" height="28" rx="14" fill="#171a33" stroke="#333a63"/>
+    <text x="281" y="222" text-anchor="middle">local-first</text>
+    <rect x="338" y="204" width="84" height="28" rx="14" fill="#171a33" stroke="#333a63"/>
+    <text x="380" y="222" text-anchor="middle">modular</text>
+  </g>
+
+  <!-- Sources: three identical rows, converging on one rail -->
+  <g fill="#171a33" stroke="#3a3d66" stroke-width="1.5">
+    <rect x="752" y="100" width="124" height="24" rx="12"/>
+    <rect x="752" y="144" width="124" height="24" rx="12"/>
+    <rect x="752" y="188" width="124" height="24" rx="12"/>
+  </g>
+  <g stroke="#9a9cc0" stroke-width="2" stroke-linecap="round">
+    <path d="M770 112h58"/>
+    <path d="M770 156h44"/>
+    <path d="M770 200h52"/>
+  </g>
+  <g fill="none" stroke="#4a4d78" stroke-width="2" stroke-linecap="round">
+    <path d="M876 112c26 0 26 44 52 44"/>
+    <path d="M876 156h52"/>
+    <path d="M876 200c26 0 26-44 52-44"/>
+  </g>
+
+  <!-- Rank rail, one arrow, no labels to drift -->
+  <path d="M932 156h40" stroke="#25c2a0" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M966 150l7 6-7 6" fill="none" stroke="#25c2a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Deck: three cards, evenly offset, one clear face -->
+  <g filter="url(#shadow)">
+    <g transform="rotate(-6 1086 178)">
+      <rect x="1004" y="72" width="164" height="212" rx="16" fill="#1b1c30" stroke="#333a63"/>
+    </g>
+    <g transform="rotate(3 1086 178)">
+      <rect x="1010" y="64" width="164" height="212" rx="16" fill="#1b1c30" stroke="#333a63"/>
+    </g>
+    <g>
+      <rect x="1018" y="56" width="164" height="212" rx="16" fill="url(#card)"/>
+      <rect x="1036" y="74" width="128" height="92" rx="10" fill="#0f1020" opacity="0.28"/>
+      <rect x="1036" y="178" width="104" height="12" rx="6" fill="#0f1020" opacity="0.45"/>
+      <rect x="1036" y="198" width="72" height="10" rx="5" fill="#0f1020" opacity="0.32"/>
+      <g fill="#0f1020" opacity="0.55">
+        <rect x="1036" y="220" width="36" height="16" rx="8"/>
+        <rect x="1078" y="220" width="48" height="16" rx="8"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Four actions on one row, matching the deck width -->
+  <g>
+    <circle cx="1036" cy="296" r="13" fill="#171a33" stroke="#5a5c86" stroke-width="1.5"/>
+    <path d="M1031 291l10 10M1041 291l-10 10" stroke="#ff7a90" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="1082" cy="296" r="13" fill="#171a33" stroke="#5a5c86" stroke-width="1.5"/>
+    <path d="M1089 296a7 7 0 1 0-2 5" fill="none" stroke="#c9cbe4" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="1128" cy="296" r="13" fill="#171a33" stroke="#5a5c86" stroke-width="1.5"/>
+    <path d="M1128 288l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z" fill="#ffd166"/>
+    <circle cx="1174" cy="296" r="13" fill="#171a33" stroke="#5a5c86" stroke-width="1.5"/>
+    <path d="M1174 303s-7-4-7-9a3.5 3.5 0 0 1 7-1 3.5 3.5 0 0 1 7 1c0 5-7 9-7 9z" fill="#25c2a0"/>
+  </g>
+</svg>

@@ -1,49 +1,38 @@
-.home-stack {
+/* Home page: one chip row, one coherent contribution panel, no third-party art. */
+.tech-stack {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.65rem 1rem;
+  gap: 0.5rem;
   max-width: 760px;
   margin: 1.5rem auto 0;
-  color: var(--vp-c-text-2);
-  font-size: 0.875rem;
 }
 
-.home-stack span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
+.tech-stack span {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
-.home-stack img {
-  width: 26px;
-  height: 26px;
-  padding: 3px;
-  border-radius: 7px;
-  background: #f7f7ff;
-  object-fit: contain;
-}
-
-.icons8-callout {
+.contribute-panel {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
   gap: 1.5rem;
   align-items: center;
   margin: 2.5rem 0 1rem;
-  padding: 1.25rem 1.5rem;
+  padding: 1.5rem;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 16px;
+  border-radius: var(--swl-radius-lg);
   background: linear-gradient(135deg, var(--vp-c-bg-soft), var(--vp-c-bg-alt));
 }
 
-.icons8-callout > img {
-  width: 168px;
-  height: 168px;
-  object-fit: contain;
-}
-
-.icons8-callout h2 {
+.contribute-panel h2 {
   margin: 0 0 0.4rem;
   padding: 0;
   border: 0;
@@ -51,23 +40,55 @@
   line-height: 1.35;
 }
 
-.icons8-callout p {
+.contribute-panel p {
   margin: 0.35rem 0;
 }
 
-.icons8-callout-links {
+.contribute-links {
   font-weight: 600;
 }
 
-.icons8-contributor-art {
-  margin: 1.5rem 0;
-  text-align: center;
+.contribute-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.icons8-contributor-art img {
-  width: 180px;
-  max-width: 100%;
-  height: auto;
+.contribute-ways li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--swl-radius-sm);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.contribute-ways img {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+/* Aurora preset mapped onto VitePress. Light and dark are both first-class. */
+:root {
+  --vp-c-brand-1: #5b46e5;
+  --vp-c-brand-2: #4a35d4;
+  --vp-c-brand-3: #4f6ac2;
+  --vp-c-brand-soft: rgba(91, 70, 229, 0.14);
+}
+
+.dark {
+  --vp-c-brand-1: #a99dff;
+  --vp-c-brand-2: #8b7cff;
+  --vp-c-brand-3: #6d5efc;
+  --vp-c-brand-soft: rgba(122, 107, 255, 0.16);
 }
 
 /* `--vp-c-brand-3` is a solid fill with white text. #5672cd measures 4.48:1,
@@ -77,17 +98,10 @@
   --vp-c-brand-3: #4f6ac2;
 }
 
-.icons8-credit {
-  margin: 1rem 0 0;
-  color: var(--vp-c-text-2);
-  font-size: 0.8125rem;
-  text-align: center;
-}
-
-/* The code fence's language label and the credit line were painted with the
-   muted `--vp-c-text-3`, which is below AA on the surfaces they sit on. The
-   selector repeats the theme's own `.vp-doc [class*="language-"] > span.lang`
-   so it wins on source order instead of losing on specificity. */
+/* The code fence's language label was painted with the muted `--vp-c-text-3`,
+   which is below AA on the surfaces it sits on. The selector repeats the theme's
+   own `.vp-doc [class*="language-"] > span.lang` so it wins on source order
+   instead of losing on specificity. */
 .vp-doc [class*="language-"] > span.lang {
   color: var(--vp-c-text-2);
 }
@@ -98,17 +112,54 @@
   color: var(--vp-c-text-1);
 }
 
+/* Feature icons are square and stay on the token grid. */
+.VPFeature .icon img {
+  width: 44px;
+  height: 44px;
+}
+
+/* The hero art is a scene, not a logo: give it the space the old 192 px
+   square left empty, and drop the theme's background blob because the SVG
+   carries its own glow. */
+.VPHero .image-bg {
+  display: none;
+}
+
+.VPHero .image-container {
+  width: 30rem;
+  height: 24rem;
+}
+
+.VPHero .image-src {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+@media (max-width: 960px) {
+  .VPHero .image-container {
+    width: 22rem;
+    height: 18rem;
+  }
+}
+
 @media (max-width: 640px) {
-  .icons8-callout {
+  .contribute-panel {
     grid-template-columns: 1fr;
     padding: 1.25rem;
-    text-align: center;
   }
 
-  .icons8-callout > img {
-    width: 136px;
-    height: 136px;
-    margin: 0 auto;
+  .contribute-ways {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .VPFeature:hover {
+    transition:
+      border-color var(--swl-dur-fast) var(--swl-ease-standard),
+      box-shadow var(--swl-dur-base) var(--swl-ease-standard);
   }
 }
 
@@ -117,7 +168,7 @@
   margin: 0 0 1.5rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--vp-c-warning-1);
-  border-radius: 8px;
+  border-radius: var(--swl-radius-sm);
   background: var(--vp-c-warning-soft);
   color: var(--vp-c-text-1);
   font-size: 0.9rem;

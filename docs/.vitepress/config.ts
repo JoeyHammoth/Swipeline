@@ -22,6 +22,10 @@ export default defineConfig({
     'Swipe-first discovery toolkit: connect any source, get a ranked deck, keep a portable history.',
   base: BASE,
   cleanUrls: true,
+  // `docs/wiki/` is the source for the GitHub wiki, published by wiki-sync.yml.
+  // Its pages carry absolute links to the wiki repository and are not part of
+  // this site.
+  srcExclude: ['wiki/**'],
   lastUpdated: true,
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${BASE}brand/logo.svg` }],

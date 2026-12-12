@@ -7,7 +7,7 @@ hero:
   tagline: A swipe-first discovery toolkit for developers. Modular, local-first, measurable.
   image:
     src: /brand/hero.svg
-    alt: Cards moving through a ranking pipeline into a swipeable deck
+    alt: Three source rows converge through a rank stage into one deck of cards with four swipe actions
   actions:
     - theme: brand
       text: Quickstart
@@ -21,53 +21,53 @@ hero:
 
 features:
   - icon:
-      src: /brand/icons8/modular.png
-      alt: Puzzle piece
+      src: /brand/icons/blocks.svg
+      alt: Modular blocks
       width: '44'
       height: '44'
     title: Every layer replaceable
     details: Source, storage, ranking and UI are separate packages behind small TypeScript interfaces. Use one, a few, or all of them.
   - icon:
-      src: /brand/icons8/local-first.png
-      alt: Privacy lock
+      src: /brand/icons/shield-check.svg
+      alt: Shield with a check mark
       width: '44'
       height: '44'
     title: Local-first by default
     details: Tier 1 keeps cards, events and profiles on the device. No Swipeline servers, no telemetry. Export and erase are first-class APIs.
   - icon:
-      src: /brand/icons8/any-source.png
+      src: /brand/icons/plug.svg
       alt: Plug
       width: '44'
       height: '44'
     title: Any source
     details: Declarative mappings cover most REST and JSON APIs; a typed adapter covers the rest. Pagination, attribution and rate limits are part of the contract.
   - icon:
-      src: /brand/icons8/ranking.png
+      src: /brand/icons/chart.svg
       alt: Bar chart
       width: '44'
       height: '44'
     title: Ranking you can measure
     details: A synthetic-user benchmark ships with the repo, so "the deck got better" is a number in CI rather than a claim.
   - icon:
-      src: /brand/icons8/accessibility.png
+      src: /brand/icons/accessibility.svg
       alt: Accessibility symbol
       width: '44'
       height: '44'
     title: Accessible by construction
     details: Buttons and keyboard paths for every action, ARIA live announcements, and reduced-motion support are part of a binding's definition of done.
   - icon:
-      src: /brand/icons8/tested.png
-      alt: Test tube
+      src: /brand/icons/flask.svg
+      alt: Conical flask
       width: '44'
       height: '44'
     title: Framework-agnostic, enforced
     details: One DeckStore contract, a vanilla gestures module, a Web Component reference binding, and CI that fails on framework imports outside bindings.
 ---
 
-<div class="home-stack" aria-label="Core technology">
-  <span><img src="/brand/icons8/typescript.png" alt="" width="26" height="26"> TypeScript</span>
-  <span><img src="/brand/icons8/nodejs.png" alt="" width="26" height="26"> Node.js 24+</span>
-  <span><img src="/brand/icons8/sqlite.png" alt="" width="26" height="26"> SQLite optional</span>
+<div class="tech-stack" aria-label="Core technology">
+  <span>TypeScript</span>
+  <span>Node.js 24+</span>
+  <span>SQLite optional</span>
 </div>
 
 ## Status
@@ -112,10 +112,6 @@ const [current] = engine.getSnapshot().cards
 if (current) engine.dispatch({ type: 'swipe', action: 'like', cardId: current.id })
 ```
 
-<p align="center">
-  <img src="/brand/hero-phone.png" alt="A phone showing a browsable list of items" width="180" loading="lazy" />
-</p>
-
 ## Where to go next
 
 | If you want to | Read |
@@ -128,13 +124,16 @@ if (current) engine.dispatch({ type: 'swipe', action: 'like', cardId: current.id
 | Know exactly what the packages export | [Contracts](/architecture/contracts) |
 | See what is decided and what is still open | [Decisions](/decisions/open-questions) |
 
-<div class="icons8-callout">
-  <img src="/brand/icons8/open-source-and-coding.png" alt="3D illustration of source code and open collaboration" width="168" height="168" loading="lazy">
+<div class="contribute-panel">
   <div>
     <h2>Build the next layer with us</h2>
-    <p>Swipeline is designed to be extended: add a source adapter, a card template, a rank stage, a binding or a docs fix.</p>
-    <p class="icons8-callout-links"><a href="./contributing/">Contributor guide</a> · <a href="https://github.com/JoeyHammoth/Swipeline/issues?q=is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a> · <a href="https://github.com/JoeyHammoth/Swipeline/discussions">Discussions</a></p>
+    <p>Swipeline is designed to be extended. Add a source adapter, a card template, a rank stage, a binding or a docs fix.</p>
+    <p class="contribute-links"><a href="./contributing/">Contributor guide</a> · <a href="https://github.com/JoeyHammoth/Swipeline/issues?q=is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a> · <a href="https://github.com/JoeyHammoth/Swipeline/discussions">Discussions</a></p>
   </div>
+  <ul class="contribute-ways">
+    <li><img src="/brand/icons/plug.svg" alt="" width="26" height="26"> Source adapter</li>
+    <li><img src="/brand/icons/blocks.svg" alt="" width="26" height="26"> Card template</li>
+    <li><img src="/brand/icons/chart.svg" alt="" width="26" height="26"> Rank stage</li>
+    <li><img src="/brand/icons/git-pull-request.svg" alt="" width="26" height="26"> UI binding</li>
+  </ul>
 </div>
-
-<p class="icons8-credit">Icons and illustration by <a href="https://icons8.com">Icons8</a>.</p>

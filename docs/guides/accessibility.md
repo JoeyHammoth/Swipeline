@@ -4,7 +4,7 @@ A gesture interface excludes people by default. Swipeline treats accessibility a
 part of a binding's definition of done, not a later audit.
 
 <p align="center">
-  <img src="/brand/icon-hand-drag.png" alt="Hand drag icon" width="64" height="64" />
+  <img src="/brand/icons/keyboard.svg" alt="Keyboard" width="64" height="64" />
 </p>
 
 ## The requirements

@@ -1,0 +1,14 @@
+- [Home](Home)
+- **Start**
+  - [FAQ](FAQ)
+  - [Troubleshooting](Troubleshooting)
+- **Understand**
+  - [Architecture](Architecture)
+  - [Adapters](Adapters)
+  - [Roadmap](Roadmap)
+- **Contribute**
+  - [Contributing](Contributing)
+  - [Security](Security)
+- **Canonical docs**
+  - [Documentation site](https://joeyhammoth.github.io/Swipeline/)
+  - [Playground](https://joeyhammoth.github.io/Swipeline/playground)

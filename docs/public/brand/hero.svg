@@ -1,77 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" role="img" aria-label="A card stack moving through a ranking pipeline into a swipeable deck">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="600" viewBox="0 0 760 600" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Swipeline: any source, one ranked deck</title>
+  <desc id="hero-desc">Three source rows converge through a rank stage into a single deck of cards, with four evenly spaced swipe actions below.</desc>
   <defs>
-    <linearGradient id="hero-card" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7a6bff"/>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6d5efc"/>
       <stop offset="1" stop-color="#25c2a0"/>
     </linearGradient>
-    <linearGradient id="hero-flow" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3a3b58"/>
-      <stop offset="1" stop-color="#25c2a0"/>
-    </linearGradient>
-    <filter id="hero-shadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#05060f" flood-opacity="0.55"/>
+    <radialGradient id="glow" cx="62%" cy="42%" r="58%">
+      <stop offset="0" stop-color="#7a6bff" stop-opacity="0.26"/>
+      <stop offset="0.6" stop-color="#25c2a0" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#0f1020" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#05060f" flood-opacity="0.45"/>
     </filter>
   </defs>
 
-  <rect width="960" height="320" fill="#0f1020"/>
+  <ellipse cx="450" cy="280" rx="310" ry="270" fill="url(#glow)"/>
 
-  <!-- source rows -->
-  <g fill="#1c1d31" stroke="#33355a">
-    <rect x="40" y="46" width="196" height="18" rx="9"/>
-    <rect x="40" y="80" width="150" height="18" rx="9"/>
-    <rect x="40" y="114" width="176" height="18" rx="9"/>
-    <rect x="40" y="148" width="128" height="18" rx="9"/>
+  <!-- Sources: three rows on one grid -->
+  <g fill="#171a33" stroke="#333a63" stroke-width="1.5">
+    <rect x="48" y="230" width="170" height="28" rx="14"/>
+    <rect x="48" y="278" width="170" height="28" rx="14"/>
+    <rect x="48" y="326" width="170" height="28" rx="14"/>
   </g>
-  <text x="40" y="200" fill="#9ea0c0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15">any source</text>
-
-  <!-- pipeline -->
-  <path d="M260 106h150" stroke="url(#hero-flow)" stroke-width="3" stroke-linecap="round"/>
-  <path d="M404 100l10 6-10 6" fill="none" stroke="#25c2a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <g fill="#16172a" stroke="#3d3f63">
-    <rect x="296" y="60" width="112" height="26" rx="13"/>
-    <rect x="296" y="98" width="112" height="26" rx="13"/>
-    <rect x="296" y="136" width="112" height="26" rx="13"/>
-  </g>
-  <g fill="#9ea0c0" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">
-    <text x="310" y="78">seenFilter</text>
-    <text x="310" y="116">tagAffinity</text>
-    <text x="310" y="154">prefVector</text>
+  <g stroke="#9a9cc0" stroke-width="2" stroke-linecap="round">
+    <path d="M70 244h96"/>
+    <path d="M70 292h78"/>
+    <path d="M70 340h88"/>
   </g>
 
-  <!-- deck -->
-  <path d="M432 112h108" stroke="url(#hero-flow)" stroke-width="3" stroke-linecap="round"/>
-  <path d="M530 106l10 6-10 6" fill="none" stroke="#25c2a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Three sources converge on one rail -->
+  <g fill="none" stroke="#4a4d78" stroke-width="2" stroke-linecap="round">
+    <path d="M218 244c30 0 30 48 60 48"/>
+    <path d="M218 292h60"/>
+    <path d="M218 340c30 0 30-48 60-48"/>
+  </g>
+  <path d="M282 292h34" stroke="#25c2a0" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M310 286l7 6-7 6" fill="none" stroke="#25c2a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <g filter="url(#hero-shadow)">
-    <g transform="rotate(-8 640 150)">
-      <rect x="556" y="52" width="168" height="212" rx="18" fill="#1b1c30" stroke="#33355a"/>
+  <!-- Deck: one front card, two evenly offset behind -->
+  <g filter="url(#shadow)">
+    <g transform="rotate(-7 470 290)">
+      <rect x="340" y="170" width="200" height="270" rx="18" fill="#1b1c30" stroke="#333a63"/>
     </g>
-    <g transform="rotate(3 640 150)">
-      <rect x="556" y="46" width="168" height="212" rx="18" fill="url(#hero-card)"/>
-      <rect x="578" y="70" width="124" height="86" rx="10" fill="#0f1020" opacity="0.28"/>
-      <rect x="578" y="170" width="92" height="12" rx="6" fill="#0f1020" opacity="0.45"/>
-      <rect x="578" y="192" width="64" height="10" rx="5" fill="#0f1020" opacity="0.32"/>
+    <g transform="rotate(3 470 290)">
+      <rect x="352" y="160" width="200" height="270" rx="18" fill="#1b1c30" stroke="#333a63"/>
+    </g>
+    <g>
+      <rect x="364" y="150" width="200" height="270" rx="18" fill="url(#card)"/>
+      <rect x="384" y="170" width="160" height="118" rx="10" fill="#0f1020" opacity="0.28"/>
+      <rect x="384" y="306" width="126" height="14" rx="7" fill="#0f1020" opacity="0.45"/>
+      <rect x="384" y="330" width="86" height="11" rx="5.5" fill="#0f1020" opacity="0.32"/>
       <g fill="#0f1020" opacity="0.55">
-        <rect x="578" y="218" width="34" height="16" rx="8"/>
-        <rect x="618" y="218" width="46" height="16" rx="8"/>
+        <rect x="384" y="360" width="44" height="18" rx="9"/>
+        <rect x="436" y="360" width="58" height="18" rx="9"/>
       </g>
     </g>
-    <g transform="rotate(-4 760 160)">
-      <rect x="744" y="66" width="168" height="212" rx="18" fill="#1b1c30" stroke="#33355a"/>
-    </g>
   </g>
 
-  <!-- action row -->
+  <!-- Four actions, centred under the deck -->
   <g>
-    <circle cx="600" cy="292" r="15" fill="#1c1d31" stroke="#5a5c86"/>
-    <path d="M594 286l12 12M606 286l-12 12" stroke="#ff7a90" stroke-width="2.5" stroke-linecap="round"/>
-    <circle cx="646" cy="292" r="15" fill="#1c1d31" stroke="#5a5c86"/>
-    <path d="M653 292a7 7 0 1 0-2 5" fill="none" stroke="#9ea0c0" stroke-width="2.5" stroke-linecap="round"/>
-    <circle cx="692" cy="292" r="15" fill="#1c1d31" stroke="#5a5c86"/>
-    <path d="M692 283l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#ffd166"/>
-    <circle cx="738" cy="292" r="15" fill="#1c1d31" stroke="#5a5c86"/>
-    <path d="M738 299s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z" fill="#25c2a0"/>
+    <circle cx="404" cy="466" r="16" fill="#171a33" stroke="#5a5c86" stroke-width="1.5"/>
+    <path d="M398 460l12 12M410 460l-12 12" stroke="#ff7a90" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="458" cy="466" r="16" fill="#171a33" stroke="#5a5c86" stroke-width="1.5"/>
+    <path d="M466 466a8 8 0 1 0-2 6" fill="none" stroke="#c9cbe4" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="512" cy="466" r="16" fill="#171a33" stroke="#5a5c86" stroke-width="1.5"/>
+    <path d="M512 456l4 7 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z" fill="#ffd166"/>
+    <circle cx="566" cy="466" r="16" fill="#171a33" stroke="#5a5c86" stroke-width="1.5"/>
+    <path d="M566 475s-9-5-9-12a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 7-9 12-9 12z" fill="#25c2a0"/>
   </g>
-
-  <text x="860" y="196" fill="#9ea0c0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" text-anchor="middle">swipe</text>
 </svg>

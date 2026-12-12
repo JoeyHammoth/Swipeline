@@ -18,7 +18,7 @@ limitations under the License.
 
 Third-party assets
 ------------------
-Illustrations and icons in `docs/public/brand/` are provided by Icons8
-(https://icons8.com) under the Icons8 free license, which permits use in
-this repository and its documentation. They are not part of the Apache-2.0
+Icons in `docs/public/brand/icons/` are derived from Lucide
+(https://lucide.dev), copyright (c) 2026 Lucide Icons and Contributors,
+and licensed under the ISC License. They are not part of the Apache-2.0
 licensed source code. See `docs/public/brand/ATTRIBUTION.md`.

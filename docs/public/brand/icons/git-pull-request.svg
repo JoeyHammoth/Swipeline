@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="Pull request">
+  <rect x="0.5" y="0.5" width="47" height="47" rx="12" fill="#171a33" stroke="#333a63"/>
+  <g transform="translate(12 12)" fill="none" stroke="#b3a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="18" cy="18" r="3"/>
+    <circle cx="6" cy="6" r="3"/>
+    <path d="M13 6h3a2 2 0 0 1 2 2v7"/>
+    <path d="M6 9v12"/>
+  </g>
+  <circle cx="38" cy="10" r="2.5" fill="#25c2a0"/>
+</svg>

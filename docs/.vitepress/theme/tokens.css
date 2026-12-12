@@ -1,0 +1,33 @@
+/**
+ * Solid-ground foundation for the docs site.
+ *
+ * The site uses one preset: aurora, with the project's violet and teal hues.
+ * These tokens are the only place the character is decided; `custom.css` maps
+ * them onto VitePress variables, and components use them instead of hard-coded
+ * colours, radii or durations.
+ */
+:root {
+  --swl-hue: 262;
+  --swl-hue-2: 172;
+  --swl-accent: #6d5efc;
+  --swl-accent-2: #25c2a0;
+
+  --swl-radius-sm: 8px;
+  --swl-radius-md: 12px;
+  --swl-radius-lg: 16px;
+  --swl-radius-xl: 24px;
+
+  --swl-dur-fast: 160ms;
+  --swl-dur-base: 280ms;
+  --swl-dur-slow: 520ms;
+  --swl-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --swl-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --swl-dur-fast: 1ms;
+    --swl-dur-base: 1ms;
+    --swl-dur-slow: 1ms;
+  }
+}
