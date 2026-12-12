@@ -72,7 +72,7 @@ test('the deploy archives a tag, never the working tree', () => {
 test('lists the page each markdown file in the docs tree builds', () => {
   const root = mkdtempSync(join(tmpdir(), 'swipeline-docs-'))
   try {
-    for (const dir of ['reference', '.vitepress', 'public/brand']) {
+    for (const dir of ['reference', '.vitepress', 'public/brand', 'wiki']) {
       mkdirSync(join(root, dir), { recursive: true })
     }
     const files = {
@@ -81,6 +81,9 @@ test('lists the page each markdown file in the docs tree builds', () => {
       'reference/index.md': '',
       '.vitepress/config.md': '# Not a page\n',
       'public/brand/ATTRIBUTION.md': '',
+      // The wiki source is published to its own repository and excluded from
+      // the site by `srcExclude`, so it is not a page the build emits.
+      'wiki/Home.md': '# Wiki home\n',
     }
     for (const [file, content] of Object.entries(files)) {
       writeFileSync(join(root, file), content)

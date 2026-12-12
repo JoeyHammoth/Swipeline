@@ -207,7 +207,14 @@ export function pageTextDigest(html) {
  *
  * Paths are relative to the docs root with `/` separators, so the list means the
  * same pages on any platform.
+ *
+ * Directories VitePress excludes with `srcExclude` are not pages. Keep this list
+ * in step with `docs/.vitepress/config.ts`: the archive asserts that every
+ * markdown page it finds was built, so a source folder the site skips would fail
+ * the archive instead of being left out of it.
  */
+export const SITE_EXCLUDES = ['wiki/']
+
 export function documentedPages(docsDir) {
   const pages = []
   const walk = (current) => {
@@ -216,7 +223,9 @@ export function documentedPages(docsDir) {
       const path = join(current, entry)
       if (statSync(path).isDirectory()) walk(path)
       else if (entry.endsWith('.md')) {
-        const page = documentedRoute(relative(docsDir, path).split(sep).join('/'))
+        const relativePath = relative(docsDir, path).split(sep).join('/')
+        if (SITE_EXCLUDES.some((prefix) => relativePath.startsWith(prefix))) continue
+        const page = documentedRoute(relativePath)
         pages.push({ page, ...pageHeadings(readFileSync(path, 'utf8')) })
       }
     }
