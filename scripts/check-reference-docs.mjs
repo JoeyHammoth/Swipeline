@@ -1,13 +1,16 @@
 /**
  * Keeps the reference pages that restate code in step with the code.
  *
- * Three pages describe shapes the repository owns elsewhere:
+ * Six pages describe shapes the repository owns elsewhere:
  * `docs/reference/config.md` mirrors the deck manifest and `EngineConfig`,
  * `docs/reference/binding-status.md` mirrors the bindings the conformance suite
- * drives, and the schema pages copy the event shape and action weights. Each was
- * written by hand and none is regenerated, so a renamed key, a new default, a
- * changed weight or a binding added to the suite leaves the page describing a
- * toolkit that no longer exists.
+ * drives, the schema pages copy the event shape and action weights,
+ * `docs/reference/cli.md` mirrors `USAGE` and the flags each command parses,
+ * `docs/reference/theming.md` copies the token vocabulary, and
+ * `docs/guides/self-host-the-server.md` mirrors the routes `createServer`
+ * registers. Each was written by hand and none is regenerated, so a renamed key,
+ * a new default, a changed weight or a route added to the handler leaves the page
+ * describing a toolkit that no longer exists.
  *
  * Usage: `pnpm docs:reference`
  */
@@ -29,6 +32,12 @@ const CORE_EVENT = 'packages/core/src/event.ts'
 const CORE_PROFILE = 'packages/core/src/profile.ts'
 const CORE_SCHEMA = 'packages/core/src/schema.ts'
 const SCHEMA_DIR = 'docs/public/schemas'
+const CLI_DOC = 'docs/reference/cli.md'
+const CLI_SOURCE = 'packages/cli/src/index.ts'
+const THEMING_DOC = 'docs/reference/theming.md'
+const THEME_SOURCE = 'packages/theme/src/index.ts'
+const SERVER_GUIDE = 'docs/guides/self-host-the-server.md'
+const SERVER_SOURCE = 'packages/server/src/index.ts'
 
 const NUMBER_WORDS = new Map([
   ['one', 1],
@@ -716,14 +725,456 @@ export function eventDocsProblems(root) {
   return problems
 }
 
+/** `--flag` names on a usage line or table row, without their values. */
+function flagNames(text) {
+  return [...text.matchAll(/(?<![\w-])--([a-z][a-z0-9-]*)/g)].map((match) => match[1])
+}
+
+const quoteFlags = (flags) => flags.map((flag) => `\`--${flag}\``).join(', ')
+
+/** The `swipeline …` lines of the CLI's `USAGE` help text. */
+function usageCommands(source) {
+  const block = section(source, 'Usage:', '\n\ninit')
+  if (!block) return undefined
+  return block
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('swipeline '))
+    .map((line) => {
+      const text = line.slice('swipeline '.length)
+      return { command: text.split(/\s+/)[0], flags: flagNames(text) }
+    })
+}
+
+/** The commands in `docs/reference/cli.md`'s "Implemented" table. */
+function documentedCommands(page) {
+  const block = section(page, '## Implemented', '```')
+  if (!block) return undefined
+  return [...block.matchAll(/^\| `swipeline ([^`]+)`/gm)].map((match) => ({
+    command: match[1].split(/\s+/)[0],
+    flags: flagNames(match[1]),
+  }))
+}
+
+/** The flag names a command's `parseFlags(args, { … })` spec accepts. */
+function specFlags(source, declaration) {
+  const start = source.indexOf(declaration)
+  if (start === -1) return undefined
+  const open = source.indexOf('parseFlags(args, {', start)
+  if (open === -1) return undefined
+  // A spec is one line (`{ template: 'string' }`) or several, but always closes
+  // with `})`; a flag value is a quoted kind, so nothing else can.
+  const close = source.indexOf('})', open)
+  if (close === -1) return undefined
+  return [
+    ...source
+      .slice(open, close)
+      .matchAll(/(?:^|[{,]\s*)'?([a-z][a-z0-9-]*)'?: '(?:string|integer|strings|boolean)'/gm),
+  ].map((match) => match[1])
+}
+
+/** Commands that read flags, and the declaration whose spec holds them. */
+const CLI_FLAG_SPECS = new Map([
+  ['init', 'async function init('],
+  ['source', 'async function sourceAdd('],
+  ['dev', 'async function dev('],
+  ['serve', 'export function parseServeOptions('],
+  ['export', 'async function exportHistory('],
+  ['doctor', 'async function doctor('],
+  ['bench', 'async function bench('],
+])
+
+/**
+ * `docs/reference/cli.md` against `USAGE` and the flags each command parses. The
+ * page, the help text and the parser are three copies of one command list, and a
+ * flag added to one of them only is the drift this catches.
+ */
+export function cliProblems(root) {
+  const problems = []
+  const page = read(root, CLI_DOC)
+  const source = read(root, CLI_SOURCE)
+
+  const usage = usageCommands(source)
+  const documented = documentedCommands(page)
+  if (!usage) {
+    problems.push(`${CLI_SOURCE}: no "Usage:" block in USAGE to compare with ${CLI_DOC}`)
+    return problems
+  }
+  if (!documented) {
+    problems.push(
+      `${CLI_DOC}: no "## Implemented" table of \`swipeline …\` rows to compare with USAGE`,
+    )
+    return problems
+  }
+
+  const usageByCommand = new Map(usage.map((entry) => [entry.command, entry]))
+  const documentedByCommand = new Map(documented.map((entry) => [entry.command, entry]))
+
+  for (const command of usageByCommand.keys()) {
+    if (!documentedByCommand.has(command)) {
+      problems.push(`${CLI_DOC}: no row for \`swipeline ${command}\`, which USAGE lists`)
+    }
+  }
+  for (const command of documentedByCommand.keys()) {
+    if (!usageByCommand.has(command)) {
+      problems.push(`${CLI_DOC}: documents \`swipeline ${command}\`, which USAGE does not list`)
+    }
+    if (!source.includes(`command === '${command}'`)) {
+      problems.push(
+        `${CLI_DOC}: documents \`swipeline ${command}\`, but ${CLI_SOURCE} never dispatches it`,
+      )
+    }
+  }
+
+  for (const [command, declaration] of CLI_FLAG_SPECS) {
+    const entry = documentedByCommand.get(command)
+    if (!entry) continue
+    const spec = specFlags(source, declaration)
+    if (!spec) {
+      problems.push(
+        `${CLI_SOURCE}: cannot read the flags \`swipeline ${command}\` parses to compare with ${CLI_DOC}`,
+      )
+      continue
+    }
+
+    const documentedExtra = entry.flags.filter((flag) => !spec.includes(flag))
+    const documentedMissing = spec.filter((flag) => !entry.flags.includes(flag))
+    if (documentedExtra.length > 0) {
+      problems.push(
+        `${CLI_DOC}: \`swipeline ${command}\` documents ${quoteFlags(documentedExtra)}, which the command does not parse`,
+      )
+    }
+    if (documentedMissing.length > 0) {
+      problems.push(
+        `${CLI_DOC}: \`swipeline ${command}\` omits ${quoteFlags(documentedMissing)}, which the command parses`,
+      )
+    }
+
+    const usageFlags = usageByCommand.get(command)?.flags ?? []
+    const usageExtra = usageFlags.filter((flag) => !spec.includes(flag))
+    const usageMissing = spec.filter((flag) => !usageFlags.includes(flag))
+    if (usageExtra.length > 0) {
+      problems.push(
+        `${CLI_SOURCE}: USAGE gives \`swipeline ${command}\` ${quoteFlags(usageExtra)}, which the command does not parse`,
+      )
+    }
+    if (usageMissing.length > 0) {
+      problems.push(
+        `${CLI_SOURCE}: USAGE omits ${quoteFlags(usageMissing)} from \`swipeline ${command}\``,
+      )
+    }
+  }
+
+  // These take positionals only, so a documented flag is a promise nothing keeps.
+  for (const command of ['validate', 'import']) {
+    const entry = documentedByCommand.get(command)
+    if (entry && entry.flags.length > 0) {
+      problems.push(
+        `${CLI_DOC}: \`swipeline ${command}\` documents ${quoteFlags(entry.flags)}, but the command parses no flags`,
+      )
+    }
+  }
+
+  const flat = page.replace(/\s+/g, ' ')
+  const nodeClaim = flat.match(/runtime against the `>=(\d+)` requirement/)
+  const codedNode = codedNumber(source, 'MINIMUM_NODE_MAJOR')
+  if (!nodeClaim) {
+    problems.push(
+      `${CLI_DOC}: no "runtime against the \`>=N\` requirement" claim to compare MINIMUM_NODE_MAJOR against`,
+    )
+  } else if (codedNode === undefined) {
+    problems.push(`${CLI_SOURCE}: no MINIMUM_NODE_MAJOR to compare the page against`)
+  } else if (Number(nodeClaim[1]) !== codedNode) {
+    problems.push(`${CLI_DOC} says node >=${nodeClaim[1]}; ${CLI_SOURCE} requires >=${codedNode}`)
+  }
+
+  const exitStart = page.indexOf('## Exit codes')
+  if (exitStart === -1) {
+    problems.push(`${CLI_DOC}: no "## Exit codes" table to compare USAGE against`)
+  } else {
+    const codes = rows(page.slice(exitStart))
+      .map((cells) => Number(backticked(cells[0] ?? '')[0]))
+      .filter((code) => Number.isInteger(code))
+    const stated = source.match(/Exit codes: ([^\n`]+)/)
+    const usageCodes = stated
+      ? [...stated[1].matchAll(/(\d+)\s+[a-z]/g)].map((match) => Number(match[1]))
+      : undefined
+    if (!stated || !usageCodes) {
+      problems.push(`${CLI_SOURCE}: no "Exit codes:" line in USAGE to compare the page against`)
+    } else if (codes.join(',') !== usageCodes.join(',')) {
+      problems.push(
+        `${CLI_DOC} lists exit codes ${codes.join(', ')}; USAGE lists ${usageCodes.join(', ')}`,
+      )
+    }
+  }
+
+  return problems
+}
+
+/** The entries of a `const NAME = ['a', 'b']` string array. */
+function stringArray(source, name) {
+  const match = source.match(new RegExp(`${name} = \\[([\\s\\S]*?)\\]`))
+  if (!match) return undefined
+  return [...match[1].matchAll(/'([^']+)'/g)].map((entry) => entry[1])
+}
+
+/** The `'token': 'value'` entries of an `Object.freeze({ … })` palette. */
+function frozenStrings(source, name) {
+  const match = source.match(
+    new RegExp(`${name}[^=]*=\\s*Object\\.freeze\\(\\{([\\s\\S]*?)\\n\\}\\)`),
+  )
+  if (!match) return undefined
+  return new Map(
+    [...match[1].matchAll(/'([\w-]+)':\s*'([^']*)'/g)].map((entry) => [entry[1], entry[2]]),
+  )
+}
+
+/**
+ * `docs/reference/theming.md`'s token table against `TOKEN_NAMES`, `cssVar` and the
+ * two palettes. A token renamed or recoloured in the package used to leave the
+ * table advertising a custom property the bindings no longer read.
+ */
+export function themingProblems(root) {
+  const problems = []
+  const page = read(root, THEMING_DOC)
+  const source = read(root, THEME_SOURCE)
+
+  const tokens = stringArray(source, 'TOKEN_NAMES')
+  const light = frozenStrings(source, 'lightTheme')
+  const dark = frozenStrings(source, 'darkTheme')
+  if (!tokens || !light || !dark) {
+    return [
+      `${THEME_SOURCE}: cannot read TOKEN_NAMES, lightTheme and darkTheme to compare with ${THEMING_DOC}`,
+    ]
+  }
+
+  const prefix = source.match(/`(--[a-z][a-z0-9-]*?)-\$\{name\}`/)?.[1]
+  if (!prefix) {
+    problems.push(`${THEME_SOURCE}: no cssVar template to derive the token prefix from`)
+    return problems
+  }
+
+  for (const [label, palette] of [
+    ['lightTheme', light],
+    ['darkTheme', dark],
+  ]) {
+    const missing = tokens.filter((token) => !palette.has(token))
+    const extra = [...palette.keys()].filter((token) => !tokens.includes(token))
+    if (missing.length > 0) {
+      problems.push(
+        `${THEME_SOURCE}: ${label} has no value for ${missing.map((token) => `\`${token}\``).join(', ')}, which TOKEN_NAMES lists`,
+      )
+    }
+    if (extra.length > 0) {
+      problems.push(
+        `${THEME_SOURCE}: ${label} defines ${extra.map((token) => `\`${token}\``).join(', ')}, which TOKEN_NAMES does not list`,
+      )
+    }
+  }
+
+  const table = section(page, '## Tokens', '## Worked example')
+  if (!table) {
+    problems.push(`${THEMING_DOC}: no "## Tokens" table to compare TOKEN_NAMES against`)
+    return problems
+  }
+
+  const documented = new Map()
+  for (const cells of rows(table)) {
+    const name = backticked(cells[0] ?? '')[0]
+    if (!name) continue
+    documented.set(name, {
+      light: backticked(cells[2] ?? '')[0],
+      dark: backticked(cells[3] ?? '')[0],
+    })
+  }
+
+  const expected = new Map(tokens.map((token) => [`${prefix}-${token}`, token]))
+  const missing = [...expected.keys()].filter((name) => !documented.has(name))
+  const extra = [...documented.keys()].filter((name) => !expected.has(name))
+  if (missing.length > 0) {
+    problems.push(
+      `${THEMING_DOC} omits tokens the code defines: ${missing.map((name) => `\`${name}\``).join(', ')}`,
+    )
+  }
+  if (extra.length > 0) {
+    problems.push(
+      `${THEMING_DOC} lists tokens the code does not define: ${extra.map((name) => `\`${name}\``).join(', ')}`,
+    )
+  }
+
+  for (const [name, token] of expected) {
+    const row = documented.get(name)
+    if (!row) continue
+    for (const [column, palette] of [
+      ['light', light],
+      ['dark', dark],
+    ]) {
+      const coded = palette.get(token)
+      if (coded === undefined) continue
+      if (row[column] !== coded) {
+        problems.push(
+          `${THEMING_DOC} gives ${name} the ${column} value ${row[column] ?? 'nothing'}; ${THEME_SOURCE} uses ${coded}`,
+        )
+      }
+    }
+  }
+
+  const lightBg = light.get('color-bg')
+  if (page.includes('tokenValue(name, theme)')) {
+    const example = page.replace(/\s+/g, ' ').match(/`tokenValue\(name, theme\)`[^`]*`([^`]+)`/)
+    const generated = lightBg === undefined ? undefined : `var(${prefix}-color-bg, ${lightBg})`
+    if (!example) {
+      problems.push(`${THEMING_DOC}: no tokenValue example to compare with cssVar and lightTheme`)
+    } else if (generated !== undefined && example[1] !== generated) {
+      problems.push(
+        `${THEMING_DOC} shows \`${example[1]}\`; ${THEME_SOURCE} produces \`${generated}\``,
+      )
+    }
+  }
+
+  return problems
+}
+
+/**
+ * The routes `createServer`'s handler serves, from its `parts` guards. Each guard
+ * names the segment literals and the method it refuses, which is the same list the
+ * `/openapi.json` document and the guide's table restate.
+ */
+function registeredRoutes(source) {
+  const start = source.indexOf('function handler(')
+  if (start === -1) return undefined
+  const stop = source.indexOf('sendJson(response, 404', start)
+  if (stop === -1) return undefined
+  const region = source.slice(start, stop)
+
+  const routes = []
+  for (const match of region.matchAll(/if \(parts\.length === (\d+)([^{]*)\{/g)) {
+    const count = Number(match[1])
+    const segments = new Array(count).fill('*')
+    for (const part of match[2].matchAll(/parts\[(\d+)\] === '([^']+)'/g)) {
+      segments[Number(part[1])] = part[2]
+    }
+    const body = region.slice(match.index + match[0].length)
+    const method = body.match(/request\.method !== '([A-Z]+)'/)
+    if (method) routes.push({ method: method[1], path: `/${segments.join('/')}` })
+  }
+
+  if (region.includes('cardsRoutes?.get(normalizeCardsPath(')) {
+    routes.push({ method: 'GET', path: '/cards', cards: true })
+  }
+  return routes
+}
+
+/** `POST /events` and `/events` compare equal; a `:param` and a `*` too. */
+function routeKey(route) {
+  return `${route.method} ${route.path}`
+}
+
+/**
+ * `docs/guides/self-host-the-server.md`'s route table against the routes the
+ * handler registers, and the `later` collection against `COLLECTIONS`.
+ */
+export function serverRouteProblems(root) {
+  const problems = []
+  const page = read(root, SERVER_GUIDE)
+  const source = read(root, SERVER_SOURCE)
+
+  const routes = registeredRoutes(source)
+  if (!routes) {
+    return [
+      `${SERVER_SOURCE}: cannot read the handler's route guards to compare with ${SERVER_GUIDE}`,
+    ]
+  }
+
+  const surface = section(page, '## API surface', '`POST /events` accepts')
+  if (!surface) {
+    problems.push(`${SERVER_GUIDE}: no "## API surface" table to compare with ${SERVER_SOURCE}`)
+    return problems
+  }
+
+  const documented = []
+  for (const cells of rows(surface)) {
+    const method = backticked(cells[0] ?? '')[0]
+    const path = backticked(cells[1] ?? '')[0]
+    if (!method || !path) continue
+    const segments = path
+      .split('?')[0]
+      .replace(/^\/+/, '')
+      .split('/')
+      .map((segment) => (segment.startsWith(':') ? '*' : segment))
+    documented.push({ method, path: `/${segments.join('/')}`, status: cells[2] ?? '' })
+  }
+
+  const documentedKeys = new Set(documented.map(routeKey))
+  const codedKeys = new Set(routes.map(routeKey))
+  for (const route of routes) {
+    if (!documentedKeys.has(routeKey(route))) {
+      problems.push(`${SERVER_GUIDE}: no row for ${routeKey(route)}, which ${SERVER_SOURCE} serves`)
+    }
+  }
+  for (const route of documented) {
+    if (!codedKeys.has(routeKey(route))) {
+      problems.push(
+        `${SERVER_GUIDE}: lists ${routeKey(route)}, which ${SERVER_SOURCE} does not serve`,
+      )
+    } else if (!route.status.startsWith('Implemented')) {
+      problems.push(
+        `${SERVER_GUIDE} lists ${routeKey(route)} as "${route.status}", but ${SERVER_SOURCE} serves it`,
+      )
+    }
+  }
+
+  const cardsRow = documented.find((route) => route.path === '/cards')
+  const conditional = source.includes('options.cards === undefined ? undefined : cardsBindings(')
+  if (cardsRow) {
+    const statesCondition = /when `cards`/.test(cardsRow.status)
+    if (conditional && !statesCondition) {
+      problems.push(
+        `${SERVER_GUIDE} lists \`GET /cards\` as implemented unconditionally, but ${SERVER_SOURCE} mounts it only when \`cards\` is set`,
+      )
+    } else if (!conditional && statesCondition) {
+      problems.push(
+        `${SERVER_GUIDE} says \`GET /cards\` needs \`cards\`, but ${SERVER_SOURCE} always mounts it`,
+      )
+    }
+  }
+
+  const collections = source.match(/COLLECTIONS = new Set\(\[([^\]]*)\]\)/)
+  const collectionsRow = documented.find((route) => route.path === '/collections/*')
+  if (!collections) {
+    problems.push(`${SERVER_SOURCE}: no COLLECTIONS set to compare the page against`)
+  } else if (collectionsRow) {
+    const coded = [...collections[1].matchAll(/'([^']+)'/g)].map((match) => match[1])
+    const stated = backticked(collectionsRow.status)
+    const missing = coded.filter((name) => !stated.includes(name))
+    const extra = stated.filter((name) => !coded.includes(name))
+    if (missing.length > 0 || extra.length > 0) {
+      problems.push(
+        `${SERVER_GUIDE} lists collections ${stated.join(', ') || 'nothing'}; ${SERVER_SOURCE} serves ${coded.join(', ')}`,
+      )
+    }
+  }
+
+  return problems
+}
+
 export function referenceProblems(root) {
-  return [...configProblems(root), ...bindingStatusProblems(root), ...eventDocsProblems(root)]
+  return [
+    ...configProblems(root),
+    ...bindingStatusProblems(root),
+    ...eventDocsProblems(root),
+    ...cliProblems(root),
+    ...themingProblems(root),
+    ...serverRouteProblems(root),
+  ]
 }
 
 function main() {
   const problems = referenceProblems(process.cwd())
   if (problems.length === 0) {
-    console.log('Reference docs OK (config, binding status and event schemas match the code).')
+    console.log(
+      'Reference docs OK (config, binding status, event schemas, CLI, theming and server routes match the code).',
+    )
     return
   }
   for (const problem of problems) console.error(`- ${problem}`)

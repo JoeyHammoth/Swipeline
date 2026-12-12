@@ -5,8 +5,11 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import {
   bindingStatusProblems,
+  cliProblems,
   configProblems,
   eventDocsProblems,
+  serverRouteProblems,
+  themingProblems,
 } from './check-reference-docs.mjs'
 
 function workspace(files) {
@@ -642,4 +645,424 @@ test('event docs: flags a ULID length the pattern contradicts', () => {
     changed(eventBase, 'docs/reference/schemas.md', '26 characters', '24 characters'),
   )
   assert.match(problems[0], /says a ULID has 24 characters; .* matches 26/)
+})
+
+const CLI_PAGE = [
+  '# CLI',
+  '',
+  '`doctor` reports the runtime against the `>=24` requirement.',
+  '',
+  '## Implemented',
+  '',
+  '| Command | What it does |',
+  '|---|---|',
+  '| `swipeline init [dir] [--template <name>] [--id <deckId>] [--force]` | Writes a manifest |',
+  '| `swipeline source add <url> [--config <file>] [--deck <deckId>]` | Maps a source |',
+  '| `swipeline dev [--port <port>]` | Previews |',
+  '| `swipeline serve [--port <port>] [--cards <adapter>] [--cards-cache <seconds>]` | Serves the API |',
+  '| `swipeline validate <history.jsonl>` | Validates |',
+  '| `swipeline export <swipes.db> [--actor] [--out]` | Writes JSONL |',
+  '| `swipeline import <swipes.db> <history.jsonl>` | Imports |',
+  '| `swipeline doctor [--db <file>]` | Reports |',
+  '| `swipeline bench [--seed] [--gate]` | Runs the benchmark |',
+  '| `swipeline help` | Prints usage |',
+  '',
+  '```bash',
+  'swipeline init . --template books',
+  '```',
+  '',
+  '## Exit codes',
+  '',
+  '| Code | Meaning |',
+  '|---|---|',
+  '| `0` | Success |',
+  '| `1` | Validation failed |',
+  '| `2` | Bad usage |',
+  '| `3` | Benchmark regression (`bench --gate`) |',
+].join('\n')
+
+const CLI_SOURCE = [
+  'export const USAGE = `swipeline - decks from any source',
+  '',
+  'Usage:',
+  '  swipeline init [dir] [--template <name>] [--id <deckId>] [--force]',
+  '  swipeline source add <url> [--config <file>] [--deck <deckId>]',
+  '  swipeline dev [--port <port>]',
+  '  swipeline serve [--port <port>] [--cards <adapter|module>] [--cards-cache <seconds>]',
+  '  swipeline validate <history.jsonl>',
+  '  swipeline export <swipes.db> [--actor <id>] [--out <file>]',
+  '  swipeline import <swipes.db> <history.jsonl>',
+  '  swipeline doctor [--db <file>]',
+  '  swipeline bench [--seed <n>] [--gate]',
+  '  swipeline help',
+  '',
+  'init      Write a deck manifest into a project.',
+  '',
+  'Exit codes: 0 success, 1 failure, 2 bad usage, 3 benchmark regression.',
+  '`',
+  '',
+  'const MINIMUM_NODE_MAJOR = 24',
+  '',
+  'async function init(args, io) {',
+  "  const parsed = parseFlags(args, { template: 'string', id: 'string', force: 'boolean' })",
+  '}',
+  '',
+  'async function sourceAdd(args, io, deps) {',
+  '  const parsed = parseFlags(args, {',
+  "    config: 'string',",
+  "    deck: 'string',",
+  '  })',
+  '}',
+  '',
+  'async function dev(args, io, deps) {',
+  "  const parsed = parseFlags(args, { port: 'integer' })",
+  '}',
+  '',
+  'export function parseServeOptions(args) {',
+  '  const parsed = parseFlags(args, {',
+  "    port: 'integer',",
+  "    cards: 'strings',",
+  "    'cards-cache': 'strings',",
+  '  })',
+  '}',
+  '',
+  'async function exportHistory(args, io) {',
+  '  const parsed = parseFlags(args, {',
+  "    actor: 'string',",
+  "    out: 'string',",
+  '  })',
+  '}',
+  '',
+  'async function doctor(args, io) {',
+  "  const parsed = parseFlags(args, { db: 'string' })",
+  '}',
+  '',
+  'async function bench(args, io, runner) {',
+  "  const parsed = parseFlags(args, { seed: 'integer', gate: 'boolean' })",
+  '}',
+  '',
+  'export async function run(argv, io, deps) {',
+  "  if (command === 'init') return init(rest, io)",
+  "  if (command === 'source') return sourceAdd(rest, io, deps)",
+  "  if (command === 'dev') return dev(rest, io, deps)",
+  "  if (command === 'serve') return serve(rest, io)",
+  "  if (command === 'validate') return validate(rest, io)",
+  "  if (command === 'export') return exportHistory(rest, io)",
+  "  if (command === 'import') return importHistory(rest, io)",
+  "  if (command === 'doctor') return doctor(rest, io)",
+  "  if (command === 'bench') return bench(rest, io, deps.benchmark)",
+  "  if (command === 'help') io.stdout(USAGE)",
+  '}',
+].join('\n')
+
+const cliBase = {
+  'docs/reference/cli.md': CLI_PAGE,
+  'packages/cli/src/index.ts': CLI_SOURCE,
+}
+
+test('cli: accepts a page that matches USAGE and every command parser', () => {
+  assert.deepEqual(check(cliProblems, cliBase), [])
+})
+
+test('cli: flags a documented flag the command does not parse', () => {
+  const problems = check(
+    cliProblems,
+    changed(cliBase, 'docs/reference/cli.md', '[--force]', '[--dry-run]'),
+  )
+  assert.match(problems[0], /documents `--dry-run`, which the command does not parse/)
+})
+
+test('cli: flags a command the page describes and the help text does not list', () => {
+  const problems = check(
+    cliProblems,
+    changed(cliBase, 'packages/cli/src/index.ts', '  swipeline help\n', ''),
+  )
+  assert.match(problems[0], /documents `swipeline help`, which USAGE does not list/)
+})
+
+test('cli: flags a USAGE flag the parser dropped', () => {
+  const problems = check(
+    cliProblems,
+    changed(cliBase, 'packages/cli/src/index.ts', "    'cards-cache': 'strings',\n", ''),
+  )
+  assert.ok(
+    problems.some((problem) => /USAGE gives `swipeline serve` `--cards-cache`/.test(problem)),
+  )
+})
+
+test('cli: flags a documented command the CLI never dispatches', () => {
+  const problems = check(
+    cliProblems,
+    changed(cliBase, 'packages/cli/src/index.ts', "command === 'doctor'", "command === 'status'"),
+  )
+  assert.ok(
+    problems.some((problem) =>
+      /documents `swipeline doctor`, but .* never dispatches it/.test(problem),
+    ),
+  )
+})
+
+test('cli: flags a node requirement that moved', () => {
+  const problems = check(
+    cliProblems,
+    changed(
+      cliBase,
+      'packages/cli/src/index.ts',
+      'MINIMUM_NODE_MAJOR = 24',
+      'MINIMUM_NODE_MAJOR = 22',
+    ),
+  )
+  assert.match(problems[0], /says node >=24; .* requires >=22/)
+})
+
+test('cli: flags an exit code the page omits', () => {
+  const problems = check(
+    cliProblems,
+    changed(
+      cliBase,
+      'docs/reference/cli.md',
+      '\n| `3` | Benchmark regression (`bench --gate`) |',
+      '',
+    ),
+  )
+  assert.match(problems[0], /lists exit codes 0, 1, 2; USAGE lists 0, 1, 2, 3/)
+})
+
+const THEMING_PAGE = [
+  '# Theming',
+  '',
+  '## Tokens',
+  '',
+  '| Token | Purpose | Light | Dark |',
+  '|---|---|---|---|',
+  '| `--swl-color-bg` | Card surface | `#ffffff` | `#141625` |',
+  '| `--swl-color-accent` | Accent | `#1e40af` | `#60a5fa` |',
+  '| `--swl-space-1` | Tightest spacing | `4px` | `4px` |',
+  '',
+  '`tokenValue(name, theme)` — `var(--swl-color-bg, #ffffff)`, which is the fallback.',
+  '',
+  '## Worked example',
+].join('\n')
+
+const THEME_SOURCE = [
+  'export const TOKEN_NAMES = [',
+  "  'color-bg',",
+  "  'color-accent',",
+  "  'space-1',",
+  '] as const',
+  '',
+  'export const lightTheme: Theme = Object.freeze({',
+  "  'color-bg': '#ffffff',",
+  "  'color-accent': '#1e40af',",
+  "  'space-1': '4px',",
+  '})',
+  '',
+  'export const darkTheme: Theme = Object.freeze({',
+  "  'color-bg': '#141625',",
+  "  'color-accent': '#60a5fa',",
+  "  'space-1': '4px',",
+  '})',
+  '',
+  'export function cssVar(name: TokenName): string {',
+  `  return \`--swl-\${name}\``,
+  '}',
+  '',
+  'export function tokenValue(name: TokenName, theme: Theme = lightTheme): string {',
+  `  return \`var(\${cssVar(name)}, \${theme[name]})\``,
+  '}',
+].join('\n')
+
+const themingBase = {
+  'docs/reference/theming.md': THEMING_PAGE,
+  'packages/theme/src/index.ts': THEME_SOURCE,
+}
+
+test('theming: accepts a token table that matches the vocabulary and both palettes', () => {
+  assert.deepEqual(check(themingProblems, themingBase), [])
+})
+
+test('theming: flags a light value that moved in the palette', () => {
+  const problems = check(
+    themingProblems,
+    changed(
+      themingBase,
+      'docs/reference/theming.md',
+      '| Card surface | `#ffffff` |',
+      '| Card surface | `#fefefe` |',
+    ),
+  )
+  assert.match(problems[0], /gives --swl-color-bg the light value #fefefe; .* uses #ffffff/)
+})
+
+test('theming: flags a token the page omits', () => {
+  const problems = check(
+    themingProblems,
+    changed(
+      themingBase,
+      'docs/reference/theming.md',
+      '\n| `--swl-space-1` | Tightest spacing | `4px` | `4px` |',
+      '',
+    ),
+  )
+  assert.match(problems[0], /omits tokens the code defines: `--swl-space-1`/)
+})
+
+test('theming: flags a renamed token', () => {
+  const problems = check(
+    themingProblems,
+    changed(themingBase, 'packages/theme/src/index.ts', "  'space-1',", "  'space-2',"),
+  )
+  assert.ok(
+    problems.some((problem) =>
+      /lists tokens the code does not define: `--swl-space-1`/.test(problem),
+    ),
+  )
+})
+
+test('theming: flags a tokenValue example the code would not produce', () => {
+  const problems = check(
+    themingProblems,
+    changed(
+      themingBase,
+      'docs/reference/theming.md',
+      'var(--swl-color-bg, #ffffff)',
+      'var(--swl-color-bg, #eeeeee)',
+    ),
+  )
+  assert.match(
+    problems[0],
+    /shows `var\(--swl-color-bg, #eeeeee\)`; .* produces `var\(--swl-color-bg, #ffffff\)`/,
+  )
+})
+
+const SERVER_PAGE = [
+  '# Self-host the server',
+  '',
+  '## API surface',
+  '',
+  '| Method | Path | Status |',
+  '|---|---|---|',
+  '| `POST` | `/events` | Implemented — validated, idempotent by event id |',
+  '| `GET` | `/health` | Implemented |',
+  '| `GET` | `/deck/:id/next?limit=…` | Implemented — ranked cards |',
+  '| `GET` | `/collections/:id?actor=…` | Implemented — `later` today |',
+  '| `GET` | `/cards?query=…` | Implemented when `cards` names an adapter |',
+  '| `GET` | `/openapi.json` | Implemented — OpenAPI 3.1 |',
+  '',
+  '`POST /events` accepts an array or `{ "events": [...] }`.',
+].join('\n')
+
+const COLLECTIONS_BLOCK = [
+  "  if (parts.length === 2 && parts[0] === 'collections') {",
+  "    if (request.method !== 'GET') return methodNotAllowed(response, 'GET', cors)",
+  '    return',
+  '  }',
+  '',
+  '',
+].join('\n')
+
+const SERVER_SOURCE = [
+  "const COLLECTIONS = new Set(['later'])",
+  '',
+  'function handler(request, response) {',
+  "  if (request.method === 'OPTIONS') return",
+  "  const isHealthCheck = parts.length === 1 && parts[0] === 'health'",
+  '',
+  "  if (parts.length === 1 && parts[0] === 'health') {",
+  "    if (request.method !== 'GET') return methodNotAllowed(response, 'GET', cors)",
+  '    return',
+  '  }',
+  '',
+  "  if (parts.length === 1 && parts[0] === 'events') {",
+  "    if (request.method !== 'POST') return methodNotAllowed(response, 'POST', cors)",
+  '    return',
+  '  }',
+  '',
+  "  if (parts.length === 3 && parts[0] === 'deck' && parts[2] === 'next') {",
+  "    if (request.method !== 'GET') return methodNotAllowed(response, 'GET', cors)",
+  '    return',
+  '  }',
+  '',
+  COLLECTIONS_BLOCK,
+  "  if (parts.length === 1 && parts[0] === 'openapi.json') {",
+  "    if (request.method !== 'GET') return methodNotAllowed(response, 'GET', cors)",
+  '    return',
+  '  }',
+  '',
+  '  const cardsBinding = cardsRoutes?.get(normalizeCardsPath(url.pathname))',
+  '  if (cardsBinding !== undefined) {',
+  "    if (request.method !== 'GET') return methodNotAllowed(response, 'GET', cors)",
+  '    return',
+  '  }',
+  '',
+  "  sendJson(response, 404, { error: 'not found' }, cors)",
+  '}',
+  '',
+  'const cardsRoutes = options.cards === undefined ? undefined : cardsBindings(options.cards)',
+].join('\n')
+
+const serverBase = {
+  'docs/guides/self-host-the-server.md': SERVER_PAGE,
+  'packages/server/src/index.ts': SERVER_SOURCE,
+}
+
+test('server routes: accepts a route table that matches the handler', () => {
+  assert.deepEqual(check(serverRouteProblems, serverBase), [])
+})
+
+test('server routes: flags a documented route the server does not serve', () => {
+  const problems = check(
+    serverRouteProblems,
+    changed(serverBase, 'docs/guides/self-host-the-server.md', '`/openapi.json`', '`/metrics`'),
+  )
+  assert.ok(
+    problems.some((problem) => /lists GET \/metrics, which .* does not serve/.test(problem)),
+  )
+})
+
+test('server routes: flags a served route the table omits', () => {
+  const problems = check(
+    serverRouteProblems,
+    changed(
+      serverBase,
+      'docs/guides/self-host-the-server.md',
+      '\n| `GET` | `/collections/:id?actor=…` | Implemented — `later` today |',
+      '',
+    ),
+  )
+  assert.match(problems[0], /no row for GET \/collections\/\*, which .* serves/)
+})
+
+test('server routes: flags a page row for a route the handler dropped', () => {
+  const problems = check(
+    serverRouteProblems,
+    changed(serverBase, 'packages/server/src/index.ts', COLLECTIONS_BLOCK, ''),
+  )
+  assert.match(problems[0], /lists GET \/collections\/\*, which .* does not serve/)
+})
+
+test('server routes: flags a collection list the code does not serve', () => {
+  const problems = check(
+    serverRouteProblems,
+    changed(
+      serverBase,
+      'docs/guides/self-host-the-server.md',
+      'Implemented — `later` today',
+      'Implemented — `saved` today',
+    ),
+  )
+  assert.match(problems[0], /lists collections saved; .* serves later/)
+})
+
+test('server routes: flags a conditional cards route the page calls unconditional', () => {
+  const problems = check(
+    serverRouteProblems,
+    changed(
+      serverBase,
+      'docs/guides/self-host-the-server.md',
+      'Implemented when `cards` names an adapter',
+      'Implemented',
+    ),
+  )
+  assert.match(problems[0], /lists `GET \/cards` as implemented unconditionally/)
 })
