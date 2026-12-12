@@ -126,8 +126,9 @@
 }
 
 .VPHero .image-container {
-  width: 30rem;
-  height: 24rem;
+  width: min(30rem, calc(100vw - 3rem));
+  height: auto;
+  aspect-ratio: 760 / 600;
 }
 
 .VPHero .image-src {
@@ -139,8 +140,7 @@
 
 @media (max-width: 960px) {
   .VPHero .image-container {
-    width: 22rem;
-    height: 18rem;
+    width: min(22rem, calc(100vw - 3rem));
   }
 }
 
