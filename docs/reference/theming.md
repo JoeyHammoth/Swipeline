@@ -37,6 +37,8 @@ The package is inert: importing it touches no DOM and no globals.
 | `--swl-color-accent` | Focus and the primary action | `#1e40af` | `#60a5fa` |
 | `--swl-radius-card` | Card corners | `16px` | `16px` |
 | `--swl-radius-control` | Buttons and pills | `999px` | `999px` |
+| `--swl-stack-offset` | How far each card behind the current one drops | `10px` | `10px` |
+| `--swl-stack-scale` | How much smaller each card behind is | `0.04` | `0.04` |
 | `--swl-space-1` | Tightest spacing | `4px` | `4px` |
 | `--swl-space-2` | Tag padding | `8px` | `8px` |
 | `--swl-space-3` | Control padding | `12px` | `12px` |
@@ -48,6 +50,28 @@ The package is inert: importing it touches no DOM and no globals.
 
 There is no separate dark palette: `prefers-color-scheme: dark` applies the dark
 column, and `data-theme="light"` or `data-theme="dark"` on an ancestor forces one.
+
+## Stacked cards
+
+The deck draws the cards behind the current one with two tokens. Each layer also
+carries its own `--swl-depth` (`0` for the current card, `1` for the one behind
+it) and the stage carries `--swl-behind`, so a stylesheet can go past the tokens:
+
+```css
+/* A deeper stack that fans out instead of shrinking. */
+swipe-deck::part(stage) {
+  --swl-stack-offset: 14px;
+  --swl-stack-scale: 0.03;
+}
+
+swipe-deck::part(preview) {
+  transform: translateY(calc(var(--swl-depth) * var(--swl-stack-offset)))
+    rotate(calc(var(--swl-depth) * -1.5deg));
+}
+```
+
+The previews are decoration: they are `aria-hidden`, `inert` and
+pointer-transparent, so the depth is a depth cue, not a second interactive card.
 
 ## Worked example
 

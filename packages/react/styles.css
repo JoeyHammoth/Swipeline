@@ -7,22 +7,42 @@
   padding: var(--swl-space-4, 16px);
 }
 
-/* Depth, not a second card: the preview is a short, faded peek. At full height
-   in normal flow it read as a duplicate card, and a long one pushed the actions
-   below the fold. */
-.swl-preview {
-  box-sizing: border-box;
-  max-height: 4.5rem;
-  overflow: hidden;
-  opacity: 0.5;
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+/* The stage stacks the cards behind the current one without taking them out of
+   the deck's height: previews are absolutely positioned, so a long card behind
+   cannot push the action buttons below the fold. The padding matches the
+   deepest offset so the last sliver stays above the buttons. */
+.swl-stage {
+  position: relative;
+  padding-bottom: calc(var(--swl-behind, 0) * var(--swl-stack-offset, 10px));
 }
 
 .swl-card {
+  position: relative;
+  z-index: 10;
   transition: transform var(--swl-motion-slow, 220ms) ease-out;
   transform: translate(var(--swl-drag-x, 0), var(--swl-drag-y, 0))
     rotate(var(--swl-drag-rotate, 0deg));
   touch-action: pan-y;
+}
+
+/* Depth 1 sits just under the current card, depth 2 under that. `--swl-depth`
+   is written per layer and `--swl-stack-offset` / `--swl-stack-scale` are theme
+   tokens, so a brand can make the stack subtler without touching markup. */
+.swl-preview {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  /* Below the current card (10) and above the card behind it. */
+  z-index: calc(10 - var(--swl-depth, 1));
+  /* A short card behind a tall one, not a tall one behind a short one: the
+     preview is exactly as tall as the current card. */
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  transform-origin: top center;
+  transform: translateY(calc(var(--swl-depth, 1) * var(--swl-stack-offset, 10px)))
+    scale(calc(1 - var(--swl-depth, 1) * var(--swl-stack-scale, 0.04)));
+  pointer-events: none;
 }
 
 .swl-card__subtitle,

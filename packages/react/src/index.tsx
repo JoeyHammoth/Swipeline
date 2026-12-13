@@ -1,15 +1,18 @@
-import { type CardTemplate, cardView } from '@swipeline/cards'
+import { type CardRenderContext, type CardTemplate, cardView, stackedCards } from '@swipeline/cards'
 import type { Card, DeckSnapshot, DeckStore, SwipeAction } from '@swipeline/core'
 import {
   actionButtons,
   createGestureController,
+  type GestureController,
   keyIntent,
   type SwipeDirection,
 } from '@swipeline/gestures'
 import { createTranslator, formatNumber, type Messages, type Translator } from '@swipeline/i18n'
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -21,6 +24,51 @@ export function useDeck(store: DeckStore): DeckSnapshot {
   return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot)
 }
 
+/**
+ * One layer of the deck. Depth decides the element, the test id and the part a
+ * stylesheet hooks: the top card is the article the gesture controller owns, and
+ * everything behind it is inert decoration.
+ */
+function DeckLayer({
+  depth,
+  attachCard,
+  children,
+}: {
+  depth: number
+  attachCard?: ((node: HTMLElement | null) => void) | undefined
+  children: ReactNode
+}) {
+  // The depth every layer carries, so CSS can style past the two stack tokens.
+  const style = { '--swl-depth': String(depth) } as CSSProperties
+  if (depth === 0) {
+    return (
+      <article
+        ref={attachCard}
+        className="swl-card"
+        data-depth={depth}
+        data-testid="swl-current-card"
+        style={style}
+      >
+        {children}
+      </article>
+    )
+  }
+  return (
+    <div
+      className="swl-preview"
+      aria-hidden="true"
+      // `inert` keeps a custom card's links and buttons out of the tab order;
+      // aria-hidden alone still lets them take focus.
+      inert
+      data-depth={depth}
+      data-testid="swl-preview-card"
+      style={style}
+    >
+      {children}
+    </div>
+  )
+}
+
 export interface SwipeDeckProps {
   store: DeckStore
   /** Accessible name for the deck region. Defaults to the translated "Swipe deck". */
@@ -28,8 +76,16 @@ export interface SwipeDeckProps {
   className?: string
   /** Per-direction action overrides; buttons and keys both follow this map. */
   actions?: Partial<Record<SwipeDirection, SwipeAction>>
-  /** Custom card rendering. Replaces the built-in template entirely. */
-  renderCard?: (card: Card) => ReactNode
+  /**
+   * Custom card rendering. The context says which layer this is, so one renderer
+   * can draw the top card and the ones behind it.
+   */
+  renderCard?: (card: Card, context: CardRenderContext) => ReactNode
+  /**
+   * Cards rendered behind the current one. `0` draws the current card alone;
+   * the default of `1` gives the deck a visible next card.
+   */
+  stack?: number
   /** Shown when the deck is exhausted. */
   renderEmpty?: () => ReactNode
   /** Built-in card template used when `renderCard` is absent. */
@@ -48,6 +104,7 @@ export function SwipeDeck({
   className,
   actions,
   renderCard,
+  stack = 1,
   renderEmpty,
   template = 'media',
   messages,
@@ -56,9 +113,10 @@ export function SwipeDeck({
 }: SwipeDeckProps) {
   const snapshot = useDeck(store)
   const containerRef = useRef<HTMLDivElement>(null)
+  const controllerRef = useRef<GestureController | undefined>(undefined)
   const lastPosition = useRef(snapshot.position)
   const current = snapshot.cards[0]
-  const preview = snapshot.cards[1]
+  const layers = stackedCards(snapshot.cards, stack)
   const t = useMemo(
     () => createTranslator(messages ?? {}, locale === undefined ? {} : { locale }),
     [messages, locale],
@@ -71,22 +129,35 @@ export function SwipeDeck({
     // a static tabIndex on a non-interactive element is flagged by the a11y
     // linter, while the runtime behaviour here is deliberate.
     element.tabIndex = 0
-    const controller = createGestureController({
-      element,
-      reducedMotion,
-      ...(actions ? { actions } : {}),
-      onIntent: (intent) => {
-        if (intent.kind !== 'commit') return
-        const card = store.getSnapshot().cards[0]
-        if (!card) return
-        store.dispatch({ type: 'swipe', action: intent.action, cardId: card.id })
-      },
-    })
-    return () => {
-      controller.destroy()
-      element.removeAttribute('tabindex')
-    }
-  }, [store, actions, reducedMotion])
+    return () => element.removeAttribute('tabindex')
+  }, [])
+
+  // A callback ref, not an effect with an existence dependency: the card mounts
+  // with the first snapshot, so React attaches it exactly then, and detaches it
+  // on unmount or when the action map changes.
+  //
+  // The gesture surface is the card, not the deck: a drag must not start on a
+  // button, and the transform variables land where a stamp overlay can read
+  // them, on `.swl-card`, the same place the Web Component writes them.
+  const attachCard = useCallback(
+    (node: HTMLElement | null) => {
+      controllerRef.current?.destroy()
+      controllerRef.current = undefined
+      if (!node) return
+      controllerRef.current = createGestureController({
+        element: node,
+        reducedMotion,
+        ...(actions ? { actions } : {}),
+        onIntent: (intent) => {
+          if (intent.kind !== 'commit') return
+          const card = store.getSnapshot().cards[0]
+          if (!card) return
+          store.dispatch({ type: 'swipe', action: intent.action, cardId: card.id })
+        },
+      })
+    },
+    [store, actions, reducedMotion],
+  )
 
   // Keep focus on the deck, never inside the card body, and only after a swipe.
   useEffect(() => {
@@ -156,30 +227,27 @@ export function SwipeDeck({
         ? (renderEmpty?.() ?? <p role="status">{t.t('deck.empty')}</p>)
         : null}
 
-      {current ? (
-        <article className="swl-card" data-testid="swl-current-card">
-          {renderCard ? (
-            renderCard(current)
-          ) : (
-            <DefaultCard card={current} template={template} t={t} />
-          )}
-        </article>
-      ) : null}
-
-      {preview ? (
+      {layers.length > 0 ? (
         <div
-          className="swl-preview"
-          aria-hidden="true"
-          // `inert` keeps a custom card's links and buttons out of the tab order;
-          // aria-hidden alone still lets them take focus.
-          inert
-          data-testid="swl-preview-card"
+          className="swl-stage"
+          style={{ '--swl-behind': String(layers.length - 1) } as CSSProperties}
         >
-          {renderCard ? (
-            renderCard(preview)
-          ) : (
-            <DefaultCard card={preview} template={template} t={t} />
-          )}
+          {layers.map(({ card, depth }) => {
+            const context: CardRenderContext = { depth, isCurrent: depth === 0 }
+            return (
+              <DeckLayer
+                key={card.id}
+                depth={depth}
+                attachCard={context.isCurrent ? attachCard : undefined}
+              >
+                {renderCard ? (
+                  renderCard(card, context)
+                ) : (
+                  <DefaultCard card={card} template={template} t={t} />
+                )}
+              </DeckLayer>
+            )
+          })}
         </div>
       ) : null}
 

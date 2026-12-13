@@ -22,7 +22,11 @@ import { SwipeDeck } from '@swipeline/react'
 - `useDeck(store)` wraps `useSyncExternalStore` with the stable server snapshot,
   so SSR hydrates without a mismatch.
 - Every direction has a button and an arrow-key shortcut; `U` undoes. The same
-  `@swipeline/gestures` map drives pointer drags.
+  `@swipeline/gestures` map drives pointer drags, attached to the card so a drag
+  never starts on a button.
+- `stack` (default `1`) draws the cards behind the current one as inert,
+  depth-scaled layers, and `renderCard(card, { depth, isCurrent })` lets one
+  renderer style every layer. `stack={0}` draws the current card alone.
 - Card changes are announced in a polite live region and focus returns to the
   deck container after a swipe, never into the card body.
 - Loading, exhausted, error and offline states render and recover.

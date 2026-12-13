@@ -29,7 +29,7 @@ prevent.
 
 ## Classification
 
-Thirty-one packages, 274 exports. Each row gives the default level for the package and
+Thirty-one packages, 277 exports. Each row gives the default level for the package and
 the symbols that differ from it.
 
 | Package | Default | Exceptions |
@@ -40,7 +40,7 @@ the symbols that differ from it.
 | `@swipeline/theme` | supported | `TOKEN_NAMES`, `TokenName`, `Theme`, `lightTheme`, `darkTheme`, `mergeTheme`, `themeCss`: contract |
 | `@swipeline/vector` | supported | `VectorIndex`, `VectorEntry`, `VectorMatch`, `SqliteVecDriver`, `memoryVectorIndex`, `sqliteVecIndex`: contract |
 | `@swipeline/i18n` | supported | `createTranslator`, `en`, `Messages`, `Translator`: contract |
-| `@swipeline/cards` | supported | `CARD_TEMPLATES`, `CardTemplate`, `cardView`: contract |
+| `@swipeline/cards` | supported | `CARD_TEMPLATES`, `CardTemplate`, `cardView`, `stackedCards`, `CardRenderContext`, `CardLayer`: contract |
 | `@swipeline/embed` | supported | `Embedder`, `openAiCompatibleEmbedder`, `transformersEmbedder`: contract |
 | `@swipeline/sinks` | supported | `consoleSink`, `jsonlFileSink`, `webhookSink`, `verifyWebhookSignature`: contract |
 | `@swipeline/server` | contract | `RunningServer`, `createRequestBudget`, `isLoopbackHost`, `RequestBudget`, `RequestBudgetOptions`, `BudgetDecision`, `DEFAULT_BUDGET_CAPACITY`, `DEFAULT_BUDGET_REFILL_PER_SECOND`, `DEFAULT_BUDGET_MAX_KEYS`: supported |
@@ -79,7 +79,7 @@ the symbols that differ from it.
   `export { local as name }` with no specifier — was closed after the freeze and
   recovered `normalizeVector` from `@swipeline/vector` (see
   [Recorded decisions](#recorded-decisions)).
-- **The classification itself.** This page is the result: 274 exports, one level
+- **The classification itself.** This page is the result: 277 exports, one level
   each, with the 85 that are not the package default listed above. The eight
   `@swipeline/server` budget symbols arrived with the SEC-02 fix and are
   classified here in the same change, as the rule above requires.

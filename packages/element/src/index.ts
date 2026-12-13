@@ -1,4 +1,10 @@
-import { type CardTemplate, cardView, isCardTemplate } from '@swipeline/cards'
+import {
+  type CardRenderContext,
+  type CardTemplate,
+  cardView,
+  isCardTemplate,
+  stackedCards,
+} from '@swipeline/cards'
 import type { Card, DeckSnapshot, DeckStore, SwipeAction } from '@swipeline/core'
 import {
   actionButtons,
@@ -19,6 +25,14 @@ const HTMLElementBase = (
 // first in the fallback chain so 0.1-era overrides keep working.
 function tokenNameFor(name: 'bg' | 'fg' | 'muted' | 'border' | 'accent'): string {
   return `--swl-color-${name}`
+}
+
+/** The `stack` attribute: empty means the default, anything unreadable is undefined. */
+function parseStack(value: string | null): number | undefined {
+  if (value === null) return 1
+  if (value.trim() === '') return 1
+  const depth = Number(value)
+  return Number.isInteger(depth) && depth >= 0 ? depth : undefined
 }
 
 const STYLES = `
@@ -49,6 +63,31 @@ const STYLES = `
     transform: translate(var(--swl-drag-x, 0), var(--swl-drag-y, 0)) rotate(var(--swl-drag-rotate, 0deg));
     transition: transform var(--swl-duration, var(--swl-motion-slow, ${lightTheme['motion-slow']})) ease-out;
     touch-action: pan-y;
+  }
+  /* The stage stacks the cards behind the current one. Previews are absolute, so
+     a tall card behind cannot push the actions down; the padding matches the
+     deepest offset so the last sliver stays above them. */
+  .swl-stage { position: relative; padding-bottom: calc(var(--swl-behind, 0) * var(--swl-stack-offset, ${lightTheme['stack-offset']})); }
+  .swl-card { position: relative; z-index: 10; }
+  .swl-preview {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    /* The card surface, so a preview reads as a card and not as bare text. */
+    border: 1px solid var(${tokenNameFor('border')}, ${lightTheme['color-border']});
+    border-radius: var(--swl-radius, var(--swl-radius-card, ${lightTheme['radius-card']}));
+    padding: var(--swl-space-4, ${lightTheme['space-4']});
+    background: var(${tokenNameFor('bg')}, ${lightTheme['color-bg']});
+    /* Below the current card (10) and above the card behind it. */
+    z-index: calc(10 - var(--swl-depth, 1));
+    /* A short card behind a tall one, not a tall one behind a short one: the
+       preview is exactly as tall as the current card. */
+    box-sizing: border-box;
+    height: 100%;
+    overflow: hidden;
+    transform-origin: top center;
+    transform: translateY(calc(var(--swl-depth, 1) * var(--swl-stack-offset, ${lightTheme['stack-offset']}))) scale(calc(1 - var(--swl-depth, 1) * var(--swl-stack-scale, ${lightTheme['stack-scale']})));
+    pointer-events: none;
   }
   .swl-card img { width: 100%; max-height: 18rem; object-fit: cover; border-radius: calc(var(--swl-radius-card, ${lightTheme['radius-card']}) / 2); }
   .swl-title { margin: 0 0 0.25rem; font-size: 1.25rem; }
@@ -97,15 +136,16 @@ function element<K extends keyof HTMLElementTagNameMap>(
  */
 export class SwipeDeckElement extends HTMLElementBase {
   static get observedAttributes(): string[] {
-    return ['label', 'template', 'reduced-motion']
+    return ['label', 'template', 'stack', 'reduced-motion']
   }
 
   #store: DeckStore | undefined
   #unsubscribe: (() => void) | undefined
   #controller: GestureController | undefined
   #actions: Partial<Record<SwipeDirection, SwipeAction>> | undefined
-  #renderCard: ((card: Card) => Node) | undefined
+  #renderCard: ((card: Card, context: CardRenderContext) => Node) | undefined
   #template: CardTemplate = 'media'
+  #stack = 1
   #messages: Messages | undefined
   #translator: Translator = createTranslator()
   #lastPosition = 0
@@ -137,13 +177,22 @@ export class SwipeDeckElement extends HTMLElementBase {
     return this.#actions
   }
 
-  set renderCard(renderer: ((card: Card) => Node) | undefined) {
+  set renderCard(renderer: ((card: Card, context: CardRenderContext) => Node) | undefined) {
     this.#renderCard = renderer
     this.render()
   }
 
-  get renderCard(): ((card: Card) => Node) | undefined {
+  get renderCard(): ((card: Card, context: CardRenderContext) => Node) | undefined {
     return this.#renderCard
+  }
+
+  /** Cards rendered behind the current one; `0` renders the current card alone. */
+  set stack(depth: number) {
+    this.setAttribute('stack', String(depth))
+  }
+
+  get stack(): number {
+    return parseStack(this.getAttribute('stack')) ?? this.#stack
   }
 
   /** The built-in template used when no `renderCard` is set. */
@@ -195,6 +244,26 @@ export class SwipeDeckElement extends HTMLElementBase {
   attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
     if (name === 'label') {
       this.setAttribute('aria-label', value ?? this.#translator.t('deck.label'))
+      return
+    }
+    if (name === 'stack') {
+      const depth = parseStack(value)
+      if (depth === undefined) {
+        // Like an unknown template: a stack that cannot be read is a
+        // configuration error, not something to guess at.
+        this.dispatchEvent(
+          new CustomEvent('error', {
+            detail: new TypeError(
+              `A stack depth must be a non-negative integer; received ${JSON.stringify(value)}.`,
+            ),
+            bubbles: true,
+            composed: true,
+          }),
+        )
+        return
+      }
+      this.#stack = depth
+      this.render()
       return
     }
     if (name === 'template') {
@@ -284,26 +353,50 @@ export class SwipeDeckElement extends HTMLElementBase {
     }
     root.append(live)
 
-    const card = element('div', 'swl-card')
-    card.setAttribute('part', 'card')
-    if (current) {
-      if (this.#renderCard) card.append(this.#renderCard(current))
-      else {
-        const slot = document.createElement('slot')
-        slot.name = 'card'
-        slot.append(this.#defaultCard(current))
-        card.append(slot)
+    const layers = stackedCards(snapshot?.cards ?? [], this.#stack)
+    const stage = element('div', 'swl-stage')
+    stage.setAttribute('part', 'stage')
+    stage.style.setProperty('--swl-behind', String(layers.length - 1))
+    for (const { card: layerCard, depth } of layers) {
+      const context: CardRenderContext = { depth, isCurrent: depth === 0 }
+      if (context.isCurrent) {
+        const card = element('div', 'swl-card')
+        card.setAttribute('part', 'card')
+        card.dataset.depth = String(depth)
+        card.style.setProperty('--swl-depth', String(depth))
+        if (this.#renderCard) card.append(this.#renderCard(layerCard, context))
+        else {
+          const slot = document.createElement('slot')
+          slot.name = 'card'
+          slot.append(this.#defaultCard(layerCard))
+          card.append(slot)
+        }
+        this.#controller = createGestureController({
+          element: card,
+          reducedMotion: this.#reducedMotion(),
+          ...(this.#actions ? { actions: this.#actions } : {}),
+          onIntent: (intent) => {
+            if (intent.kind === 'commit') this.commit(intent.action)
+          },
+        })
+        stage.append(card)
+      } else {
+        const preview = element('div', 'swl-preview')
+        preview.setAttribute('part', 'preview')
+        // Kept out of both the accessibility tree and the tab order: `inert`
+        // alone still leaves text for a screen reader in some engines, and
+        // `aria-hidden` alone lets a custom card's links take focus.
+        preview.setAttribute('aria-hidden', 'true')
+        preview.setAttribute('inert', '')
+        preview.dataset.depth = String(depth)
+        preview.style.setProperty('--swl-depth', String(depth))
+        preview.append(
+          this.#renderCard ? this.#renderCard(layerCard, context) : this.#defaultCard(layerCard),
+        )
+        stage.append(preview)
       }
-      this.#controller = createGestureController({
-        element: card,
-        reducedMotion: this.#reducedMotion(),
-        ...(this.#actions ? { actions: this.#actions } : {}),
-        onIntent: (intent) => {
-          if (intent.kind === 'commit') this.commit(intent.action)
-        },
-      })
     }
-    root.append(card)
+    root.append(stage)
 
     const state = snapshot?.state
     if (state === 'loading' && !current) {

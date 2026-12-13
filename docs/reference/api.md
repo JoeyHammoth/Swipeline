@@ -120,10 +120,13 @@ Framework-free card templates: which fields of a Card a template shows, in order
 | Symbol | Kind | Summary |
 | --- | --- | --- |
 | `CARD_TEMPLATES` | const | Built-in card templates. A template decides *which* fields a card shows, not |
+| `CardLayer` | interface | One layer a deck should draw: the card, and how far behind the top it sits. |
+| `CardRenderContext` | interface | Where a card sits in the deck. `0` is the interactive top card; `1` is the |
 | `CardTemplate` | type |  |
 | `cardView` | function | The fields a template shows, in render order. Attribution is always carried |
 | `CardView` | interface | The subset of a card one template renders, ready for a view layer. |
 | `isCardTemplate` | function |  |
+| `stackedCards` | function | The layers a deck should draw, current card first. `behind` is the number of |
 
 ## `@swipeline/cli`
 

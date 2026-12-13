@@ -16,6 +16,43 @@ export function isCardTemplate(value: string): value is CardTemplate {
   return (CARD_TEMPLATES as readonly string[]).includes(value)
 }
 
+/**
+ * Where a card sits in the deck. `0` is the interactive top card; `1` is the
+ * card directly behind it. A renderer that draws a stack uses this to thin the
+ * layers behind without guessing an index from its own position in the DOM.
+ */
+export interface CardRenderContext {
+  depth: number
+  isCurrent: boolean
+}
+
+/** One layer a deck should draw: the card, and how far behind the top it sits. */
+export interface CardLayer<T> {
+  card: T
+  depth: number
+}
+
+/**
+ * Layers behind the current card are capped. A stack is a depth cue, not a
+ * list: every extra layer costs a full card render, and a hundred would be a
+ * performance bug nobody sees as one.
+ */
+const MAX_DEPTH_BEHIND = 4
+
+/**
+ * The layers a deck should draw, current card first. `behind` is the number of
+ * cards to show behind the current one, so `0` returns just the top card. The
+ * result is clamped to the cards that exist and to `MAX_DEPTH_BEHIND`, which
+ * means a binding can pass its prop straight through without bounds checks.
+ */
+export function stackedCards<T>(cards: readonly T[], behind: number): CardLayer<T>[] {
+  if (!Number.isInteger(behind) || behind < 0) {
+    throw new TypeError(`A stack depth must be a non-negative integer; received ${String(behind)}.`)
+  }
+  const visible = Math.min(behind, MAX_DEPTH_BEHIND) + 1
+  return cards.slice(0, visible).map((card, depth) => ({ card, depth }))
+}
+
 type Media = NonNullable<Card['media']>[number]
 type Fact = NonNullable<Card['facts']>[number]
 type Attribution = NonNullable<Card['attribution']>

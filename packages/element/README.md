@@ -23,14 +23,17 @@ deck.store = createEngine({ deckId: 'books', actor: 'reader', source })
 deck.addEventListener('swipe', (event) => console.log(event.detail))
 ```
 
-- Properties: `store` (`DeckStore`), `renderCard(card)`, `actions`, `template`,
-  `messages`.
-- Attributes: `label`, `template` (`text`, `media`, `facts`), `reduced-motion`.
+- Properties: `store` (`DeckStore`), `renderCard(card, { depth, isCurrent })`,
+  `actions`, `template`, `stack`, `messages`.
+- Attributes: `label`, `template` (`text`, `media`, `facts`), `stack` (how many
+  cards sit behind the current one, default `1`), `reduced-motion`.
 - Events: `swipe` (`{ action, cardId }`), `undo` and `error` (an unknown
-  `template`), all bubbling and composed.
-- Styling: the `@swipeline/theme` tokens (`--swl-color-bg`, `--swl-space-…`) with
-  the 0.1-era `--swl-accent`, `--swl-radius`, `--swl-gap` and `--swl-duration`
-  still honoured, plus `::part(card|actions|button|live)`.
+  `template` or `stack`), all bubbling and composed.
+- Styling: the `@swipeline/theme` tokens (`--swl-color-bg`, `--swl-space-…`,
+  `--swl-stack-offset`, `--swl-stack-scale`) with the 0.1-era `--swl-accent`,
+  `--swl-radius`, `--swl-gap` and `--swl-duration` still honoured, plus
+  `::part(stage|card|preview|actions|button|live)`. Previews carry `--swl-depth`
+  and are `aria-hidden`, `inert` and pointer-transparent.
 - Custom cards: `renderCard` for markup built from the card, or a light-DOM child
   with `slot="card"` for static markup.
 - Text: `messages` takes a partial catalog from `@swipeline/i18n`; anything it

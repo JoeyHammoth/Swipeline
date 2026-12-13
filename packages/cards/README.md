@@ -36,6 +36,11 @@ const view = cardView(card, 'facts')
 - Missing media and missing facts are normal: cards are rendered, not rejected.
 - An unknown template throws instead of rendering a guess.
 - `CARD_TEMPLATES` and `isCardTemplate` validate values coming from a manifest.
+- `stackedCards(cards, behind)` is what a deck draws, current card first, with
+  the depth each layer sits at. It clamps to the cards that exist and to four
+  layers behind, so a binding can pass its `stack` prop straight through.
+- `CardRenderContext` is the `{ depth, isCurrent }` a custom renderer receives,
+  so one renderer can style the top card and the pile behind it.
 
 `compare` is not here yet: it needs two cards at once, which is a different
 snapshot shape.
