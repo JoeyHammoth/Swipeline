@@ -1,4 +1,4 @@
-import { type CardTemplate, cardView } from '@swipeline/cards'
+import { type CardRenderContext, type CardTemplate, cardView, stackedCards } from '@swipeline/cards'
 import type { Card, DeckSnapshot, DeckStore, SwipeAction } from '@swipeline/core'
 import {
   actionButtons,
@@ -39,6 +39,8 @@ export const SwipeDeck = defineComponent({
       default: undefined,
     },
     template: { type: String as PropType<CardTemplate>, default: 'media' },
+    /** Cards rendered behind the current one; `0` renders the current card alone. */
+    stack: { type: Number, default: 1 },
     messages: { type: Object as PropType<Messages>, default: undefined },
     locale: { type: String, default: undefined },
     reducedMotion: { type: Boolean, default: false },
@@ -252,9 +254,38 @@ export const SwipeDeck = defineComponent({
           ...status,
           current
             ? h(
-                'article',
-                { class: 'swl-card', 'data-testid': 'swl-current-card' },
-                slots.card ? slots.card({ card: current }) : defaultCard(current, t),
+                'div',
+                { class: 'swl-stage' },
+                stackedCards(state.cards, props.stack).map(({ card, depth }) => {
+                  const context: CardRenderContext = { depth, isCurrent: depth === 0 }
+                  const body = slots.card
+                    ? slots.card({ card, depth, isCurrent: context.isCurrent })
+                    : defaultCard(card, t)
+                  const style = { '--swl-depth': String(depth) }
+                  return context.isCurrent
+                    ? h(
+                        'article',
+                        {
+                          class: 'swl-card',
+                          'data-testid': 'swl-current-card',
+                          'data-depth': String(depth),
+                          style,
+                        },
+                        body,
+                      )
+                    : h(
+                        'div',
+                        {
+                          class: 'swl-preview',
+                          'data-testid': 'swl-preview-card',
+                          'data-depth': String(depth),
+                          'aria-hidden': 'true',
+                          inert: '',
+                          style,
+                        },
+                        body,
+                      )
+                }),
               )
             : null,
           h('div', { class: 'swl-actions' }, [

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { cardView } from '@swipeline/cards'
-  import type { DeckSnapshot, SwipeAction } from '@swipeline/core'
+  import { type CardRenderContext, cardView, stackedCards } from '@swipeline/cards'
+  import type { Card, DeckSnapshot, SwipeAction } from '@swipeline/core'
   import { actionButtons, createGestureController, keyIntent } from '@swipeline/gestures'
   import { createTranslator, formatNumber } from '@swipeline/i18n'
   import { untrack } from 'svelte'
@@ -11,6 +11,7 @@
     label,
     actions,
     template = 'media',
+    stack = 1,
     messages,
     locale,
     reducedMotion = false,
@@ -24,6 +25,7 @@
   let root = $state<HTMLElement>()
 
   const current = $derived(snapshot.cards[0])
+  const layers = $derived(stackedCards(snapshot.cards, stack))
   const busy = $derived(snapshot.state === 'loading' || snapshot.state === 'committing')
   const t = $derived(
     createTranslator(messages ?? {}, locale === undefined ? {} : { locale }),
@@ -127,59 +129,83 @@
     {/if}
   {/if}
 
-  {#if current}
-    <article class="swl-card" data-testid="swl-current-card">
-      {#if cardSnippet}
-        {@render cardSnippet(current)}
-      {:else}
-        {@const view = cardView(current, template)}
-        {@const cover = view.media?.[0]}
-        {#if cover && cover.kind === 'image'}
-          <img src={cover.url} alt={cover.alt ?? ''} loading="lazy" />
-        {/if}
-        <h2 class="swl-card__title">{view.title}</h2>
-        {#if view.subtitle}
-          <p class="swl-card__subtitle">{view.subtitle}</p>
-        {/if}
-        {#if view.facts && view.facts.length > 0}
-          <dl class="swl-card__facts" aria-label={t.t('deck.facts')}>
-            {#each view.facts as fact (fact.label)}
-              <div>
-                <dt>{fact.label}</dt>
-                <dd>
-                  {typeof fact.value === 'number'
-                    ? formatNumber(fact.value, t.locale)
-                    : fact.value}{fact.unit ? ` ${fact.unit}` : ''}
-                </dd>
-              </div>
-            {/each}
-          </dl>
-        {/if}
-        {#if view.body}
-          <p class="swl-card__body">{view.body}</p>
-        {/if}
-        {#if view.tags && view.tags.length > 0}
-          <ul class="swl-card__tags" aria-label={t.t('deck.tags')}>
-            {#each view.tags as tag (tag)}
-              <li>{tag}</li>
-            {/each}
-          </ul>
-        {/if}
-        {#if current.attribution}
-          <p class="swl-card__attribution">
-            {#if current.attribution.url}
-              <a
-                href={current.attribution.url}
-                target="_blank"
-                rel="noreferrer noopener">{current.attribution.text}</a
-              >
-            {:else}
-              {current.attribution.text}
-            {/if}
-          </p>
-        {/if}
+  {#snippet cardBody(card: Card, context: CardRenderContext)}
+    {#if cardSnippet}
+      {@render cardSnippet(card, context)}
+    {:else}
+      {@const view = cardView(card, template)}
+      {@const cover = view.media?.[0]}
+      {#if cover && cover.kind === 'image'}
+        <img src={cover.url} alt={cover.alt ?? ''} loading="lazy" />
       {/if}
-    </article>
+      <h2 class="swl-card__title">{view.title}</h2>
+      {#if view.subtitle}
+        <p class="swl-card__subtitle">{view.subtitle}</p>
+      {/if}
+      {#if view.facts && view.facts.length > 0}
+        <dl class="swl-card__facts" aria-label={t.t('deck.facts')}>
+          {#each view.facts as fact (fact.label)}
+            <div>
+              <dt>{fact.label}</dt>
+              <dd>
+                {typeof fact.value === 'number'
+                  ? formatNumber(fact.value, t.locale)
+                  : fact.value}{fact.unit ? ` ${fact.unit}` : ''}
+              </dd>
+            </div>
+          {/each}
+        </dl>
+      {/if}
+      {#if view.body}
+        <p class="swl-card__body">{view.body}</p>
+      {/if}
+      {#if view.tags && view.tags.length > 0}
+        <ul class="swl-card__tags" aria-label={t.t('deck.tags')}>
+          {#each view.tags as tag (tag)}
+            <li>{tag}</li>
+          {/each}
+        </ul>
+      {/if}
+      {#if card.attribution}
+        <p class="swl-card__attribution">
+          {#if card.attribution.url}
+            <a href={card.attribution.url} target="_blank" rel="noreferrer noopener"
+              >{card.attribution.text}</a
+            >
+          {:else}
+            {card.attribution.text}
+          {/if}
+        </p>
+      {/if}
+    {/if}
+  {/snippet}
+
+  {#if current}
+    <div class="swl-stage" style={`--swl-behind: ${layers.length - 1}`}>
+      {#each layers as { card, depth } (card.id)}
+        {#if depth === 0}
+          <article
+            class="swl-card"
+            data-testid="swl-current-card"
+            data-depth={depth}
+            style={`--swl-depth: ${depth}`}
+          >
+            {@render cardBody(card, { depth, isCurrent: true })}
+          </article>
+        {:else}
+          <div
+            class="swl-preview"
+            data-testid="swl-preview-card"
+            data-depth={depth}
+            aria-hidden="true"
+            inert
+            style={`--swl-depth: ${depth}`}
+          >
+            {@render cardBody(card, { depth, isCurrent: false })}
+          </div>
+        {/if}
+      {/each}
+    </div>
   {/if}
 
   <div class="swl-actions">

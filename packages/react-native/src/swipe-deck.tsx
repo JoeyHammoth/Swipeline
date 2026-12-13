@@ -1,4 +1,4 @@
-import { type CardTemplate, cardView } from '@swipeline/cards'
+import { type CardRenderContext, type CardTemplate, cardView, stackedCards } from '@swipeline/cards'
 import type { Card, DeckStore, SwipeAction } from '@swipeline/core'
 import { actionButtons, type SwipeDirection } from '@swipeline/gestures'
 import { createTranslator, formatNumber, type Messages, type Translator } from '@swipeline/i18n'
@@ -17,14 +17,23 @@ import { useDeck } from './use-deck.js'
 
 const IDLE = { dx: 0, dy: 0 } as const
 
+// The web tokens' defaults, in points: each layer behind drops 10 and shrinks 4%.
+const STACK_OFFSET = 10
+const STACK_SCALE = 0.04
+
 export interface SwipeDeckProps {
   store: DeckStore
   /** Accessible name for the deck. Defaults to the translated "Swipe deck". */
   label?: string
   /** Per-direction action overrides; buttons and gestures both follow this map. */
   actions?: Partial<Record<SwipeDirection, SwipeAction>>
-  /** Custom card rendering. Replaces the built-in template entirely. */
-  renderCard?: (card: Card) => ReactNode
+  /**
+   * Custom card rendering. The context says which layer this is, so one renderer
+   * can draw the top card and the ones behind it.
+   */
+  renderCard?: (card: Card, context: CardRenderContext) => ReactNode
+  /** Cards rendered behind the current one; `0` renders the current card alone. */
+  stack?: number
   /** Shown when the deck is exhausted. */
   renderEmpty?: () => ReactNode
   /** Built-in card template used when `renderCard` is absent. */
@@ -53,6 +62,7 @@ export function SwipeDeck({
   label,
   actions,
   renderCard,
+  stack = 1,
   renderEmpty,
   template = 'media',
   messages,
@@ -62,7 +72,7 @@ export function SwipeDeck({
   const snapshot = useDeck(store)
   const [drag, setDrag] = useState<{ dx: number; dy: number }>(IDLE)
   const current = snapshot.cards[0]
-  const preview = snapshot.cards[1]
+  const layers = stackedCards(snapshot.cards, stack)
   const t = useMemo(
     () => createTranslator(messages ?? {}, locale === undefined ? {} : { locale }),
     [messages, locale],
@@ -177,22 +187,40 @@ export function SwipeDeck({
         : null}
 
       {current ? (
-        <View style={[styles.card, dragStyle]} testID="swl-current-card">
-          {renderCard ? (
-            renderCard(current)
-          ) : (
-            <DefaultCard card={current} template={template} t={t} />
-          )}
-        </View>
-      ) : null}
-
-      {preview ? (
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={styles.preview} testID="swl-preview-card">
+        <View style={styles.stage}>
+          {/* Deepest first, so the nearest card paints above the ones behind it. */}
+          {layers
+            .slice(1)
+            .reverse()
+            .map(({ card, depth }) => (
+              <View
+                key={card.id}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                pointerEvents="none"
+                style={[
+                  styles.preview,
+                  {
+                    transform: [
+                      { scale: 1 - depth * STACK_SCALE },
+                      { translateY: depth * STACK_OFFSET },
+                    ],
+                  },
+                ]}
+                testID="swl-preview-card"
+              >
+                {renderCard ? (
+                  renderCard(card, { depth, isCurrent: false })
+                ) : (
+                  <DefaultCard card={card} template={template} t={t} />
+                )}
+              </View>
+            ))}
+          <View style={[styles.card, dragStyle]} testID="swl-current-card">
             {renderCard ? (
-              renderCard(preview)
+              renderCard(current, { depth: 0, isCurrent: true })
             ) : (
-              <DefaultCard card={preview} template={template} t={t} />
+              <DefaultCard card={current} template={template} t={t} />
             )}
           </View>
         </View>
@@ -278,8 +306,19 @@ function DefaultCard({ card, template, t }: { card: Card; template: CardTemplate
 
 const styles = StyleSheet.create({
   root: { flex: 1, gap: 12 },
+  stage: { position: 'relative' },
   card: { borderRadius: 16, padding: 16, backgroundColor: '#ffffff' },
-  preview: { opacity: 0.4 },
+  preview: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    borderRadius: 16,
+    padding: 16,
+    backgroundColor: '#ffffff',
+    opacity: 0.7,
+    overflow: 'hidden',
+  },
   cover: { width: '100%', height: 180, borderRadius: 12 },
   title: { fontSize: 22, fontWeight: '600' },
   subtitle: { fontSize: 16, opacity: 0.7 },

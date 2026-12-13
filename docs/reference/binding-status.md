@@ -45,10 +45,12 @@ lockfile, plus nightly and on demand. The jsdom suites run in `ci.yml` on every 
 - **Full WCAG coverage.** axe runs with the `wcag2a` and `wcag2aa` tags on every
   fixture page, and the five example decks are scanned nightly. AAA rules and
   real assistive-technology passes are not covered.
-- **Stacked previews.** `stack` (the cards drawn behind the current one) exists in
-  the React and Web Component bindings only. Vue, Svelte and React Native render
-  the current card alone, and the conformance suite does not check the stack in
-  any of them.
+- **Stacked previews.** Every binding renders the cards behind the current one,
+  but the conformance suite's seven checks do not look at the stack, so a
+  binding could regress its depth and still pass. React and the Web Component
+  ship the default look; Vue and Svelte render the layer markup and leave
+  styling to the app's stylesheet, and React Native positions layers with its
+  own transform styles.
 - **Hydration equality beyond React.** `/ssr.html` hydrates server markup in
   Chromium and fails on a React mismatch report or page error. That is React's
   own comparison, not a node-by-node diff, and no other binding has a

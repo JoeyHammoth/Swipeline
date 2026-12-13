@@ -50,7 +50,8 @@ export default function App() {
 | `label` | Accessible name for the deck |
 | `actions` | Per-direction action overrides, shared by buttons and drags |
 | `template` | Built-in card template (`text`, `media`, `facts`) |
-| `renderCard` | Replace the card body entirely |
+| `renderCard` | Replace the card body entirely; receives `(card, { depth, isCurrent })` |
+| `stack` | Cards drawn behind the current one (default `1`), as inert layers |
 | `renderEmpty` | Replace the exhausted message |
 | `messages`, `locale` | Partial string catalog and BCP 47 locale |
 | `reducedMotion` | Skip the drag transform |

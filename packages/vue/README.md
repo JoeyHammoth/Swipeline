@@ -29,8 +29,10 @@ const store = createEngine({ ...deck, events: stores.events })
 ```
 
 - Props: `store` (`DeckStore`), `label`, `actions`, `template` (`text`, `media`,
-  `facts`), `messages`, `locale`, `reducedMotion`.
-- Slots: `card` receives `{ card }`; `empty` replaces the exhausted message.
+  `facts`), `stack`, `messages`, `locale`, `reducedMotion`.
+- Slots: `card` receives `{ card, depth, isCurrent }`; `empty` replaces the
+  exhausted message. `stack` (default `1`) renders that many cards behind the
+  current one as inert `.swl-preview` layers.
 - Behaviour: pointer and arrow-key swipes, `u` to undo, a polite live region,
   focus returned to the deck after a swipe, and reduced motion respected.
 - Text comes from `@swipeline/i18n`; a partial `messages` catalog falls back to

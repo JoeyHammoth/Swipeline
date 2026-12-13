@@ -132,8 +132,10 @@ layer. The drag variables (`--swl-drag-x`, `--swl-drag-y`, `--swl-drag-rotate`,
 `--swl-drag-progress`) are written on the current card in both bindings, which is
 where a like/nope stamp overlay reads them.
 
-Vue, Svelte and React Native render the current card only; `stack` is not part of
-their props yet.
+Vue, Svelte and React Native take the same `stack` prop. Their custom slot,
+snippet and renderer receive `{ card, depth, isCurrent }` too; only React and the
+Web Component ship a default look, so the other three style the layers in the
+app.
 
 ## Rules that keep templates portable
 
