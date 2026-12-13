@@ -12,15 +12,15 @@
     "@swipeline/core": "workspace:*",
     "@swipeline/react-native": "workspace:*",
     "@swipeline/store-memory": "workspace:*",
-    "expo": "~58.1.0",
-    "expo-file-system": "~58.0.15",
+    "expo": "~59.0.0",
+    "expo-file-system": "~59.0.0",
     "react": "19.3.1",
     "react-native": "0.88.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
-    "babel-preset-expo": "~58.0.27",
+    "babel-preset-expo": "~59.0.0",
     "typescript": "^7.0.2"
   },
   "engines": {
