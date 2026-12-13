@@ -24,6 +24,24 @@ swipeline import ./swipes.db history.jsonl
 swipeline bench --gate
 ```
 
+## A first session
+
+`init` is the one command with nothing to configure: in an empty directory it
+writes the manifest and prints what it decided, so the next step is a copy.
+
+```text
+$ swipeline init . --template books
+Wrote swipeline.deck.json (books template, deck id books).
+Framework detected: none.
+Preview it: swipeline dev --config swipeline.deck.json
+next: npm install @swipeline/element and drop <swipe-deck> into a page
+```
+
+`swipeline doctor` is the check to run when something fails before it starts: it
+names the Node version against the `>=24` requirement, whether `fetch` exists,
+and for a `--db` path the schema version and event count. The sections below
+cover each command and its flags.
+
 ## `swipeline init`
 
 Writes `swipeline.deck.json` and prints the install command for the framework it

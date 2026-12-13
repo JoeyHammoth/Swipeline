@@ -58,6 +58,9 @@ Useful scripts:
 | `pnpm e2e` | Binding conformance in Chromium (see below) |
 | `pnpm e2e:examples` | axe over the four example decks (nightly in CI) |
 | `pnpm docs:dev` / `pnpm docs:build` | VitePress site |
+| `pnpm brand:check` | Brand assets resolve, stay within budget and are all used |
+| `pnpm readmes:sync` / `pnpm readmes:check` | Regenerate / verify the package and example README headers |
+| `pnpm docs:shots` / `pnpm docs:shots:check` | Re-capture the playground screenshots / verify the committed pair |
 | `pnpm changeset` | Record a user-facing change |
 
 ### Browser conformance
@@ -152,6 +155,33 @@ Conventional Commits style: `feat:`, `fix:`, `docs:`, `test:`, `chore:`,
    The root files stay the source of truth: after either changes, run
    `node scripts/sync-package-licenses.mjs`, and `pnpm package:licenses` fails CI
    when a copy drifts or a tarball would not include it.
+
+## Brand assets, screenshots and README headers
+
+Three things in the docs are committed rather than produced by the build, so
+`pnpm docs:build` cannot see any of them going wrong.
+
+- **Brand assets** live in `docs/public/brand/`: the banner pair (1280 × 320,
+  under 40 KB per scheme, one design and one alt text in both), the hero, the
+  logo, the 1280 × 640 social preview and the icon set. `pnpm brand:check` fails
+  when a reference does not resolve, a banner or the social preview is over
+  budget, the two banner schemes diverge, an icon is used by no page, or a
+  reference to the Icons8 artwork that was replaced comes back. A new icon also
+  needs its row in `docs/public/brand/ATTRIBUTION.md`.
+- **README headers are generated.** Every `packages/*/README.md` and every example
+  README opens with the block between `FAMILY:START` and `FAMILY:END`. Edit the
+  prose below it, then run `pnpm readmes:sync`; `pnpm readmes:check` fails when a
+  header is missing or stale, so a hand-edited one cannot drift. The banner is an
+  absolute raw URL because those READMEs are rendered on npm as well as GitHub,
+  where a relative path resolves against nothing.
+- **Playground screenshots** in `docs/public/brand/screenshots/` are the pair the
+  README and the [quickstart](docs/getting-started/quickstart.md) embed.
+  `pnpm docs:shots` builds the site, serves it, swipes three cards and writes the
+  light and dark files plus `fingerprint.json`; `pnpm docs:shots:check` renders
+  the page again and fails when its text or layout width has moved, which is what
+  a stale picture is. The `docs-shots` workflow runs that check weekly and on a
+  pull request that touches the playground, its theme or the capture script, and
+  keeps the fresh render as an artifact. Do not edit the PNGs by hand.
 
 ## Governance and becoming a maintainer
 

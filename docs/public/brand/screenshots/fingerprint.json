@@ -1,0 +1,19 @@
+{
+  "viewport": {
+    "width": 1280,
+    "height": 900,
+    "deviceScaleFactor": 2
+  },
+  "shots": {
+    "light": {
+      "width": 1248,
+      "height": 1644,
+      "text": "8e2767ef93e57fe3"
+    },
+    "dark": {
+      "width": 1248,
+      "height": 1644,
+      "text": "8e2767ef93e57fe3"
+    }
+  }
+}

@@ -84,6 +84,19 @@ naming every target and the pages that link it, and the run still fails, so the
 news does not stay in a log; a later run that answers everywhere closes that
 issue again.
 
+Three kinds of docs asset are committed rather than produced by the build, so a
+build finds nothing wrong with them: the brand assets under
+`docs/public/brand/` (banner pair, icons, social preview), the screenshots the
+README and the [quickstart](/getting-started/quickstart) embed, and the generated
+header at the top of every package and example README. `pnpm brand:check`,
+`pnpm docs:shots:check` and `pnpm readmes:check` are what fail when one of them
+drifts, and `pnpm brand:check` also rejects the Icons8 artwork that was replaced.
+Regenerate rather than edit: `pnpm readmes:sync` for the headers and
+`pnpm docs:shots` for the pair, which then needs committing. The `Docs
+screenshots` workflow runs the capture check weekly and on a pull request that
+touches the playground. [CONTRIBUTING.md](https://github.com/JoeyHammoth/Swipeline/blob/main/CONTRIBUTING.md)
+has the budgets and the attribution row a new icon needs.
+
 ## Good first issues
 
 | Kind | Where to start |

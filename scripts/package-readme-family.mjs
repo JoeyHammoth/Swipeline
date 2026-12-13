@@ -4,9 +4,11 @@
  * A workspace of 31 packages is one project to a reader who lands on any of
  * them from a search result, so each package README opens with the same
  * identity: the repository banner, the project name, and the four places a
- * reader goes next. The block between the markers is generated — `--write`
- * rewrites it, and `--check` fails when it is missing or stale — while the
- * prose below the `# @swipeline/…` heading stays hand-written.
+ * reader goes next. The example apps are private and never published, but a
+ * reader arrives on one from a link the same way, so their READMEs carry the
+ * same header. The block between the markers is generated — `--write` rewrites
+ * it, and `--check` fails when it is missing or stale — while the prose below
+ * the `# ` heading stays hand-written.
  *
  * The banner is referenced by its absolute raw URL rather than the relative
  * path the root README uses. A package README is rendered on npm as well as on
@@ -14,7 +16,7 @@
  * the package directory there; the guide's registry caveat (section 19.3) is
  * what that costs.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -56,21 +58,27 @@ export function withFamily(markdown) {
   return `${block}\n\n${markdown.replace(/^\uFEFF/, '')}`
 }
 
-/** Every package README under `root`, with its directory name. */
-export function packageReadmes(root) {
-  return readdirSync(join(root, 'packages'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort()
-    .map((name) => ({ name, path: join(root, 'packages', name, 'README.md') }))
-    .filter(({ path }) => {
-      try {
-        readFileSync(path)
-        return true
-      } catch {
-        return false
-      }
-    })
+/**
+ * Every package and example README under `root`, with the directory that holds
+ * it. Most examples have no README at all, so the list is whatever is there; a
+ * directory without one is not a problem to report.
+ */
+export function readmes(root) {
+  const found = []
+  for (const group of ['packages', 'examples']) {
+    let entries
+    try {
+      entries = readdirSync(join(root, group), { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const path = join(root, group, entry.name, 'README.md')
+      if (existsSync(path)) found.push({ name: entry.name, path })
+    }
+  }
+  return found.sort((a, b) => a.path.localeCompare(b.path))
 }
 
 /**
@@ -80,7 +88,7 @@ export function packageReadmes(root) {
  */
 export function familyProblems(root) {
   const problems = []
-  for (const readme of packageReadmes(root)) {
+  for (const readme of readmes(root)) {
     const markdown = readFileSync(readme.path, 'utf8')
     const where = relative(root, readme.path)
     if (!/^# /m.test(markdown)) {
@@ -102,7 +110,7 @@ function main(argv) {
   const root = new URL('..', import.meta.url).pathname
   if (argv.includes('--write')) {
     let changed = 0
-    for (const readme of packageReadmes(root)) {
+    for (const readme of readmes(root)) {
       const before = readFileSync(readme.path, 'utf8')
       const after = withFamily(before)
       if (after !== before) {
@@ -110,7 +118,7 @@ function main(argv) {
         changed += 1
       }
     }
-    console.log(`Family header written to ${changed} package README${changed === 1 ? '' : 's'}.`)
+    console.log(`Family header written to ${changed} README${changed === 1 ? '' : 's'}.`)
     const remaining = familyProblems(root)
     if (remaining.length > 0) {
       for (const problem of remaining) console.error(`- ${problem}`)
@@ -119,14 +127,16 @@ function main(argv) {
     return
   }
   const problems = familyProblems(root)
-  const count = packageReadmes(root).length
+  const count = readmes(root).length
   if (problems.length > 0) {
-    console.error(`Package README headers out of date (${problems.length} of ${count}):\n`)
+    console.error(`README headers out of date (${problems.length} of ${count}):\n`)
     for (const problem of problems) console.error(`  ✗ ${problem}`)
     process.exitCode = 1
     return
   }
-  console.log(`Package README headers OK (${count} package READMEs share the generated header).`)
+  console.log(
+    `README headers OK (${count} package and example READMEs share the generated header).`,
+  )
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -1,0 +1,84 @@
+name: Docs screenshots
+
+# The README and the quickstart embed two committed PNGs of the playground. They
+# go stale silently: the page they show changes in `docs/**`, not in the image, so
+# no build reads them and no link check notices. `pnpm docs:shots:check` renders
+# the page again and compares its text digest and layout width against
+# `docs/public/brand/screenshots/fingerprint.json`.
+#
+# Weekly, because a stale picture is not urgent; and on a pull request that
+# touches the playground or its theme, because that is the moment the pair goes
+# out of date and the person who made it is still there. `docs:build` and a
+# browser are what this costs, which is why it is not part of the `docs` job in
+# ci.yml — that job runs offline and stays fast.
+on:
+  schedule:
+    - cron: "11 6 * * 4"
+  pull_request:
+    paths: &shot-paths
+      - "docs/playground.md"
+      - "docs/.vitepress/**"
+      - "docs/public/brand/screenshots/**"
+      - "scripts/capture-docs-shots.mjs"
+      - "scripts/check-docs-shots.test.mjs"
+      - "scripts/check-brand-assets.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/docs-shots.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fresh:
+    name: Committed screenshots still match the page
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages the site imports
+        run: pnpm build
+
+      # The checker's own rules first, so a broken comparison fails in seconds
+      # rather than after a docs build and a browser run.
+      - name: Screenshot checker regression tests
+        run: pnpm docs:shots:test
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Everything the screenshot is of lives in the docs site, so the checker
+      # builds and serves it the way the capture script does. A failure names the
+      # file and the command that fixes it.
+      - name: The committed pair still shows the page
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
+        run: pnpm docs:shots:check
+
+      # The fresh render is written on failure, so the fix is a review of two
+      # pictures rather than a rerun on someone's laptop.
+      - name: Keep the fresh capture when the pair is stale
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-shots-fresh
+          path: test-results/docs-shots
+          retention-days: 7
