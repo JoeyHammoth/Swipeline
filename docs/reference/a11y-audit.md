@@ -166,7 +166,7 @@ the files the copy holds as well, and every `#fragment` — on a link into the
 archive or inside a page — against the ids of the page it lands on, so a page
 pointing at something the archive does not have, or at a heading it lost, fails
 here rather than on a reader's click. It reports the count as well
-— 75 pages, one per markdown page, on the last build — and `pnpm audit:docs
+— 76 pages, one per markdown page, on the last build — and `pnpm audit:docs
 --docs` compares that number with the manifest the build writes beside the copy,
 so a page the last archive added or dropped fails here until this page is
 updated. Each engine's docs run keeps its own report, and `pnpm audit:docs
