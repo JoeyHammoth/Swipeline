@@ -108,6 +108,8 @@
     "@changesets/cli": "^3.0.3",
     "@playwright/test": "^1.65.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@swipeline/core": "workspace:*",
+    "@swipeline/element": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",

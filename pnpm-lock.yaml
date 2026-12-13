@@ -212,6 +212,12 @@ importers:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.2
         version: 7.3.3(svelte@5.60.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1))
+      '@swipeline/core':
+        specifier: workspace:*
+        version: link:packages/core
+      '@swipeline/element':
+        specifier: workspace:*
+        version: link:packages/element
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2

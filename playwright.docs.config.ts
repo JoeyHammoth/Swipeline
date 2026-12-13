@@ -58,9 +58,15 @@ export default defineConfig({
     // The static archive check runs in this chain rather than in the tests or in
     // CI alone: it reads the copy the build just made, so a local run covers it
     // too, and a broken archive stops the server instead of being served.
+    //
+    // `pnpm build` comes first because the site imports the packages it
+    // documents: `/live-deck` mounts the real `@swipeline/element`, whose
+    // `exports` point at `dist`, so a site built from source alone fails to
+    // resolve it. Building here keeps the command self-contained in CI and on a
+    // fresh clone.
     command: built
       ? `pnpm docs:preview --host ${HOST} --port ${PORT}`
-      : `pnpm docs:build && pnpm docs:archive --fallback-head && pnpm docs:archive:check && pnpm docs:preview --host ${HOST} --port ${PORT}`,
+      : `pnpm build && pnpm docs:build && pnpm docs:archive --fallback-head && pnpm docs:archive:check && pnpm docs:preview --host ${HOST} --port ${PORT}`,
     // A deploy sets this when a tag exists, and the fallback archive means `/v0/`
     // exists on every run here, so the current site advertises it on every run too
     // rather than the nav link being tested only after a release. In the

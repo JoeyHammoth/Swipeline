@@ -66,12 +66,17 @@ const report = await assertBindingConformance(
   },
   { firstTitle: 'First card', secondTitle: 'Second card' },
 )
-// report: { binding: 'vue', checks: 7 }
+// report: { binding: 'vue', checks: 8 }
 ```
 
-Covered: render from the snapshot, a control per action, an `HTMLElement` root,
-ArrowRight advancing, `u` undoing, a polite live region, and teardown that
-detaches the root. Failures are collected into one `BindingConformanceError`.
+A binding that draws cards behind the current one passes `backingLayers`, and the
+suite then requires that many `.swl-preview` layers, each out of the accessibility
+tree and out of the tab order.
+
+Covered: render from the snapshot, a control per action, a polite live region, a
+layer behind the card that is decoration only, an `HTMLElement` root, ArrowRight
+advancing, `u` undoing, and teardown that detaches the root. Failures are
+collected into one `BindingConformanceError`.
 
 The browser run reads two more things the DOM suite cannot see: the computed
 `touch-action` of the element a finger lands on, which must be `pan-y`, and that

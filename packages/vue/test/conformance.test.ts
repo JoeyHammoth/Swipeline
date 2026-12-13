@@ -110,9 +110,9 @@ describe('SwipeDeck (Vue)', () => {
           }
         },
       },
-      { firstTitle: 'First card', secondTitle: 'Second card' },
+      { firstTitle: 'First card', secondTitle: 'Second card', backingLayers: 1 },
     )
-    expect(report).toEqual({ binding: 'vue', checks: 7 })
+    expect(report).toEqual({ binding: 'vue', checks: 8 })
   })
 
   it('renders the facts strip with locale-formatted numbers', async () => {

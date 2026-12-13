@@ -26,6 +26,7 @@ const PAGES = [
   { name: 'home', path: './' },
   { name: 'contributing', path: './contributing/' },
   { name: 'guide', path: './guides/write-an-adapter' },
+  { name: 'live deck', path: './live-deck' },
   { name: 'reference', path: './reference/api' },
   { name: 'adr', path: './adr/0017-scoped-vite-override' },
 ] as const

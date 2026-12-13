@@ -41,6 +41,6 @@ for (const name of FIXTURES) {
     })
 
     expect(pageErrors).toEqual([])
-    expect(report).toEqual({ binding: name, checks: 7 })
+    expect(report).toEqual({ binding: name, checks: 8 })
   })
 }

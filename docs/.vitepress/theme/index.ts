@@ -1,5 +1,6 @@
 import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
+import LiveDeck from './LiveDeck.vue'
 import Playground from './Playground.vue'
 import './tokens.css'
 import './custom.css'
@@ -31,6 +32,7 @@ import './custom.css'
 export default {
   extends: DefaultTheme,
   enhanceApp({ app }) {
+    app.component('LiveDeck', LiveDeck)
     app.component('Playground', Playground)
   },
 } satisfies Theme

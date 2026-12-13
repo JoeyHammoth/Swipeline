@@ -127,9 +127,9 @@ describe('SwipeDeck (Svelte)', () => {
           }
         },
       },
-      { firstTitle: 'First card', secondTitle: 'Second card' },
+      { firstTitle: 'First card', secondTitle: 'Second card', backingLayers: 1 },
     )
-    expect(report).toEqual({ binding: 'svelte', checks: 7 })
+    expect(report).toEqual({ binding: 'svelte', checks: 8 })
   })
 
   it('renders the facts strip with locale-formatted numbers', async () => {

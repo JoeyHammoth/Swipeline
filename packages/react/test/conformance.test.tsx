@@ -68,8 +68,8 @@ describe('React binding conformance', () => {
           }
         },
       },
-      { firstTitle: 'First card', secondTitle: 'Second card' },
+      { firstTitle: 'First card', secondTitle: 'Second card', backingLayers: 1 },
     )
-    expect(report).toEqual({ binding: 'react', checks: 7 })
+    expect(report).toEqual({ binding: 'react', checks: 8 })
   })
 })

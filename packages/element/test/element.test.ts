@@ -105,8 +105,8 @@ describe('swipe-deck element', () => {
           }
         },
       },
-      { firstTitle: 'First card', secondTitle: 'Second card' },
+      { firstTitle: 'First card', secondTitle: 'Second card', backingLayers: 1 },
     )
-    expect(report).toEqual({ binding: 'element', checks: 7 })
+    expect(report).toEqual({ binding: 'element', checks: 8 })
   })
 })

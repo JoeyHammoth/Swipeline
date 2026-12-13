@@ -139,6 +139,7 @@ export default defineConfig({
           { text: 'Adapters catalog', link: '/adapters/' },
           { text: 'Recipes', link: '/recipes/' },
           { text: 'Playground', link: '/playground' },
+          { text: 'Live deck', link: '/live-deck' },
           { text: 'Benchmarks', link: '/benchmarks' },
           { text: 'Landscape', link: '/landscape' },
           { text: 'Roadmap', link: '/roadmap' },

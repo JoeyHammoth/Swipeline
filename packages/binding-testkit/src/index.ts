@@ -15,6 +15,11 @@ export interface BindingConformanceOptions {
   firstTitle: string
   /** Title shown after one like, when the fixture has a second card. */
   secondTitle?: string
+  /**
+   * Cards the fixture draws behind the current one, as `.swl-preview` layers.
+   * Defaults to 0, so a binding that does not stack passes unchanged.
+   */
+  backingLayers?: number
 }
 
 export interface BindingReport {
@@ -43,6 +48,16 @@ function textOf(root: HTMLElement): string {
   return `${root.textContent ?? ''} ${shadow}`.replace(/\s+/g, ' ').trim()
 }
 
+/**
+ * What `inert` would take out of the tab order: links, form controls and
+ * anything given a non-negative `tabindex`.
+ */
+function tabbable(layer: HTMLElement): Element[] {
+  return [...layer.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(
+    (node) => (node as HTMLElement).tabIndex >= 0,
+  )
+}
+
 function press(root: HTMLElement, key: string): void {
   const target = root.shadowRoot?.activeElement ?? root
   target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }))
@@ -50,9 +65,10 @@ function press(root: HTMLElement, key: string): void {
 
 /**
  * The checks every binding must pass: render from a snapshot, a button per
- * action, keyboard and undo, a polite live region, and clean teardown. The
- * fixture owns mounting; this suite owns the assertions, so React, the Web
- * Component and future bindings run the same expectations.
+ * action, keyboard and undo, a polite live region, decoration-only layers behind
+ * the card, and clean teardown. The fixture owns mounting; this suite owns the
+ * assertions, so React, the Web Component and future bindings run the same
+ * expectations.
  */
 export async function assertBindingConformance(
   fixture: BindingFixture,
@@ -81,6 +97,26 @@ export async function assertBindingConformance(
     checks += 1
     if (!searchRoot.querySelector('[aria-live="polite"]')) {
       failures.push('has no polite live region')
+    }
+
+    // A layer behind the current card is drawn, not read: a screen reader must
+    // not announce two cards, and Tab must not land on a card that a swipe does
+    // not act on. `aria-hidden` hides a layer, `inert` also takes its links and
+    // buttons out of the tab order, and a layer with neither fails both.
+    checks += 1
+    const layers = searchRoot.querySelectorAll<HTMLElement>('.swl-preview')
+    const wanted = options.backingLayers ?? 0
+    if (layers.length < wanted) {
+      failures.push(`drew ${layers.length} layers behind the card, expected ${wanted}`)
+    }
+    for (const layer of layers) {
+      const inert = layer.hasAttribute('inert') || (layer as { inert?: boolean }).inert === true
+      if (!inert && layer.getAttribute('aria-hidden') !== 'true') {
+        failures.push('a layer behind the card is still in the accessibility tree')
+      }
+      if (!inert && tabbable(layer).length > 0) {
+        failures.push('a layer behind the card can still take focus')
+      }
     }
 
     checks += 1

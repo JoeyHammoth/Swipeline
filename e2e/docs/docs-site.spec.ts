@@ -100,6 +100,25 @@ test('the appearance switch survives a reload', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('the live deck mounts the element and advances', async ({ page }) => {
+  const errors = trackErrors(page)
+  await page.goto('./live-deck')
+
+  // The page creates the Web Component in `onMounted` rather than in Markdown, so
+  // a card here is what proves hydration ran and the store was wired: a page that
+  // server-rendered fine but never mounted shows an empty panel.
+  const card = page.locator('.swl-card').first()
+  await expect(card).toContainText('Dune')
+  // `stack="3"` on the page: the layers behind the card, drawn as decoration.
+  await expect(page.locator('.swl-preview')).toHaveCount(3)
+
+  await page.getByRole('button', { name: /^Like/ }).click()
+  await expect(card).toContainText('The Left Hand of Darkness')
+  await expect(page.locator('.swl-preview')).toHaveCount(3)
+
+  expect(errors).toEqual([])
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

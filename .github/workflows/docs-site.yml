@@ -72,6 +72,13 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # `/live-deck` mounts the real `@swipeline/element`, whose `exports` point at
+      # `dist`, so the packages are built before the site. The suite's own server
+      # rebuilds them, but a failure here names the cause instead of the first
+      # unresolved import in a VitePress build.
+      - name: Build the packages the site imports
+        run: pnpm build
+
       - name: Install Chromium and WebKit
         run: pnpm exec playwright install --with-deps chromium webkit
 

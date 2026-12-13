@@ -12,11 +12,11 @@ test results in this repository, not intentions.
 | React Native / Expo | `@swipeline/react-native` | Official — both platforms on a device runtime | [`packages/react-native/test/swipe-deck.test.tsx`](https://github.com/JoeyHammoth/Swipeline/blob/main/packages/react-native/test/swipe-deck.test.tsx) (mocked React Native surface) | Android emulator and iOS simulator, weekly |
 | Solid, Angular | — | Planned | — | — |
 
-Every binding passes the same seven behaviours through `assertBindingConformance`:
-the first card renders from the snapshot, there is at least one control per
-action, the root is an `HTMLElement`, ArrowRight advances, `u` undoes, a polite
-live region exists, and `destroy` detaches the root. A failing binding
-reports every failure in one `BindingConformanceError`.
+Every binding passes the same eight behaviours through `assertBindingConformance`:
+the first card renders from the snapshot, at least one control per action, a
+polite live region, a layer behind the card that is decoration only, the root is
+an `HTMLElement`, ArrowRight advances, `u` undoes, and `destroy` detaches the
+root. A failing binding reports every failure in one `BindingConformanceError`.
 
 ## How the browser run works
 
@@ -24,7 +24,7 @@ reports every failure in one `BindingConformanceError`.
 binding (`/react.html`, `/element.html`, `/vue.html`, `/svelte.html`). Each page mounts its
 binding and exposes
 `window.__swipelineConformance`, and `e2e/binding-conformance.spec.ts` calls it in
-Chromium and in WebKit, asserting `{ binding, checks: 7 }` and that the page threw
+Chromium and in WebKit, asserting `{ binding, checks: 8 }` and that the page threw
 nothing.
 Before the suite tears its deck down the same test reads the computed
 `touch-action` of the element a finger lands on, which jsdom cannot compute: a
@@ -45,12 +45,13 @@ lockfile, plus nightly and on demand. The jsdom suites run in `ci.yml` on every 
 - **Full WCAG coverage.** axe runs with the `wcag2a` and `wcag2aa` tags on every
   fixture page, and the five example decks are scanned nightly. AAA rules and
   real assistive-technology passes are not covered.
-- **Stacked previews.** Every binding renders the cards behind the current one,
-  but the conformance suite's seven checks do not look at the stack, so a
-  binding could regress its depth and still pass. React and the Web Component
-  ship the default look; Vue and Svelte render the layer markup and leave
-  styling to the app's stylesheet, and React Native positions layers with its
-  own transform styles.
+- **How a stacked layer looks.** The suite checks that a layer behind the card
+  is decoration — out of the accessibility tree and out of the tab order — and a
+  fixture that draws one says how many with `backingLayers`, so a binding that
+  stops rendering the stack fails. It does not check the drawing itself: offset
+  and scale are CSS (React and the Web Component ship a default, Vue and Svelte
+  leave styling to the app's stylesheet), and React Native positions layers with
+  its own transform styles. A stack can pass while looking wrong.
 - **Hydration equality beyond React.** `/ssr.html` hydrates server markup in
   Chromium and fails on a React mismatch report or page error. That is React's
   own comparison, not a node-by-node diff, and no other binding has a

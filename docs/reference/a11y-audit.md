@@ -10,7 +10,7 @@ This page records results from a run, not intentions.
 | Binding fixture pages (`/react.html`, `/element.html`, `/vue.html`, `/svelte.html`, `/ssr.html`) | Yes | axe + the audit suite + binding conformance; `/ssr.html` also hydrates server-rendered markup | Not done |
 | Card templates (`text`, `media`, `facts`) as rendered by the bindings | Yes, through the fixtures | axe + conformance | Not done |
 | Example apps (`books-react`, `recipes-react`, `movies-tmdb`, `papers-html`, `breweries-html`) | Yes, nightly | axe via `pnpm e2e:examples` | Not done |
-| Docs site (`pnpm e2e:docs`) | Yes, on every push that touches it | axe + the docs suite in Chromium and WebKit: pages, the search dialog with results, the playground after a swipe, the phone menu, forced colours and reduced motion | Not done |
+| Docs site (`pnpm e2e:docs`) | Yes, on every push that touches it | axe + the docs suite in Chromium and WebKit: pages, the live deck, the search dialog with results, the playground after a swipe, the phone menu, forced colours and reduced motion | Not done |
 | React Native (`examples/books-expo`) | Android and iOS, weekly | launches, reports its like, and labelled controls in the accessibility tree on both platforms (`android.yml`, `ios.yml`); no axe | Not done |
 
 ## Automated results
@@ -46,7 +46,7 @@ dropped tag or a skipped test fails the job until this page is updated.
   consumer-side stylesheet used for the other bindings sets 44 px.
 - **Reduced motion.** A key press still advances the deck with
   `prefers-reduced-motion: reduce` emulated.
-- **Binding conformance.** 7/7 checks per binding in the same run.
+- **Binding conformance.** 8/8 checks per binding in the same run.
 - **Touch.** `e2e/touch-gestures.spec.ts` injects finger touches through
   Chromium's DevTools protocol with touch emulation on, so the browser generates
   touch `pointerdown`/`pointermove` events rather than a mouse standing in for a
@@ -136,12 +136,13 @@ rather than the CSS stand-in, and every screen reader in the checklist below.
 `pnpm e2e:docs` builds the site, serves it at its deploy base and drives it in
 Chromium and, when WebKit's browser is installed, in WebKit — CI installs it, so
 there it is both engines. The same run builds the archived `/v0/` copy the way a
-deploy does. It scans the home page, a guide, a reference page and an ADR in light
+deploy does. It scans the home page, a guide, a reference page, an ADR and the
+[live deck](/live-deck) — the real `<swipe-deck>` mounted by the page — in light
 and dark; the search dialog with results, before and after the selection moves
 and after the query changes; the playground after a swipe, where the taste bars
 and the "why this card" line first exist, and again with every card swiped, where
 only the empty card and disabled exports are left; and the open phone menu. The
-suite is 39 tests in the docs suite and none of them skip: `docs:archive` copies a
+suite is 43 tests in the docs suite and none of them skip: `docs:archive` copies a
 `/v0/` build into the site before it is served — from the newest `v0.*` tag, or
 from the last commit while there is no tag — and the archive specs check that the
 archived pages say they are frozen, name the branch they were built from, load the

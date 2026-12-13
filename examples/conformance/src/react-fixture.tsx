@@ -43,6 +43,6 @@ window.__swipelineConformance = async () => {
         }
       },
     },
-    { firstTitle: 'First card', secondTitle: 'Second card' },
+    { firstTitle: 'First card', secondTitle: 'Second card', backingLayers: 1 },
   )
 }

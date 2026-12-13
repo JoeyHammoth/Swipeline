@@ -24,9 +24,9 @@ const report = await assertBindingConformance(
 )
 ```
 
-Checks: first card renders, at least one control per action, a polite live
-region exists, ArrowRight advances, `u` undoes, the root receives pointer
-gestures, and destroy detaches the root.
+Checks: the first card renders, at least one control per action, a polite live
+region exists, a layer behind the card is decoration only, the root is an
+`HTMLElement`, ArrowRight advances, `u` undoes, and destroy detaches the root.
 
 The suite is DOM-based, so it runs in jsdom today and can be wrapped by a
 Playwright fixture without changing the assertions. Failures are collected into
