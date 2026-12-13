@@ -7,10 +7,8 @@
   padding: var(--swl-space-4, 16px);
 }
 
-/* The stage stacks the cards behind the current one without taking them out of
-   the deck's height: previews are absolutely positioned, so a long card behind
-   cannot push the action buttons below the fold. The padding matches the
-   deepest offset so the last sliver stays above the buttons. */
+/* Previews are absolute, so a tall card behind cannot push the buttons below
+   the fold; the padding keeps the deepest sliver above them. */
 .swl-stage {
   position: relative;
   padding-bottom: calc(var(--swl-behind, 0) * var(--swl-stack-offset, 10px));
@@ -25,9 +23,7 @@
   touch-action: pan-y;
 }
 
-/* Depth 1 sits just under the current card, depth 2 under that. `--swl-depth`
-   is written per layer and `--swl-stack-offset` / `--swl-stack-scale` are theme
-   tokens, so a brand can make the stack subtler without touching markup. */
+/* `--swl-depth` is written per layer; the offset and scale are theme tokens. */
 .swl-preview {
   position: absolute;
   inset-inline: 0;
