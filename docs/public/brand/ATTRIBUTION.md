@@ -8,6 +8,7 @@
 | `social-preview.svg` | Authored for Swipeline | Apache-2.0 (same as the project) |
 | `social-preview.png` | Rendered from `social-preview.svg` | Apache-2.0 (same as the project) |
 | `screenshots/playground-light.png`, `screenshots/playground-dark.png` | Captured from `docs/playground.md` by `pnpm docs:shots` | Apache-2.0 (same as the project) |
+| `screenshots/live-deck-light.png`, `screenshots/live-deck-dark.png` | Captured from `docs/live-deck.md` by `pnpm docs:shots` | Apache-2.0 (same as the project) |
 | `icons/blocks.svg` | Derived from Lucide `blocks` | ISC |
 | `icons/shield-check.svg` | Derived from Lucide `shield-check` | ISC |
 | `icons/plug.svg` | Derived from Lucide `plug` | ISC |

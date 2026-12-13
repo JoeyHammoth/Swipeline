@@ -6,6 +6,12 @@ cards sit behind the current one. Nothing below is a mock-up of the component.
 
 <LiveDeck />
 
+<img class="swl-shot swl-shot-light" src="/brand/screenshots/live-deck-light.png" alt="The live deck: a book card with three layers stacked behind it, the four action buttons below, and a light panel around them">
+<img class="swl-shot swl-shot-dark" src="/brand/screenshots/live-deck-dark.png" alt="The same live deck on the dark page background">
+
+The picture and the deck above are the same element: `pnpm docs:shots` renders
+this page, waits for the component to mount, and commits the result.
+
 ## What to try
 
 - Swipe a card with the pointer, or press `←`, `→`, `↑` and `↓` for dislike,

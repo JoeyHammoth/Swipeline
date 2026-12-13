@@ -1,26 +1,29 @@
 /**
- * Captures the screenshots the README and the quickstart embed, and checks that
- * the committed pair still shows the page.
+ * Captures the screenshots the README, the quickstart and the live-deck page
+ * embed, and checks that the committed pairs still show those pages.
  *
  * A screenshot of a page this repository builds is only worth committing if it
- * can be taken again: this builds the docs site, serves the build, drives the
- * playground through three swipes so the state a reader is promised is the state
- * in the picture (a card, the four actions, taste bars, the "why this card" line),
- * and writes the light and dark variants to `docs/public/brand/screenshots/` at a
- * fixed viewport and device scale factor. The files are committed, so the docs
- * build and the README never depend on a capture at view time.
+ * can be taken again: this builds the docs site, serves the build, drives each
+ * page into the state the picture promises, and writes the light and dark
+ * variants to `docs/public/brand/screenshots/` at a fixed viewport and device
+ * scale factor. The playground is driven through three swipes so the state a
+ * reader is promised is the state in the picture (a card, the four actions,
+ * taste bars, the "why this card" line); the live deck waits for the Web
+ * Component to mount, because the page creates it in the browser. The files are
+ * committed, so the docs build and the README never depend on a capture at view
+ * time.
  *
- * Next to them it writes `fingerprint.json`: the digest of the playground's text
- * and the pixel size of each file. A picture goes stale when the page it shows
+ * Next to them it writes `fingerprint.json`: the digest of each page's text and
+ * the pixel size of each file. A picture goes stale when the page it shows
  * changes, and nothing else in the repository can see that — a renamed button or
- * a rewritten line edits `docs/playground.md`, not the PNG. `--check` renders the
- * page again and compares, so the weekly workflow, or a pull request that touches
- * the playground, fails instead of shipping a picture of an older page.
+ * a rewritten line edits `docs/live-deck.md`, not the PNG. `--check` renders the
+ * pages again and compares, so the weekly workflow, or a pull request that
+ * touches a page, fails instead of shipping a picture of an older page.
  *
  * The comparison deliberately leaves height out. Text metrics differ between the
  * machine the pair was captured on and a CI runner, so a height comparison would
- * fail on font rendering rather than on a stale screenshot; the width is a layout
- * value, and the text digest is what a copy change moves.
+ * fail on font rendering rather than on a stale screenshot; the width is a
+ * layout value, and the text digest is what a copy change moves.
  *
  * Usage: `pnpm docs:shots` to capture, `pnpm docs:shots:check` to verify (add
  * `--skip-build` to reuse the last build, and `--port 4174` when 4173 is taken).
@@ -42,6 +45,50 @@ export const OUT_DIR = join(ROOT, 'docs/public/brand/screenshots')
 export const CHECK_DIR = join(ROOT, 'test-results/docs-shots')
 export const FINGERPRINT = 'fingerprint.json'
 export const SCHEMES = ['light', 'dark']
+
+/**
+ * The pages that ship a committed picture. `prepare` is what makes the picture
+ * show the state the page's prose promises rather than an empty first frame.
+ */
+export const TARGETS = [
+  {
+    /** Used in the file name: `playground-light.png`. */
+    name: 'playground',
+    /** The markdown page the picture belongs to, named when it goes stale. */
+    page: 'docs/playground.md',
+    /** The pages that show the picture; the quickstart rather than the page itself. */
+    embeds: ['docs/getting-started/quickstart.md'],
+    route: '/playground',
+    /** The element the picture is of; its text is what the digest hashes. */
+    selector: '.swl-playground',
+    async prepare(page) {
+      // Three swipes: the taste panel, the next-card line and the "why this card"
+      // sentence only exist once the session has a history.
+      await page.getByRole('button', { name: 'Superlike', exact: true }).click()
+      await page.getByRole('button', { name: 'Like', exact: true }).click()
+      await page.getByRole('button', { name: 'Like', exact: true }).click()
+      await page.locator('.swl-taste li').first().waitFor()
+      // Let the bar transitions settle; a mid-animation bar reads as a bug.
+      await page.waitForTimeout(600)
+    },
+  },
+  {
+    name: 'live-deck',
+    page: 'docs/live-deck.md',
+    embeds: ['docs/live-deck.md'],
+    route: '/live-deck',
+    selector: '.live-deck',
+    async prepare(page) {
+      // The page mounts the Web Component in `onMounted`, so the first card is
+      // what says the store and the element are wired; a screenshot taken before
+      // it appears would show an empty panel.
+      await page.locator('.swl-card').first().waitFor()
+      // The stack draws behind the card and settles after the first frame.
+      await page.waitForTimeout(300)
+    },
+  },
+]
+
 /** GitHub renders the README image at 720 px; 2× keeps the text sharp there. */
 const DEVICE_SCALE = 2
 const VIEWPORT = { width: 1280, height: 900 }
@@ -55,32 +102,35 @@ const BASE = `http://localhost:${PORT}/Swipeline`
 
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || 'chrome'
 
-/** The playground's text, folded to a digest: a copy edit changes the picture. */
+/** A page's text, folded to a digest: a copy edit changes the picture. */
 export function textDigest(text) {
   return createHash('sha256').update(text.replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 16)
 }
 
 /**
- * What a capture recorded, so a later run can tell whether the committed picture
- * still shows the page.
+ * What a capture recorded, per page and per scheme, so a later run can tell
+ * whether the committed pictures still show the pages.
  */
-export function fingerprintOf(shots) {
+export function fingerprintOf(captures) {
   const fingerprint = { viewport: { ...VIEWPORT, deviceScaleFactor: DEVICE_SCALE }, shots: {} }
-  for (const scheme of SCHEMES) {
-    const shot = shots[scheme]
-    fingerprint.shots[scheme] = {
-      width: shot.width,
-      height: shot.height,
-      text: textDigest(shot.text),
+  for (const target of TARGETS) {
+    fingerprint.shots[target.name] = {}
+    for (const scheme of SCHEMES) {
+      const shot = captures[scheme][target.name]
+      fingerprint.shots[target.name][scheme] = {
+        width: shot.width,
+        height: shot.height,
+        text: textDigest(shot.text),
+      }
     }
   }
   return fingerprint
 }
 
 /**
- * Problems with the committed pair, each naming the file and what to do. With
- * `live` — what a fresh render measured — the page's current text and width are
- * compared against the capture; without it, the files and the fingerprint are
+ * Problems with the committed pictures, each naming the file and what to do.
+ * With `live` — what a fresh render measured — each page's current text and width
+ * are compared against its capture; without it, the files and the fingerprint are
  * only checked against each other, which is what an offline run can do.
  */
 export function shotProblems(root, live) {
@@ -88,29 +138,30 @@ export function shotProblems(root, live) {
   const dir = join(root, 'docs/public/brand/screenshots')
   const sizes = {}
 
-  for (const scheme of SCHEMES) {
-    const file = join(dir, `playground-${scheme}.png`)
-    if (!existsSync(file)) {
-      problems.push(`${relative(root, file)}: missing; run \`pnpm docs:shots\``)
-      continue
+  for (const target of TARGETS) {
+    sizes[target.name] = {}
+    for (const scheme of SCHEMES) {
+      const file = join(dir, `${target.name}-${scheme}.png`)
+      if (!existsSync(file)) {
+        problems.push(`${relative(root, file)}: missing; run \`pnpm docs:shots\``)
+        continue
+      }
+      const bytes = readFileSync(file)
+      sizes[target.name][scheme] = pngSize(bytes)
+      if (bytes.length > BUDGET_BYTES) {
+        problems.push(
+          `${relative(root, file)}: ${Math.round(bytes.length / 1024)} KB, over the ${BUDGET_BYTES / 1024} KB budget`,
+        )
+      }
     }
-    const bytes = readFileSync(file)
-    sizes[scheme] = pngSize(bytes)
-    if (bytes.length > BUDGET_BYTES) {
+
+    const light = sizes[target.name].light
+    const dark = sizes[target.name].dark
+    if (light && dark && (light.width !== dark.width || light.height !== dark.height)) {
       problems.push(
-        `${relative(root, file)}: ${Math.round(bytes.length / 1024)} KB, over the ${BUDGET_BYTES / 1024} KB budget`,
+        `${relative(root, join(dir, `${target.name}-*.png`))}: the two schemes are different sizes (${light.width}×${light.height} vs ${dark.width}×${dark.height})`,
       )
     }
-  }
-
-  if (
-    sizes.light &&
-    sizes.dark &&
-    (sizes.light.width !== sizes.dark.width || sizes.light.height !== sizes.dark.height)
-  ) {
-    problems.push(
-      `${relative(root, join(dir, 'playground-*.png'))}: the two schemes are different sizes (${sizes.light.width}×${sizes.light.height} vs ${sizes.dark.width}×${sizes.dark.height})`,
-    )
   }
 
   const fingerprintFile = join(dir, FINGERPRINT)
@@ -125,28 +176,32 @@ export function shotProblems(root, live) {
     }
   }
 
-  for (const scheme of SCHEMES) {
-    const recorded = fingerprint?.shots?.[scheme]
-    if (fingerprint && !recorded) {
-      problems.push(`${relative(root, fingerprintFile)}: no record for the ${scheme} shot`)
-      continue
-    }
-    const size = sizes[scheme]
-    if (recorded && size && (recorded.width !== size.width || recorded.height !== size.height)) {
-      problems.push(
-        `${relative(root, fingerprintFile)}: records a ${recorded.width}×${recorded.height} ${scheme} shot, but the PNG is ${size.width}×${size.height}`,
-      )
-    }
-    if (!recorded || !live) continue
-    if (recorded.text !== textDigest(live[scheme].text)) {
-      problems.push(
-        `docs/playground.md: the playground's text changed since the ${scheme} shot was taken; run \`pnpm docs:shots\` and commit the pair`,
-      )
-    }
-    if (size && live[scheme].width !== size.width) {
-      problems.push(
-        `docs/playground.md: the playground is ${live[scheme].width} px wide now and the ${scheme} shot is ${size.width}; run \`pnpm docs:shots\``,
-      )
+  for (const target of TARGETS) {
+    for (const scheme of SCHEMES) {
+      const recorded = fingerprint?.shots?.[target.name]?.[scheme]
+      if (fingerprint && !recorded) {
+        problems.push(
+          `${relative(root, fingerprintFile)}: no record for the ${target.name} ${scheme} shot`,
+        )
+        continue
+      }
+      const size = sizes[target.name][scheme]
+      if (recorded && size && (recorded.width !== size.width || recorded.height !== size.height)) {
+        problems.push(
+          `${relative(root, fingerprintFile)}: records a ${recorded.width}×${recorded.height} ${target.name} ${scheme} shot, but the PNG is ${size.width}×${size.height}`,
+        )
+      }
+      if (!recorded || !live) continue
+      if (recorded.text !== textDigest(live[scheme][target.name].text)) {
+        problems.push(
+          `${target.page}: the page's text changed since the ${scheme} shot was taken; run \`pnpm docs:shots\` and commit the pair`,
+        )
+      }
+      if (size && live[scheme][target.name].width !== size.width) {
+        problems.push(
+          `${target.page}: the page is ${live[scheme][target.name].width} px wide now and the ${scheme} shot is ${size.width}; run \`pnpm docs:shots\``,
+        )
+      }
     }
   }
 
@@ -177,7 +232,7 @@ async function waitForServer(url, timeoutMs = 60_000) {
   throw new Error(`${url} did not answer within ${timeoutMs / 1000}s`)
 }
 
-/** The playground after three swipes, as a PNG and as the text it shows. */
+/** Every target page in one scheme, each as a PNG and as the text it shows. */
 async function render(browser, scheme) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
@@ -185,27 +240,21 @@ async function render(browser, scheme) {
     colorScheme: scheme,
   })
   const page = await context.newPage()
-  await page.goto(`${BASE}/playground`, { waitUntil: 'domcontentloaded' })
-  await page.locator('.swl-playground').waitFor()
+  const shots = {}
+  for (const target of TARGETS) {
+    await page.goto(`${BASE}${target.route}`, { waitUntil: 'domcontentloaded' })
+    await page.locator(target.selector).waitFor()
+    await target.prepare(page)
 
-  // Three swipes: the taste panel, the next-card line and the "why this card"
-  // sentence only exist once the session has a history.
-  await page.getByRole('button', { name: 'Superlike', exact: true }).click()
-  await page.getByRole('button', { name: 'Like', exact: true }).click()
-  await page.getByRole('button', { name: 'Like', exact: true }).click()
-  await page.locator('.swl-taste li').first().waitFor()
-  // Let the bar transitions settle; a mid-animation bar reads as a bug.
-  await page.waitForTimeout(600)
-
-  // `textContent`, not `innerText`: the digest must not depend on how a font
-  // wraps the text, because the pair is captured on one machine and checked on
-  // another.
-  const text = await page.locator('.swl-playground').textContent()
-  const png = await page.locator('.swl-playground').screenshot()
+    // `textContent`, not `innerText`: the digest must not depend on how a font
+    // wraps the text, because the pair is captured on one machine and checked on
+    // another.
+    const text = await page.locator(target.selector).textContent()
+    const png = await page.locator(target.selector).screenshot()
+    shots[target.name] = { png, text, ...pngSize(png) }
+  }
   await context.close()
-
-  const { width, height } = pngSize(png)
-  return { scheme, png, text, width, height }
+  return { scheme, shots }
 }
 
 async function main() {
@@ -219,12 +268,15 @@ async function main() {
     cwd: ROOT,
     stdio: 'ignore',
   })
-  const shots = {}
+  const captures = {}
   try {
-    await waitForServer(`${BASE}/playground`)
+    await waitForServer(`${BASE}${TARGETS[0].route}`)
     const browser = await chromium.launch({ channel: CHANNEL })
     try {
-      for (const scheme of SCHEMES) shots[scheme] = await render(browser, scheme)
+      for (const scheme of SCHEMES) {
+        const { shots } = await render(browser, scheme)
+        captures[scheme] = shots
+      }
     } finally {
       await browser.close()
     }
@@ -233,32 +285,39 @@ async function main() {
   }
 
   for (const scheme of SCHEMES) {
-    const shot = shots[scheme]
-    const file = join(outDir, `playground-${scheme}.png`)
-    writeFileSync(file, shot.png)
-    const kb = Math.round(statSync(file).size / 1024)
-    console.log(`${scheme}: ${shot.width}×${shot.height} px, ${kb} KB -> ${relative(ROOT, file)}`)
-    if (statSync(file).size > BUDGET_BYTES) {
-      throw new Error(
-        `playground-${scheme}.png is ${kb} KB, over the ${BUDGET_BYTES / 1024} KB budget; lower DEVICE_SCALE`,
+    for (const target of TARGETS) {
+      const shot = captures[scheme][target.name]
+      const file = join(outDir, `${target.name}-${scheme}.png`)
+      writeFileSync(file, shot.png)
+      const kb = Math.round(statSync(file).size / 1024)
+      console.log(
+        `${target.name} ${scheme}: ${shot.width}×${shot.height} px, ${kb} KB -> ${relative(ROOT, file)}`,
       )
+      if (statSync(file).size > BUDGET_BYTES) {
+        throw new Error(
+          `${target.name}-${scheme}.png is ${kb} KB, over the ${BUDGET_BYTES / 1024} KB budget; lower DEVICE_SCALE`,
+        )
+      }
     }
   }
 
   if (!check) {
-    writeFileSync(join(OUT_DIR, FINGERPRINT), `${JSON.stringify(fingerprintOf(shots), null, 2)}\n`)
-    console.log('Screenshots written. The README and the quickstart embed them directly.')
+    writeFileSync(
+      join(OUT_DIR, FINGERPRINT),
+      `${JSON.stringify(fingerprintOf(captures), null, 2)}\n`,
+    )
+    console.log('Screenshots written. The README and the pages embed them directly.')
     return
   }
 
-  const problems = shotProblems(ROOT, shots)
+  const problems = shotProblems(ROOT, captures)
   if (problems.length > 0) {
-    console.error(`The committed screenshots no longer match the page (${problems.length}):\n`)
+    console.error(`The committed screenshots no longer match the pages (${problems.length}):\n`)
     for (const problem of problems) console.error(`  ✗ ${problem}`)
-    console.error(`\nWhat the page looks like now is in ${relative(ROOT, CHECK_DIR)}.`)
+    console.error(`\nWhat the pages look like now is in ${relative(ROOT, CHECK_DIR)}.`)
     process.exit(1)
   }
-  console.log('Committed screenshots still match the page.')
+  console.log('Committed screenshots still match the pages.')
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

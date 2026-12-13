@@ -17,6 +17,7 @@ on:
   pull_request:
     paths: &shot-paths
       - "docs/playground.md"
+      - "docs/live-deck.md"
       - "docs/.vitepress/**"
       - "docs/public/brand/screenshots/**"
       - "scripts/capture-docs-shots.mjs"

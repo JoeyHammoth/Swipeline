@@ -5,15 +5,29 @@
     "deviceScaleFactor": 2
   },
   "shots": {
-    "light": {
-      "width": 1248,
-      "height": 1644,
-      "text": "8e2767ef93e57fe3"
+    "playground": {
+      "light": {
+        "width": 1248,
+        "height": 1644,
+        "text": "8e2767ef93e57fe3"
+      },
+      "dark": {
+        "width": 1248,
+        "height": 1644,
+        "text": "8e2767ef93e57fe3"
+      }
     },
-    "dark": {
-      "width": 1248,
-      "height": 1644,
-      "text": "8e2767ef93e57fe3"
+    "live-deck": {
+      "light": {
+        "width": 1248,
+        "height": 698,
+        "text": "e3b0c44298fc1c14"
+      },
+      "dark": {
+        "width": 1248,
+        "height": 698,
+        "text": "e3b0c44298fc1c14"
+      }
     }
   }
 }

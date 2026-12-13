@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -10,6 +10,7 @@ import {
   OUT_DIR,
   SCHEMES,
   shotProblems,
+  TARGETS,
   textDigest,
 } from './capture-docs-shots.mjs'
 
@@ -37,29 +38,66 @@ function fixture(files) {
   return root
 }
 
-/** A committed pair and its fingerprint: what `pnpm docs:shots` leaves behind. */
-function captured(width = 1248, height = 1644, text = TEXT) {
-  const shots = {}
-  for (const scheme of SCHEMES) shots[scheme] = { width, height, text }
-  return fixture({
-    [`${BRAND}/playground-light.png`]: png(width, height),
-    [`${BRAND}/playground-dark.png`]: png(width, height),
-    [`${BRAND}/${FINGERPRINT}`]: `${JSON.stringify(fingerprintOf(shots), null, 2)}\n`,
-  })
+/** What a capture measured, in the shape `fingerprintOf` and `shotProblems` read. */
+function measured({ width = 1248, height = 1644, text = TEXT } = {}) {
+  const captures = {}
+  for (const scheme of SCHEMES) {
+    captures[scheme] = {}
+    for (const target of TARGETS) {
+      captures[scheme][target.name] = { width, height, text }
+    }
+  }
+  return captures
 }
 
-function live(width = 1248, text = TEXT) {
-  const shots = {}
-  for (const scheme of SCHEMES) shots[scheme] = { width, text }
-  return shots
+/** A committed set of pictures and its fingerprint: what `pnpm docs:shots` leaves behind. */
+function captured(options) {
+  const captures = measured(options)
+  const files = {}
+  for (const scheme of SCHEMES) {
+    for (const target of TARGETS) {
+      const { width, height } = captures[scheme][target.name]
+      files[`${BRAND}/${target.name}-${scheme}.png`] = png(width, height)
+    }
+  }
+  files[`${BRAND}/${FINGERPRINT}`] = `${JSON.stringify(fingerprintOf(captures), null, 2)}\n`
+  return fixture(files)
 }
 
-test('the fingerprint records both schemes with their size and a text digest', () => {
-  const fingerprint = fingerprintOf(live(1248))
-  assert.deepEqual(Object.keys(fingerprint.shots), ['light', 'dark'])
-  assert.equal(fingerprint.shots.light.width, 1248)
-  assert.equal(fingerprint.shots.light.text, textDigest(TEXT))
+test('the fingerprint records every page and scheme with a size and a text digest', () => {
+  const fingerprint = fingerprintOf(measured({ width: 1248 }))
+  assert.deepEqual(
+    Object.keys(fingerprint.shots),
+    TARGETS.map((target) => target.name),
+  )
+  for (const target of TARGETS) {
+    assert.deepEqual(Object.keys(fingerprint.shots[target.name]), ['light', 'dark'])
+    assert.equal(fingerprint.shots[target.name].light.width, 1248)
+    assert.equal(fingerprint.shots[target.name].light.text, textDigest(TEXT))
+  }
   assert.equal(fingerprint.viewport.deviceScaleFactor, 2)
+})
+
+test('every captured page embeds both of its files, so a picture cannot land unused', () => {
+  for (const target of TARGETS) {
+    assert.ok(target.embeds.length > 0, `${target.name} names no page that shows it`)
+    const pages = target.embeds.map((path) => readFileSync(join(path), 'utf8')).join('\n')
+    for (const scheme of SCHEMES) {
+      assert.match(
+        pages,
+        new RegExp(`/brand/screenshots/${target.name}-${scheme}\\.png`),
+        `${target.embeds.join(', ')} does not embed ${target.name}-${scheme}.png`,
+      )
+    }
+  }
+})
+
+test('each target is a page of its own, not the same route twice', () => {
+  const routes = TARGETS.map((target) => target.route)
+  assert.deepEqual(routes, [...new Set(routes)])
+  const names = TARGETS.map((target) => target.name)
+  assert.deepEqual(names, [...new Set(names)])
+  for (const target of TARGETS) assert.ok(target.page.startsWith('docs/'), target.page)
 })
 
 test('the digest folds whitespace, so re-wrapping a block is not a new picture', () => {
@@ -68,10 +106,10 @@ test('the digest folds whitespace, so re-wrapping a block is not a new picture',
   assert.equal(textDigest(TEXT).length, 16)
 })
 
-test('a committed pair that matches the page has no problems', () => {
+test('a committed set that matches the pages has no problems', () => {
   const root = captured()
   try {
-    assert.deepEqual(shotProblems(root, live()), [])
+    assert.deepEqual(shotProblems(root, measured()), [])
     // Offline — no fresh render — the files still have to agree with the record.
     assert.deepEqual(shotProblems(root), [])
   } finally {
@@ -82,10 +120,10 @@ test('a committed pair that matches the page has no problems', () => {
 test('a missing screenshot is reported with the command that writes it', () => {
   const root = captured()
   try {
-    rmSync(join(root, BRAND, 'playground-dark.png'))
+    rmSync(join(root, BRAND, 'live-deck-dark.png'))
     const problems = shotProblems(root).join('\n')
-    assert.match(problems, /playground-dark\.png: missing; run `pnpm docs:shots`/)
-    assert.doesNotMatch(problems, /playground-light/)
+    assert.match(problems, /live-deck-dark\.png: missing; run `pnpm docs:shots`/)
+    assert.doesNotMatch(problems, /live-deck-light\.png: missing/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -103,6 +141,19 @@ test('a missing or unreadable fingerprint is a problem, not a pass', () => {
   }
 })
 
+test('a fingerprint without a record for a page is a problem', () => {
+  const root = captured()
+  try {
+    const path = join(root, BRAND, FINGERPRINT)
+    const fingerprint = JSON.parse(readFileSync(path, 'utf8'))
+    delete fingerprint.shots['live-deck']
+    writeFileSync(path, JSON.stringify(fingerprint))
+    assert.match(shotProblems(root).join('\n'), /no record for the live-deck light shot/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('a capture over the budget is a problem, not a warning', () => {
   const root = captured()
   try {
@@ -113,10 +164,10 @@ test('a capture over the budget is a problem, not a warning', () => {
   }
 })
 
-test('the two schemes must be one size', () => {
+test('the two schemes of one page must be one size', () => {
   const root = captured()
   try {
-    writeFileSync(join(root, BRAND, 'playground-dark.png'), png(1248, 1600))
+    writeFileSync(join(root, BRAND, 'live-deck-dark.png'), png(1248, 1600))
     assert.match(
       shotProblems(root).join('\n'),
       /the two schemes are different sizes \(1248×1644 vs 1248×1600\)/,
@@ -129,25 +180,30 @@ test('the two schemes must be one size', () => {
 test('a PNG replaced by hand disagrees with the fingerprint', () => {
   const root = captured()
   try {
-    writeFileSync(join(root, BRAND, 'playground-light.png'), png(1000, 1200))
+    writeFileSync(join(root, BRAND, 'live-deck-light.png'), png(1000, 1200))
     assert.match(
       shotProblems(root).join('\n'),
-      /records a 1248×1644 light shot, but the PNG is 1000×1200/,
+      /records a 1248×1644 live-deck light shot, but the PNG is 1000×1200/,
     )
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })
 
-test('a copy change on the playground is what makes the pair stale', () => {
+test('a copy change on a page is what makes its pair stale', () => {
   const root = captured()
   try {
-    const problems = shotProblems(
-      root,
-      live(1248, TEXT.replace('Like · Later', 'Superlike · Later')),
-    ).join('\n')
-    assert.match(problems, /the playground's text changed since the light shot was taken/)
+    const live = measured()
+    live.light['live-deck'] = { width: 1248, text: TEXT.replace('Like · Later', 'Superlike') }
+    live.dark['live-deck'] = live.light['live-deck']
+    const problems = shotProblems(root, live).join('\n')
+    assert.match(
+      problems,
+      /docs\/live-deck\.md: the page's text changed since the light shot was taken/,
+    )
     assert.match(problems, /run `pnpm docs:shots` and commit the pair/)
+    // The playground is untouched, so its pair is not named.
+    assert.doesNotMatch(problems, /docs\/playground\.md/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -157,8 +213,8 @@ test('a layout change is caught by the width the page renders at', () => {
   const root = captured()
   try {
     assert.match(
-      shotProblems(root, live(1100)).join('\n'),
-      /is 1100 px wide now and the light shot is 1248/,
+      shotProblems(root, measured({ width: 1100 })).join('\n'),
+      /docs\/playground\.md: the page is 1100 px wide now and the light shot is 1248/,
     )
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -168,14 +224,19 @@ test('a layout change is caught by the width the page renders at', () => {
 test('a height difference alone is not staleness, because text metrics differ by machine', () => {
   const root = captured()
   try {
-    const shorter = live()
-    for (const scheme of SCHEMES) shorter[scheme].height = 1500
+    const shorter = measured()
+    for (const scheme of SCHEMES) shorter[scheme] = { ...shorter[scheme] }
+    for (const scheme of SCHEMES) {
+      for (const target of TARGETS) {
+        shorter[scheme][target.name] = { ...shorter[scheme][target.name], height: 1500 }
+      }
+    }
     assert.deepEqual(shotProblems(root, shorter), [])
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })
 
-test('the capture writes to the screenshots directory the README and quickstart use', () => {
+test('the capture writes to the screenshots directory the README and pages use', () => {
   assert.equal(OUT_DIR.endsWith(join('docs', 'public', 'brand', 'screenshots')), true)
 })

@@ -16,14 +16,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
  * element is created only in the browser. Nothing is persisted: the engine keeps
  * its events in memory, and the page says so.
  */
-function card(
-  id: string,
-  title: string,
-  subtitle: string,
-  body: string,
-  tags: string[],
-  facts: Array<{ label: string; value: string | number }>,
-): Card {
+function card(id: string, title: string, subtitle: string, body: string, tags: string[]): Card {
   return {
     schemaVersion: 1,
     id: `demo:${id}`,
@@ -32,7 +25,6 @@ function card(
     subtitle,
     body,
     tags,
-    facts,
     fetchedAt: '2026-12-14T00:00:00.000Z',
   }
 }
@@ -42,12 +34,8 @@ const cards: Card[] = [
     'dune',
     'Dune',
     'Frank Herbert · 1965',
-    'A desert planet, a spice worth more than a fleet, and a family that loses everything before it wins. The politics are the plot.',
+    'A desert planet, a spice worth more than a fleet, and a family that loses everything before it wins.',
     ['science fiction', 'desert', 'empire'],
-    [
-      { label: 'Pages', value: 617 },
-      { label: 'Series', value: 'Dune' },
-    ],
   ),
   card(
     'left-hand',
@@ -55,10 +43,6 @@ const cards: Card[] = [
     'Ursula K. Le Guin · 1969',
     'An envoy on a frozen world where people have no fixed sex, learning that his own assumptions are the thing that needs translating.',
     ['science fiction', 'anthropology', 'winter'],
-    [
-      { label: 'Pages', value: 304 },
-      { label: 'Award', value: 'Hugo, Nebula' },
-    ],
   ),
   card(
     'piranesi',
@@ -66,7 +50,6 @@ const cards: Card[] = [
     'Susanna Clarke · 2020',
     'A man lives in an endless house of halls and tides, keeping careful notes on a world he has no reason to question.',
     ['fantasy', 'mystery', 'small cast'],
-    [{ label: 'Pages', value: 245 }],
   ),
   card(
     'dispossessed',
@@ -74,10 +57,6 @@ const cards: Card[] = [
     'Ursula K. Le Guin · 1974',
     'Two neighbouring worlds, one with property and one without, told through a physicist who leaves each for the other.',
     ['science fiction', 'politics', 'slow burn'],
-    [
-      { label: 'Pages', value: 387 },
-      { label: 'Award', value: 'Hugo, Nebula, Locus' },
-    ],
   ),
   card(
     'gideon',
@@ -85,7 +64,6 @@ const cards: Card[] = [
     'Tamsyn Muir · 2019',
     'Necromancers in a haunted palace, a duelist who would rather be anywhere else, and jokes in a register the setting should not allow.',
     ['fantasy', 'horror', 'ensemble'],
-    [{ label: 'Pages', value: 448 }],
   ),
   card(
     'seveneves',
@@ -93,10 +71,6 @@ const cards: Card[] = [
     'Neal Stephenson · 2015',
     'The Moon breaks apart in the first sentence, and the next five thousand years are what people do about it.',
     ['science fiction', 'orbital mechanics', 'long'],
-    [
-      { label: 'Pages', value: 880 },
-      { label: 'Parts', value: 3 },
-    ],
   ),
 ]
 
@@ -122,6 +96,8 @@ onMounted(() => {
   const deck = new SwipeDeckElement()
   deck.store = store
   deck.setAttribute('label', 'Demo deck')
+  // `text` is the template that renders the body; `media` keeps only the tags.
+  deck.setAttribute('template', 'text')
   // Three layers behind the current card, the most the element draws.
   deck.setAttribute('stack', '3')
   host.value.append(deck)
@@ -154,5 +130,20 @@ onBeforeUnmount(() => {
   display: block;
   max-width: 32rem;
   margin: 0 auto;
+}
+
+/* The element's own defaults are the light palette. Left alone on this site it
+   would draw a white slab on the dark page, so the host takes the dark palette's
+   token values; everything inside the shadow root reads them. */
+html.dark .live-deck :deep(swipe-deck) {
+  --swl-color-bg: #141625;
+  --swl-color-fg: #f8fafc;
+  --swl-color-muted: #cbd5e1;
+  --swl-color-border: #64748b;
+  /* The element prefers `--swl-accent`, which this site defines for its own
+     brand, and the light palette's accent is a dark blue: either fails contrast
+     on this surface. axe catches it in the dark scan. */
+  --swl-accent: #60a5fa;
+  --swl-color-accent: #60a5fa;
 }
 </style>
