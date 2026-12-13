@@ -38,7 +38,7 @@ The package is inert: importing it touches no DOM and no globals.
 | `--swl-radius-card` | Card corners | `16px` | `16px` |
 | `--swl-radius-control` | Buttons and pills | `999px` | `999px` |
 | `--swl-stack-offset` | How far each card behind the current one drops | `10px` | `10px` |
-| `--swl-stack-scale` | How much smaller each card behind is | `0.04` | `0.04` |
+| `--swl-stack-scale` | How much narrower each card behind is | `0.04` | `0.04` |
 | `--swl-space-1` | Tightest spacing | `4px` | `4px` |
 | `--swl-space-2` | Tag padding | `8px` | `8px` |
 | `--swl-space-3` | Control padding | `12px` | `12px` |

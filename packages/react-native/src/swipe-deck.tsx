@@ -202,7 +202,10 @@ export function SwipeDeck({
                   styles.preview,
                   {
                     transform: [
-                      { scale: 1 - depth * STACK_SCALE },
+                      // Narrower rather than shorter, like the web bindings: a
+                      // vertical scale cancels the drop and stacks every layer
+                      // on one edge.
+                      { scaleX: 1 - depth * STACK_SCALE },
                       { translateY: depth * STACK_OFFSET },
                     ],
                   },

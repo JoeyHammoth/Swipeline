@@ -80,13 +80,16 @@ const STYLES = `
     background: var(${tokenNameFor('bg')}, ${lightTheme['color-bg']});
     /* Below the current card (10) and above the card behind it. */
     z-index: calc(10 - var(--swl-depth, 1));
-    /* A short card behind a tall one, not a tall one behind a short one: the
-       preview is exactly as tall as the current card. */
+    /* The stage's padding is the room the layers below need, so a preview takes
+       the card's height rather than the stage's: at stage height it covers the
+       layers it is meant to sit on. */
     box-sizing: border-box;
-    height: 100%;
+    height: calc(100% - var(--swl-behind, 0) * var(--swl-stack-offset, ${lightTheme['stack-offset']}));
     overflow: hidden;
     transform-origin: top center;
-    transform: translateY(calc(var(--swl-depth, 1) * var(--swl-stack-offset, ${lightTheme['stack-offset']}))) scale(calc(1 - var(--swl-depth, 1) * var(--swl-stack-scale, ${lightTheme['stack-scale']})));
+    /* Narrower, not shorter: scaling the height would cancel the drop and stack
+       every layer on one edge. */
+    transform: translateY(calc(var(--swl-depth, 1) * var(--swl-stack-offset, ${lightTheme['stack-offset']}))) scaleX(calc(1 - var(--swl-depth, 1) * var(--swl-stack-scale, ${lightTheme['stack-scale']})));
     pointer-events: none;
   }
   .swl-card img { width: 100%; max-height: 18rem; object-fit: cover; border-radius: calc(var(--swl-radius-card, ${lightTheme['radius-card']}) / 2); }

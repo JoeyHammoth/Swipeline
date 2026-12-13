@@ -30,14 +30,15 @@
   top: 0;
   /* Below the current card (10) and above the card behind it. */
   z-index: calc(10 - var(--swl-depth, 1));
-  /* A short card behind a tall one, not a tall one behind a short one: the
-     preview is exactly as tall as the current card. */
+  /* Card height, not stage height: the padding is the room the layers below
+     need, and a full-height preview covers them. */
   box-sizing: border-box;
-  height: 100%;
+  height: calc(100% - var(--swl-behind, 0) * var(--swl-stack-offset, 10px));
   overflow: hidden;
   transform-origin: top center;
+  /* Narrower, not shorter: a vertical scale cancels the drop. */
   transform: translateY(calc(var(--swl-depth, 1) * var(--swl-stack-offset, 10px)))
-    scale(calc(1 - var(--swl-depth, 1) * var(--swl-stack-scale, 0.04)));
+    scaleX(calc(1 - var(--swl-depth, 1) * var(--swl-stack-scale, 0.04)));
   pointer-events: none;
 }
 
