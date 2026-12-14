@@ -15,6 +15,17 @@ publish a package at a time.
 Everything below the token step is already in place: `pnpm publish:check` proves
 all thirty manifests are acceptable, the workflow verifies the result afterwards,
 and a local-registry rehearsal (below) proves the tarballs install.
+
+The Release workflow also waits on a person before it does anything: its one job
+declares `environment: npm-publish`, which has a required reviewer, so a run
+starts and then sits at `waiting` with no step run until someone approves it. A
+run left there holds the `release` concurrency group, and pushes after it land at
+`pending` with no jobs instead of running. That is a prompt, not a fault — approve
+the newest run on its page, or cancel the stale one (step 9) — but an unapproved
+run is failed by GitHub after 30 days, so a queue is worth clearing rather than
+leaving. Approving needs a signed-in maintainer and no token; cancelling needs a
+credential with Actions write, and a fine-grained token without it answers
+`403 Resource not accessible by personal access token`.
 :::
 
 ## The order that unblocks it
@@ -203,21 +214,37 @@ version is skipped by changesets, and the verification step checks it again.
 
 ## 7. Verify by hand, once
 
-```bash
-npm view @swipeline/core version                       # 0.4.1
-pnpm publish:check:registry                            # the same check CI runs
-npm view @swipeline/core --json | jq '.dist.attestations'   # not null
-```
+Every package, not a sample: a half-published release is the failure the
+preflight exists to prevent, and one resolving package proves only itself.
 
-Then install it away from the workspace:
+- [ ] Every manifest version resolves — `pnpm publish:check:registry` asks the
+      registry for all thirty-one, the same check the Release job runs after
+      publishing. A partial publish fails it by name.
+- [ ] Provenance reached both manifest shapes, a scoped package and the unscoped
+      CLI:
 
-```bash
-cd "$(mktemp -d)" && npm init -y >/dev/null && npm install @swipeline/core@0.4.1
-node -e "import('@swipeline/core').then((m) => console.log(Object.keys(m).length))"
-```
+      ```bash
+      npm view @swipeline/core --json | jq '.dist.attestations'   # not null
+      npm view create-swipeline --json | jq '.dist.attestations'  # not null
+      ```
 
-On npmjs.com the package should read "Built and signed on GitHub Actions", and
-its repository link should be the URL the packages advertise.
+- [ ] The weekly check agrees — `pnpm npm:readiness` reports every manifest
+      version resolving and the `@swipeline` scope existing. Its next scheduled
+      run also comments once on [#67](https://github.com/JoeyHammoth/Swipeline/issues/67),
+      which is what ends the adapter template's deferral.
+- [ ] It installs away from the workspace, so neither the workspace nor the
+      rewritten `workspace:*` dependencies are involved:
+
+      ```bash
+      cd "$(mktemp -d)" && npm init -y >/dev/null && npm install @swipeline/core@0.4.1
+      node -e "import('@swipeline/core').then((m) => console.log(Object.keys(m).length))"
+      ```
+
+- [ ] On npmjs.com the package reads "Built and signed on GitHub Actions", and
+      its repository link is the URL the packages advertise.
+- [ ] The nightly `quickstart.yml` scaffolds and builds all five templates from
+      the registry rather than from the workspace — the run is what proves a
+      consumer can reach them, and it is green on the day after the publish.
 
 ## 8. Switch to trusted publishing
 
@@ -238,7 +265,8 @@ Only after every package exists:
 |---|---|
 | **A missing first-publish token stops here** fails with a version list | No `NPM_TOKEN` in the `npm-publish` environment — step 4; the message links here |
 | The same step fails with "the @swipeline npm scope does not exist" | The organisation was never created — step 2; a token cannot create it |
-| A Release run sits at `pending` with no jobs, and later pushes do not start either | An earlier Release run is `waiting` on the `npm-publish` environment approval and holds the `release` concurrency group, which does not cancel in progress. Approve it, or cancel it with `gh run cancel <id> --repo JoeyHammoth/Swipeline` |
+| A Release run sits at `waiting`, with no step run and no log | The `npm-publish` environment has a required reviewer. This is the approval prompt, not a fault. Approve it on the run page; GitHub fails an unapproved run after 30 days |
+| A later Release run sits at `pending` with no jobs | An older run is `waiting` and holds the `release` concurrency group; only one run may wait in a group, and a newer one replaces the older, so pushes cancel each other instead of queueing. Find the holder with `gh api 'repos/JoeyHammoth/Swipeline/actions/runs?status=waiting'`, then approve it on the run page, or cancel it where the credential allows: `gh run cancel <id> --repo JoeyHammoth/Swipeline` answers `403 Resource not accessible by personal access token` unless it carries Actions write. A run from 2026-12-11 held the group for three days this way |
 | `E404 Not Found` on publish | The scope is not owned by the token's account, or the token is scoped to other packages |
 | `E403 Forbidden` | Token lacks write permission, or 2FA is not bypassed for automation |
 | `E409 Conflict` | That version already exists — publish the fix as the next patch, do not reuse a version |
