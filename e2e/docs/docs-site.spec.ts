@@ -179,30 +179,46 @@ test('the stacked layers step down and stop at the stage edge', async ({ page })
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('the live deck keeps its stack out of the buttons', async ({ page }) => {
-    await page.goto('./live-deck')
-    await expect(page.locator('.swl-preview')).toHaveCount(3)
+  // A narrower viewport used to collapse the stack onto one edge, and 320 is the
+  // width the reflow checks use, so both narrow widths are measured rather than
+  // the one a phone happens to have.
+  for (const width of [390, 320]) {
+    test(`the live deck keeps its stack out of the buttons at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('./live-deck')
+      await expect(page.locator('.swl-preview')).toHaveCount(3)
 
-    const fits = await page.evaluate(() => {
-      const root = document.querySelector('swipe-deck')?.shadowRoot
-      const card = root?.querySelector<HTMLElement>('.swl-card')
-      const actions = root?.querySelector<HTMLElement>('.swl-actions')
-      if (!root || !card || !actions) throw new Error('the deck is missing part of its stage')
-      const cardBox = card.getBoundingClientRect()
-      const actionsBox = actions.getBoundingClientRect()
-      return [...root.querySelectorAll<HTMLElement>('.swl-preview')].every((preview) => {
-        const box = preview.getBoundingClientRect()
-        return (
-          box.left >= cardBox.left - 1 &&
-          box.right <= cardBox.right + 1 &&
-          box.bottom <= actionsBox.top + 1
-        )
+      const overflow = await page.evaluate(() => {
+        const root = document.querySelector('swipe-deck')?.shadowRoot
+        const card = root?.querySelector<HTMLElement>('.swl-card')
+        const actions = root?.querySelector<HTMLElement>('.swl-actions')
+        if (!root || !card || !actions) throw new Error('the deck is missing part of its stage')
+        const cardBox = card.getBoundingClientRect()
+        const actionsBox = actions.getBoundingClientRect()
+        // The offending layer is named by depth: at a narrow width the failure is
+        // usually the deepest one reaching past the buttons, and a bare `false`
+        // would not say which layer to look at.
+        return [...root.querySelectorAll<HTMLElement>('.swl-preview')].flatMap((preview) => {
+          const box = preview.getBoundingClientRect()
+          const inside =
+            box.left >= cardBox.left - 1 &&
+            box.right <= cardBox.right + 1 &&
+            box.bottom <= actionsBox.top + 1
+          return inside
+            ? []
+            : [
+                {
+                  depth: Number(preview.dataset.depth),
+                  pastLeft: Math.round(cardBox.left - box.left),
+                  pastRight: Math.round(box.right - cardBox.right),
+                  pastButtons: Math.round(box.bottom - actionsBox.top),
+                },
+              ]
+        })
       })
+      expect(overflow).toEqual([])
     })
-    // A narrower viewport used to collapse the stack onto one edge; the layers
-    // must still be inside the card at 390px.
-    expect(fits).toBe(true)
-  })
+  }
 
   test('the menu opens and lists the sections', async ({ page }) => {
     const errors = trackErrors(page)

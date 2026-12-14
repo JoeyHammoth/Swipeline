@@ -144,8 +144,9 @@ and the "why this card" line first exist, and again with every card swiped, wher
 only the empty card and disabled exports are left; and the open phone menu. The
 live deck is also measured rather than only scanned: each layer behind the card
 sits one stack offset lower than the one in front, tapers in width, and the
-deepest stops at the room the stage reserves above the buttons, at desktop and
-phone widths. The suite is 45 tests in the docs suite and none of them skip: `docs:archive` copies a
+deepest stops at the room the stage reserves above the buttons at desktop width,
+and at both 390 and 320 CSS px every layer stays inside the card and above the
+buttons. The suite is 46 tests in the docs suite and none of them skip: `docs:archive` copies a
 `/v0/` build into the site before it is served — from the newest `v0.*` tag, or
 from the last commit while there is no tag — and the archive specs check that the
 archived pages say they are frozen, name the branch they were built from, load the
