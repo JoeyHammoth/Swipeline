@@ -17,6 +17,29 @@ all thirty manifests are acceptable, the workflow verifies the result afterwards
 and a local-registry rehearsal (below) proves the tarballs install.
 :::
 
+## The order that unblocks it
+
+The steps below are a runbook because each one answers the next. As a list to
+tick, in this order — every line ends with the command that proves it done:
+
+- [ ] `npm login` as the account that will hold the release credential;
+      `npm whoami` prints the account name. It answers `401 Unauthorized` when
+      the stored login has expired, which is what this machine does today.
+- [ ] Create the `@swipeline` organisation (step 2); `npm org ls swipeline --json`
+      answers with the organisation instead of `404`. Run this after the login:
+      signed out, the same check answers `401`, so it cannot tell a missing
+      organisation from a missing credential — `pnpm publish:preflight` reports
+      the two the same way.
+- [ ] Create the granular token (step 3).
+- [ ] Store it as `NPM_TOKEN` on the `npm-publish` environment (step 4);
+      `gh secret list --env npm-publish --repo JoeyHammoth/Swipeline` lists it.
+- [ ] `pnpm publish:preflight` stops naming steps 2 and 4 and lists the versions
+      to be published instead.
+
+Nothing else in the release path waits on a person: the manifests pass
+`pnpm publish:check`, the local-registry rehearsal below installed the tarballs,
+and the Release job verifies every version against the registry afterwards.
+
 ## 1. Before the token
 
 - [ ] The [organisation transfer](/operations/org-transfer) is done, or is
