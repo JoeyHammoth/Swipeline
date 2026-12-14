@@ -84,6 +84,26 @@ describe('SwipeDeck stack (React Native)', () => {
     expect(previews(renderer)).toHaveLength(2)
   })
 
+  it('steps each layer below the card and narrows it', async () => {
+    type Transform = { scaleX: number } | { translateY: number }
+    const transformsOf = (preview: TestRenderer.ReactTestInstance): Transform[] => {
+      const style = preview.props.style as [unknown, { transform: Transform[] }]
+      return style[1].transform
+    }
+
+    const { renderer } = await mount({ stack: 3 })
+    // Deepest first, so the nearest card paints above the ones behind it.
+    const transforms = previews(renderer).map(transformsOf)
+    expect(
+      transforms.map((transform) => transform.find((item) => 'translateY' in item)?.translateY),
+    ).toEqual([30, 20, 10])
+    // A vertical scale would cancel the drop; the narrowing has to be horizontal.
+    const widths = transforms.map((transform) => transform.find((item) => 'scaleX' in item)?.scaleX)
+    expect(widths[0]).toBeCloseTo(1 - 3 * 0.04)
+    expect(widths[1]).toBeCloseTo(1 - 2 * 0.04)
+    expect(widths[2]).toBeCloseTo(1 - 0.04)
+  })
+
   it('hides previews from the platform accessibility tree', async () => {
     const { renderer } = await mount({ stack: 2 })
     for (const preview of previews(renderer)) {

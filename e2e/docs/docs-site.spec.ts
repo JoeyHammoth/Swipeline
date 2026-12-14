@@ -119,8 +119,90 @@ test('the live deck mounts the element and advances', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('the stacked layers step down and stop at the stage edge', async ({ page }) => {
+  const errors = trackErrors(page)
+  await page.goto('./live-deck')
+  await expect(page.locator('.swl-card').first()).toContainText('Dune')
+  await expect(page.locator('.swl-preview')).toHaveCount(3)
+
+  // A stacked binding can render the right number of layers and still draw them
+  // wrong: a vertical `scale` cancels the drop (every layer lands on one edge),
+  // and a preview at stage height covers the layers below it. Only the laid-out
+  // boxes catch that, so measure them rather than trusting the count.
+  const geometry = await page.evaluate(() => {
+    const deck = document.querySelector('swipe-deck')
+    const root = deck?.shadowRoot
+    if (!root) throw new Error('the deck has no shadow root')
+    const box = (node: HTMLElement) => {
+      const rect = node.getBoundingClientRect()
+      return { top: rect.top, bottom: rect.bottom, width: rect.width }
+    }
+    const card = root.querySelector<HTMLElement>('.swl-card')
+    const stage = root.querySelector<HTMLElement>('.swl-stage')
+    const actions = root.querySelector<HTMLElement>('.swl-actions')
+    if (!card || !stage || !actions) throw new Error('the deck is missing part of its stage')
+    return {
+      card: box(card),
+      stage: box(stage),
+      actions: box(actions),
+      previews: [...root.querySelectorAll<HTMLElement>('.swl-preview')].map((preview) => ({
+        depth: Number(preview.dataset.depth),
+        ...box(preview),
+      })),
+    }
+  })
+
+  // The element's documented default: `--swl-stack-offset` of 10px per depth.
+  const offset = 10
+  const layers = [...geometry.previews].sort((a, b) => a.depth - b.depth)
+  expect(layers.map((layer) => layer.depth)).toEqual([1, 2, 3])
+
+  for (const layer of layers) {
+    // Each layer starts one step lower than the one in front of it, which is the
+    // sliver a reader sees beside the card. A scaled height would put every top
+    // back at the card's and the stack would read as one edge.
+    expect(layer.top - geometry.card.top).toBeCloseTo(layer.depth * offset, 0)
+    // Narrower, not shorter: the taper is what separates the visible slivers.
+    expect(layer.width).toBeLessThan(geometry.card.width)
+    // The deepest layer ends at the edge of the room the stage reserves for it,
+    // so nothing reaches the buttons below.
+    expect(layer.bottom).toBeLessThanOrEqual(geometry.stage.bottom + 1)
+    expect(layer.bottom).toBeLessThanOrEqual(geometry.actions.top + 1)
+  }
+
+  expect(layers.at(-1)?.bottom).toBeCloseTo(geometry.stage.bottom, 0)
+  expect(layers.at(-1)?.width).toBeLessThan(layers[0]?.width ?? 0)
+
+  expect(errors).toEqual([])
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the live deck keeps its stack out of the buttons', async ({ page }) => {
+    await page.goto('./live-deck')
+    await expect(page.locator('.swl-preview')).toHaveCount(3)
+
+    const fits = await page.evaluate(() => {
+      const root = document.querySelector('swipe-deck')?.shadowRoot
+      const card = root?.querySelector<HTMLElement>('.swl-card')
+      const actions = root?.querySelector<HTMLElement>('.swl-actions')
+      if (!root || !card || !actions) throw new Error('the deck is missing part of its stage')
+      const cardBox = card.getBoundingClientRect()
+      const actionsBox = actions.getBoundingClientRect()
+      return [...root.querySelectorAll<HTMLElement>('.swl-preview')].every((preview) => {
+        const box = preview.getBoundingClientRect()
+        return (
+          box.left >= cardBox.left - 1 &&
+          box.right <= cardBox.right + 1 &&
+          box.bottom <= actionsBox.top + 1
+        )
+      })
+    })
+    // A narrower viewport used to collapse the stack onto one edge; the layers
+    // must still be inside the card at 390px.
+    expect(fits).toBe(true)
+  })
 
   test('the menu opens and lists the sections', async ({ page }) => {
     const errors = trackErrors(page)
