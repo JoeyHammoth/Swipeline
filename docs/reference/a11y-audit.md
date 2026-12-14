@@ -142,7 +142,10 @@ and dark; the search dialog with results, before and after the selection moves
 and after the query changes; the playground after a swipe, where the taste bars
 and the "why this card" line first exist, and again with every card swiped, where
 only the empty card and disabled exports are left; and the open phone menu. The
-suite is 43 tests in the docs suite and none of them skip: `docs:archive` copies a
+live deck is also measured rather than only scanned: each layer behind the card
+sits one stack offset lower than the one in front, tapers in width, and the
+deepest stops at the room the stage reserves above the buttons, at desktop and
+phone widths. The suite is 45 tests in the docs suite and none of them skip: `docs:archive` copies a
 `/v0/` build into the site before it is served — from the newest `v0.*` tag, or
 from the last commit while there is no tag — and the archive specs check that the
 archived pages say they are frozen, name the branch they were built from, load the
