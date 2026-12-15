@@ -1,0 +1,24 @@
+[
+  {
+    "id": "b54f7a4c-1a1e-4c3b-9d5f-0d8a2f1e6c11",
+    "name": "Sunrise Brewing",
+    "brewery_type": "micro",
+    "address_1": "12 Mill Lane",
+    "city": "Portland",
+    "state_province": "Maine",
+    "postal_code": "04101",
+    "country": "United States",
+    "website_url": "https://sunrise.example"
+  },
+  {
+    "id": "2b2a1f5e-7c44-4f2a-bd31-9a0c5e6f7a22",
+    "name": "Harbour Cider House",
+    "brewery_type": "cidery",
+    "address_1": null,
+    "city": "Halifax",
+    "state_province": "Nova Scotia",
+    "postal_code": null,
+    "country": "Canada",
+    "website_url": null
+  }
+]

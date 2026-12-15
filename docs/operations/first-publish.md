@@ -1,6 +1,6 @@
 # First publish runbook
 
-`docs/releases/0.4.1.md` records the situation: thirty-three packages are versioned,
+`docs/releases/0.4.1.md` records the situation: thirty-four packages are versioned,
 built and dry-run clean, and none of them exist on npm. OIDC cannot change that
 on its own — npm only accepts a trusted publisher for a package that is already
 on the registry — so the first publish needs one credential, created by a person,
@@ -13,7 +13,7 @@ Release workflow stops at its preflight (`pnpm publish:preflight`), which names 
 versions npm does not have and links back here, rather than failing inside the
 publish a package at a time.
 Everything below the token step is already in place: `pnpm publish:check` proves
-all thirty-three manifests are acceptable, the workflow verifies the result afterwards,
+all thirty-four manifests are acceptable, the workflow verifies the result afterwards,
 and a local-registry rehearsal (below) proves the tarballs install.
 
 The Release workflow also waits on a person before it does anything: its one job
@@ -63,7 +63,7 @@ and the Release job verifies every version against the registry afterwards.
       (an npm organisation, not a personal scope) and can publish
       `create-swipeline`.
 - [ ] That account has 2FA, and at least one other maintainer can publish.
-- [ ] `pnpm publish:check` passes locally: thirty-three packages accepted by
+- [ ] `pnpm publish:check` passes locally: thirty-four packages accepted by
       `npm publish --dry-run`, every advertised entry point in the tarball.
 
 A weekly workflow (`.github/workflows/npm-readiness.yml`) asks the registry for
@@ -210,7 +210,7 @@ only builds and opens nothing. To publish `0.4.1`:
    builds and calls `changeset publish`.
 4. The next step, **Every published package version resolves on npm**, asks the
    registry for each manifest version and fails naming any package that did not
-   arrive. A green job means all thirty-three are live.
+   arrive. A green job means all thirty-four are live.
 
 To retry, re-run the Release workflow; a package that already published at that
 version is skipped by changesets, and the verification step checks it again.
@@ -227,7 +227,7 @@ check fails. The npmjs.com page and the nightly `quickstart.yml` run below stay
 manual.
 
 - [ ] Every manifest version resolves — `pnpm publish:check:registry` asks the
-      registry for all thirty-three, the same check the Release job runs after
+      registry for all thirty-four, the same check the Release job runs after
       publishing. A partial publish fails it by name.
 - [ ] Provenance reached both manifest shapes, a scoped package and the unscoped
       CLI:
@@ -259,7 +259,7 @@ manual.
 
 Only after every package exists:
 
-- [ ] For each of the thirty-three packages: **Settings → Trusted publishing → GitHub
+- [ ] For each of the thirty-four packages: **Settings → Trusted publishing → GitHub
       Actions**, with repository `JoeyHammoth/Swipeline`, workflow `release.yml`
       and environment `npm-publish`.
 - [ ] Remove `NODE_AUTH_TOKEN` from the changesets step, drop the

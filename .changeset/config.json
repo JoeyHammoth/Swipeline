@@ -8,6 +8,7 @@
       "@swipeline/adapter-gutendex",
       "@swipeline/adapter-http-json",
       "@swipeline/adapter-musicbrainz",
+      "@swipeline/adapter-openbrewerydb",
       "@swipeline/adapter-openlibrary",
       "@swipeline/adapter-testkit",
       "@swipeline/adapter-themealdb",

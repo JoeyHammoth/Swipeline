@@ -67,6 +67,16 @@ MusicBrainz release adapter for Swipeline: albums and singles from the MusicBrai
 | `MusicBrainzOptions` | interface |  |
 | `MusicBrainzRelease` | interface |  |
 
+## `@swipeline/adapter-openbrewerydb`
+
+Open Brewery DB adapter for Swipeline: breweries, cideries and brewpubs as Cards with location, type and website links.
+
+| Symbol | Kind | Summary |
+| --- | --- | --- |
+| `createOpenBreweryDbAdapter` | function | Open Brewery DB breweries as Cards, through its keyless JSON API. |
+| `OpenBreweryDbBrewery` | interface |  |
+| `OpenBreweryDbOptions` | interface |  |
+
 ## `@swipeline/adapter-openlibrary`
 
 Open Library source adapter for Swipeline: search results to Cards with cover images.

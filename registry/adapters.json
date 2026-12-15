@@ -93,6 +93,19 @@
       "rateLimitNotes": "At most one request per second; a meaningful User-Agent is required; the lookup service is free for non-commercial use and commercial use needs a MetaBrainz supporter account.",
       "termsUrl": "https://musicbrainz.org/doc/About/Data_License",
       "conformance": "passing"
+    },
+    {
+      "name": "openbrewerydb",
+      "package": "@swipeline/adapter-openbrewerydb",
+      "description": "Open Brewery DB breweries, cideries and brewpubs as cards with location, type and website links.",
+      "source": "https://api.openbrewerydb.org/v1/breweries",
+      "repo": "https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-openbrewerydb",
+      "license": "Apache-2.0",
+      "maintainers": ["JoeyHammoth"],
+      "attributionRequired": true,
+      "rateLimitNotes": "No key and no published hard limit; cache pages, identify the client, honour Retry-After on 429/5xx and prefer the bulk breweries.json download for large reads.",
+      "termsUrl": "https://www.openbrewerydb.org/documentation",
+      "conformance": "passing"
     }
   ]
 }
