@@ -43,7 +43,7 @@ export function issueBody(report, { runUrl } = {}) {
     '',
     ...failures.map((failure) => `- ${failure}`),
     '',
-    'Fix the link, or add its host to `SKIPPED_HOSTS` in `scripts/check-external-links.mjs` if the host refuses automated requests. Re-run `pnpm docs:links:external` to check.',
+    'Fix the link, or add it to the skips in `scripts/check-external-links.mjs`: a host to `SKIPPED_HOSTS` when it refuses automated requests, or a pattern to `SKIPPED_PATTERNS` for a page only a signed-in session can read. A `localhost` link is already skipped as a server the reader starts. Re-run `pnpm docs:links:external` to check.',
   ]
   if (runUrl) lines.push('', `Run: ${runUrl}`)
   return `${lines.join('\n')}\n`

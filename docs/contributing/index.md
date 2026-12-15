@@ -79,7 +79,10 @@ runs it weekly rather than on a push: a site outside this repository can move
 without a commit here. Hosts that refuse automated requests, and the
 `swipeline.dev` links that wait on the domain, are named with their reasons in
 `scripts/check-external-links.mjs`, so the job fails on a link a reader would
-find broken rather than on a bot being turned away. A failure files one issue
+find broken rather than on a bot being turned away. A link to a server the
+reader starts (`localhost`) and a GitHub project board, which answers 404 to a
+request with no session, are skipped the same way and print their reason too. A
+failure files one issue
 naming every target and the pages that link it, and the run still fails, so the
 news does not stay in a log; a later run that answers everywhere closes that
 issue again.

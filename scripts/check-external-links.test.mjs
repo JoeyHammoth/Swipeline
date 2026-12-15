@@ -139,6 +139,38 @@ test('checks a raw HTML anchor too, but not one shown as an example', async () =
   }
 })
 
+test('skips a localhost link and a session-only project board, saying why', async () => {
+  const local = 'http://localhost:5173/Swipeline/playground'
+  const board = 'https://github.com/users/someone/projects/12'
+  await withFixture([local, board, A], async ({ files, root }) => {
+    let calls = 0
+    const { failures, skipped, checked } = await checkExternalLinks({
+      files,
+      root,
+      fetchImpl: async () => {
+        calls += 1
+        return { status: 200, body: null }
+      },
+    })
+    assert.equal(calls, 1, 'neither skipped link is requested')
+    assert.deepEqual(failures, [])
+    assert.equal(checked, 3)
+    assert.deepEqual(
+      skipped.map((entry) => entry.host),
+      ['localhost:5173', 'github.com'],
+    )
+    assert.match(skipped[0].reason, /starts locally/)
+    assert.match(skipped[1].reason, /signed-in/)
+  })
+})
+
+test('prints a per-link skip reason instead of falling back to no reason', () => {
+  const skipped = [
+    { host: 'localhost:5173', url: 'http://localhost:5173/x', reason: 'starts locally' },
+  ]
+  assert.deepEqual(skipLines(skipped), ['  localhost:5173: 1 link — starts locally'])
+})
+
 test('checks external targets only', async () => {
   await withFixture(['#top', '/guide', 'https://example.com/x'], async ({ files, root }) => {
     const { checked } = await checkExternalLinks({ files, root, fetchImpl: answering() })
