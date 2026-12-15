@@ -1,0 +1,52 @@
+{
+  "count": 3,
+  "offset": 0,
+  "limit": 2,
+  "releases": [
+    {
+      "id": "b3b6f7a2-0c1e-4e4f-9e5a-0f7d2c1a8b11",
+      "title": "Kind of Blue",
+      "disambiguation": "1959 stereo release",
+      "date": "1959-08-17",
+      "country": "US",
+      "status": "Official",
+      "artist-credit": [
+        {
+          "name": "Miles Davis",
+          "joinphrase": ""
+        }
+      ],
+      "release-group": {
+        "primary-type": "Album",
+        "secondary-types": []
+      },
+      "media": [
+        {
+          "track-count": 5
+        }
+      ]
+    },
+    {
+      "id": "8c1f2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
+      "title": "Blue Train",
+      "date": "1957-09-15",
+      "country": "US",
+      "status": "Official",
+      "artist-credit": [
+        {
+          "name": "John Coltrane",
+          "joinphrase": ""
+        }
+      ],
+      "release-group": {
+        "primary-type": "Album",
+        "secondary-types": []
+      },
+      "media": [
+        {
+          "track-count": 5
+        }
+      ]
+    }
+  ]
+}

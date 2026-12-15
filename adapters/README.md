@@ -1,6 +1,6 @@
 # First-party adapters
 
-First-party source adapters live under [`packages/`](../packages/) (`packages/adapter-http-json` for the generic HTTP/JSON adapter, `packages/adapter-testkit` for conformance tests, and `packages/adapter-arxiv`, `packages/adapter-openlibrary`, `packages/adapter-themealdb`, `packages/adapter-tmdb`, `packages/adapter-hackernews`, and `packages/adapter-gutendex` for specific sources). This directory is kept as a compatibility pointer and summary of adapter rules.
+First-party source adapters live under [`packages/`](../packages/) (`packages/adapter-http-json` for the generic HTTP/JSON adapter, `packages/adapter-testkit` for conformance tests, and `packages/adapter-arxiv`, `packages/adapter-openlibrary`, `packages/adapter-themealdb`, `packages/adapter-tmdb`, `packages/adapter-hackernews`, `packages/adapter-gutendex`, and `packages/adapter-musicbrainz` for specific sources). This directory is kept as a compatibility pointer and summary of adapter rules.
 
 Rules for first-party adapter packages:
 

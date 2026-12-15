@@ -57,6 +57,16 @@ Declarative HTTP/JSON source adapter for Swipeline: mapping, pagination, retries
 | `PaginationMode` | type |  |
 | `readPath` | function | Reads a declarative field expression from a JSON value: `a.b`, `items[0]`, |
 
+## `@swipeline/adapter-musicbrainz`
+
+MusicBrainz release adapter for Swipeline: albums and singles from the MusicBrainz web service as Cards.
+
+| Symbol | Kind | Summary |
+| --- | --- | --- |
+| `createMusicBrainzAdapter` | function | MusicBrainz releases as Cards, through the search API. |
+| `MusicBrainzOptions` | interface |  |
+| `MusicBrainzRelease` | interface |  |
+
 ## `@swipeline/adapter-openlibrary`
 
 Open Library source adapter for Swipeline: search results to Cards with cover images.

@@ -80,6 +80,19 @@
       "rateLimitNotes": "No published hard limit; cache pages, identify the client and honour Retry-After on 429/5xx.",
       "termsUrl": "https://www.gutenberg.org/policy/terms_of_use.html",
       "conformance": "passing"
+    },
+    {
+      "name": "musicbrainz",
+      "package": "@swipeline/adapter-musicbrainz",
+      "description": "MusicBrainz releases as cards with artist credits, dates, release-group tags and track counts.",
+      "source": "https://musicbrainz.org/ws/2/",
+      "repo": "https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-musicbrainz",
+      "license": "Apache-2.0",
+      "maintainers": ["JoeyHammoth"],
+      "attributionRequired": false,
+      "rateLimitNotes": "At most one request per second; a meaningful User-Agent is required; the lookup service is free for non-commercial use and commercial use needs a MetaBrainz supporter account.",
+      "termsUrl": "https://musicbrainz.org/doc/About/Data_License",
+      "conformance": "passing"
     }
   ]
 }

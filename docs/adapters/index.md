@@ -15,6 +15,7 @@ drifts.
 | [`@swipeline/adapter-tmdb`](https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-tmdb) | developer.themoviedb.org | Apache-2.0 | Required | passing |
 | [`@swipeline/adapter-hackernews`](https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-hackernews) | hn.algolia.com | Apache-2.0 | Required | passing |
 | [`@swipeline/adapter-gutendex`](https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-gutendex) | gutendex.com | Apache-2.0 | Required | passing |
+| [`@swipeline/adapter-musicbrainz`](https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-musicbrainz) | musicbrainz.org | Apache-2.0 | Not required | passing |
 <!-- registry:end -->
 
 The first-party adapters live in this repository. They are chosen because they

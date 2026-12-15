@@ -29,7 +29,7 @@ prevent.
 
 ## Classification
 
-Thirty-two packages, 281 exports. Each row gives the default level for the package and
+Thirty-three packages, 284 exports. Each row gives the default level for the package and
 the symbols that differ from it.
 
 | Package | Default | Exceptions |
@@ -56,6 +56,7 @@ the symbols that differ from it.
 | `@swipeline/adapter-arxiv` | supported | `createArxivAdapter`: contract; `parseArxivFeed`: internal |
 | `@swipeline/adapter-hackernews` | supported | `createHackerNewsAdapter`: contract |
 | `@swipeline/adapter-gutendex` | supported | `createGutendexAdapter`: contract |
+| `@swipeline/adapter-musicbrainz` | supported | `createMusicBrainzAdapter`: contract |
 | `@swipeline/adapter-testkit` | supported | `assertAdapterConformance`: contract |
 | `@swipeline/binding-testkit` | supported | `assertBindingConformance`, `BindingFixture`, `BindingHandle`: contract |
 | `@swipeline/react` | contract | — |
@@ -80,8 +81,8 @@ the symbols that differ from it.
   `export { local as name }` with no specifier — was closed after the freeze and
   recovered `normalizeVector` from `@swipeline/vector` (see
   [Recorded decisions](#recorded-decisions)).
-- **The classification itself.** This page is the result: 281 exports, one level
-  each, with the 85 that are not the package default listed above. The eight
+- **The classification itself.** This page is the result: 284 exports, one level
+  each, with the 91 that are not the package default listed above. The eight
   `@swipeline/server` budget symbols arrived with the SEC-02 fix and are
   classified here in the same change, as the rule above requires.
 

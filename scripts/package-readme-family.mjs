@@ -1,7 +1,7 @@
 /**
  * The header every package README carries, and the code that puts it there.
  *
- * A workspace of 32 packages is one project to a reader who lands on any of
+ * A workspace of 33 packages is one project to a reader who lands on any of
  * them from a search result, so each package README opens with the same
  * identity: the repository banner, the project name, and the four places a
  * reader goes next. The example apps are private and never published, but a

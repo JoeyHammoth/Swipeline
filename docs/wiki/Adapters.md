@@ -8,7 +8,7 @@ An adapter maps one source to `Card`s. Three ways to define one:
 
 ## First-party set
 
-arXiv, Open Library, TheMealDB and TMDB, plus Hacker News through the Algolia search API and Project Gutenberg through Gutendex. Each was chosen for documented terms and clear attribution requirements. The generated catalogue at <https://joeyhammoth.github.io/Swipeline/adapters/> is the list of record; `registry/adapters.json` generates it.
+arXiv, Open Library, TheMealDB and TMDB, plus Hacker News through the Algolia search API, Project Gutenberg through Gutendex, and MusicBrainz releases. Each was chosen for documented terms and clear attribution requirements. The generated catalogue at <https://joeyhammoth.github.io/Swipeline/adapters/> is the list of record; `registry/adapters.json` generates it.
 
 A community adapter is listed on the same terms, with one addition: a `conformance: "passing"` entry needs a `conformanceEvidence` link to a run anyone can open.
 
