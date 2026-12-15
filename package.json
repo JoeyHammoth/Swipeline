@@ -48,6 +48,8 @@
     "npm:readiness:test": "node --test scripts/check-npm-readiness.test.mjs",
     "release:queue": "node scripts/check-stale-release-run.mjs",
     "release:queue:test": "node --test scripts/check-stale-release-run.test.mjs",
+    "ts7:check": "node scripts/check-svelte2tsx-ts7.mjs",
+    "ts7:test": "node --test scripts/check-svelte2tsx-ts7.test.mjs",
     "verify:publish": "node scripts/verify-publish.mjs",
     "verify:publish:test": "node --test scripts/verify-publish.test.mjs",
     "publish:check:test": "node --test scripts/check-publish.test.mjs",

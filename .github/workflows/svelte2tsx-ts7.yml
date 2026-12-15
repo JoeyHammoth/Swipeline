@@ -1,0 +1,35 @@
+name: svelte2tsx TypeScript 7
+
+# #94 keeps packages/svelte on TypeScript 5.9 because svelte2tsx (through
+# @sveltejs/package) refuses TypeScript 7 with `emitDts is not compatible with
+# TypeScript 7`. Nothing in the repository notices when that guard is removed, so
+# this asks the registry for the latest svelte2tsx once a week, reads its published
+# bundle, and comments on #94 the first week the guard is gone; that run fails so
+# the cleared blocker is visible, and later runs see the marker and stay green.
+on:
+  schedule:
+    - cron: "29 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Does the latest svelte2tsx accept TypeScript 7?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Read the latest svelte2tsx bundle for the TypeScript 7 guard
+        run: node scripts/check-svelte2tsx-ts7.mjs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

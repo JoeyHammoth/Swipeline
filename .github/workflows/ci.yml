@@ -214,6 +214,11 @@ jobs:
       - name: Release-queue alert regression tests
         run: pnpm release:queue:test
 
+      # #94 waits on svelte2tsx accepting TypeScript 7; the weekly check can only
+      # be exercised offline when its guard rule and one-time comment are testable.
+      - name: svelte2tsx TypeScript 7 checker regression tests
+        run: pnpm ts7:test
+
       - name: Post-publish verification regression tests
         run: pnpm verify:publish:test
 
