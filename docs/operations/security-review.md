@@ -126,7 +126,7 @@ separation and input handling, not at a shared control plane.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Actions pinned to commit SHAs | 44 `uses:` entries, all 40-hex pins, none on a tag | `.github/workflows/*.yml` |
+| Actions pinned to commit SHAs | 78 `uses:` entries on 2026-12-15, all 40-hex pins, none on a tag | `.github/workflows/*.yml` |
 | Frozen lockfile in CI | 9 install steps use `--frozen-lockfile` | workflows |
 | Advisory gate on the installed tree | `pnpm audit --prod --audit-level=high` in CI | `ci.yml`; caught GHSA-ghv9-86vm-4v8m on 2026-12-02 and it was pinned forward the same day |
 | Diff-level dependency gate | `dependency-review.yml` on every pull request | workflow |

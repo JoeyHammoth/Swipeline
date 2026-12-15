@@ -25,7 +25,10 @@ the newest run on its page, or cancel the stale one (step 9) — but an unapprov
 run is failed by GitHub after 30 days, so a queue is worth clearing rather than
 leaving. Approving needs a signed-in maintainer and no token; cancelling needs a
 credential with Actions write, and a fine-grained token without it answers
-`403 Resource not accessible by personal access token`.
+`403 Resource not accessible by personal access token`. A weekly workflow
+(`.github/workflows/release-queue.yml`) reports any Release run that has sat in
+the queue for 24 hours or more and comments on [#91](https://github.com/JoeyHammoth/Swipeline/issues/91)
+when that set appears, changes or clears — it never approves or cancels.
 :::
 
 ## The order that unblocks it
@@ -216,6 +219,12 @@ version is skipped by changesets, and the verification step checks it again.
 
 Every package, not a sample: a half-published release is the failure the
 preflight exists to prevent, and one resolving package proves only itself.
+
+`pnpm verify:publish` runs the registry half of this list as one command — every
+manifest version resolving, the scope existing, provenance on both manifest
+shapes and one package installing away from the workspace — and names whichever
+check fails. The npmjs.com page and the nightly `quickstart.yml` run below stay
+manual.
 
 - [ ] Every manifest version resolves — `pnpm publish:check:registry` asks the
       registry for all thirty-one, the same check the Release job runs after

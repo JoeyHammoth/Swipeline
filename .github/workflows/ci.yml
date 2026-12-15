@@ -209,6 +209,14 @@ jobs:
       - name: External link checker regression tests
         run: pnpm docs:links:external:test
 
+      # The release-queue alert and the post-publish verification ask GitHub and
+      # npm; their tests inject both, so CI stays offline.
+      - name: Release-queue alert regression tests
+        run: pnpm release:queue:test
+
+      - name: Post-publish verification regression tests
+        run: pnpm verify:publish:test
+
       # A card is painted on the binding's surface, not the page's, so a colour
       # picked for the page is invisible on it. axe only sees the state a page
       # settles in, which is how pale text on a white card shipped.

@@ -1,0 +1,35 @@
+name: Release queue
+
+# The Release job waits on the `npm-publish` environment's required reviewer, and
+# a waiting run holds the `release` concurrency group: pushes after it land at
+# `pending` with no jobs. A run left waiting for three days in December 2026
+# blocked every later release unnoticed. This asks the API once a week for
+# Release runs still waiting or pending and comments on #91 when a stale set
+# appears, changes or clears — it never approves or cancels anything itself.
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  issues: write
+
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # No install: the check asks the GitHub API and reads nothing local.
+      - name: Comment when a Release run waits on the approval prompt
+        run: node scripts/check-stale-release-run.mjs --comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUEUE_ISSUE: "91"
