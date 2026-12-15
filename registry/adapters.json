@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.json",
   "version": 1,
-  "updatedAt": "2026-12-06",
+  "updatedAt": "2026-12-15",
   "adapters": [
     {
       "name": "openlibrary",
@@ -66,6 +66,19 @@
       "attributionRequired": true,
       "rateLimitNotes": "Rate limited per client by Algolia; cache search pages rather than polling.",
       "termsUrl": "https://news.ycombinator.com/newsguidelines.html",
+      "conformance": "passing"
+    },
+    {
+      "name": "gutendex",
+      "package": "@swipeline/adapter-gutendex",
+      "description": "Project Gutenberg books through Gutendex as cards with authors, subjects, covers and download counts.",
+      "source": "https://gutendex.com/",
+      "repo": "https://github.com/JoeyHammoth/Swipeline/tree/main/packages/adapter-gutendex",
+      "license": "Apache-2.0",
+      "maintainers": ["JoeyHammoth"],
+      "attributionRequired": true,
+      "rateLimitNotes": "No published hard limit; cache pages, identify the client and honour Retry-After on 429/5xx.",
+      "termsUrl": "https://www.gutenberg.org/policy/terms_of_use.html",
       "conformance": "passing"
     }
   ]

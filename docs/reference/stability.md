@@ -19,7 +19,7 @@ made public by existing — only by being classified.
 
 ## Versions
 
-Every package follows SemVer. All thirty `@swipeline/*` packages plus
+Every package follows SemVer. All thirty-one `@swipeline/*` packages plus
 `create-swipeline` are in one Changesets `fixed` group, so one release moves them
 together: a version number is a workspace release stamp, not a claim that every
 package gained something. Pin one version for the whole set.

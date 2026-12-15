@@ -8,9 +8,21 @@ This page is the pull request that carries them, ready to open against
 
 **Status:** drafted, not opened. This repository's token can push here and open
 issues here, but it is refused on `vuejs/vitepress` (`createIssue` returns
-`Resource not accessible by personal access token`); the report lives in
+`Resource not accessible by personal access token`; retried 2026-12-15 with the
+same answer); the report lives in
 [issue #98](https://github.com/JoeyHammoth/Swipeline/issues/98) until someone with
 access publishes it.
+
+## Related upstream reports
+
+- [#3517](https://github.com/vuejs/vitepress/issues/3517) — open, "accessibility:
+  interactive controls should not be nested". Its thread carries axe measurements
+  of the sidebar group header and proposes the same caret correction this patch
+  applies (`aria-hidden`, no focusable caret); it does not cover the local search
+  dialog.
+- [#2232](https://github.com/vuejs/vitepress/issues/2232) — closed, "Local search:
+  review html markup, should be semantic". It asked for this markup to be
+  semantic; the dialog this patch corrects still fails the same rules.
 
 ## Title
 

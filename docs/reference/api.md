@@ -18,6 +18,17 @@ arXiv source adapter for Swipeline: Atom entries to paper Cards.
 | `createArxivAdapter` | function | arXiv Atom API as paper Cards. Queries are passed through as an arXiv search |
 | `parseArxivFeed` | function | Parses the subset of Atom that arXiv returns; exported for fixture tests. |
 
+## `@swipeline/adapter-gutendex`
+
+Project Gutenberg catalog adapter for Swipeline: books from Gutendex as Cards with covers, subjects and download counts.
+
+| Symbol | Kind | Summary |
+| --- | --- | --- |
+| `createGutendexAdapter` | function | Project Gutenberg's catalogue as Cards, through Gutendex. |
+| `GutendexAuthor` | interface |  |
+| `GutendexBook` | interface |  |
+| `GutendexOptions` | interface |  |
+
 ## `@swipeline/adapter-hackernews`
 
 Hacker News search adapter for Swipeline: stories from the Algolia API as Cards.

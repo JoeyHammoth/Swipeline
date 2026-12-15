@@ -5,6 +5,7 @@
   "fixed": [
     [
       "@swipeline/adapter-arxiv",
+      "@swipeline/adapter-gutendex",
       "@swipeline/adapter-http-json",
       "@swipeline/adapter-openlibrary",
       "@swipeline/adapter-testkit",

@@ -4,7 +4,7 @@ One-sentence answer first, then the canonical page.
 
 ## Is Swipeline published to npm?
 
-No. The 31 workspace packages build at `0.4.1` from this repository, but none is in a registry yet. The [first publish runbook](https://joeyhammoth.github.io/Swipeline/operations/first-publish) lists what changes that.
+No. The 32 workspace packages build at `0.4.1` from this repository, but none is in a registry yet. The [first publish runbook](https://joeyhammoth.github.io/Swipeline/operations/first-publish) lists what changes that.
 
 ## Do I need a server to use it?
 
