@@ -282,9 +282,10 @@ const docsReport = ({
   expected = 36,
   unexpected = 0,
   skipped = 0,
+  flaky = 0,
   specs = [{ title: 'the home page renders', file: 'docs-site.spec.ts' }],
 } = {}) => ({
-  stats: { expected, unexpected, skipped },
+  stats: { expected, unexpected, skipped, flaky },
   suites: [{ title: 'the docs suite', file: 'docs-site.spec.ts', specs, suites: [] }],
 })
 
@@ -847,6 +848,16 @@ test('fails when the docs run had a failure', () => {
       docs: true,
     })
     assert.deepEqual(problems, ['docs run: 1 test failed'])
+  })
+})
+
+test('counts a flaky test as executed, since it passed on retry', () => {
+  withFixture((root) => {
+    const { problems } = checkAuditDocs(root, {
+      report: docsReport({ expected: 35, flaky: 1 }),
+      docs: true,
+    })
+    assert.deepEqual(problems, [])
   })
 })
 

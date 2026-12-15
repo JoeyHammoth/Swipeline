@@ -114,36 +114,3 @@ onBeforeUnmount(() => {
 <template>
   <div ref="host" class="live-deck" />
 </template>
-
-<style scoped>
-.live-deck {
-  margin: 1.5rem 0;
-  padding: 1.25rem;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: var(--swl-radius-lg);
-  background: var(--vp-c-bg-soft);
-}
-
-/* The element is created in script, so a scoped rule has to reach past the
-   template to size the host. */
-.live-deck :deep(swipe-deck) {
-  display: block;
-  max-width: 32rem;
-  margin: 0 auto;
-}
-
-/* The element's own defaults are the light palette. Left alone on this site it
-   would draw a white slab on the dark page, so the host takes the dark palette's
-   token values; everything inside the shadow root reads them. */
-html.dark .live-deck :deep(swipe-deck) {
-  --swl-color-bg: #141625;
-  --swl-color-fg: #f8fafc;
-  --swl-color-muted: #cbd5e1;
-  --swl-color-border: #64748b;
-  /* The element prefers `--swl-accent`, which this site defines for its own
-     brand, and the light palette's accent is a dark blue: either fails contrast
-     on this surface. axe catches it in the dark scan. */
-  --swl-accent: #60a5fa;
-  --swl-color-accent: #60a5fa;
-}
-</style>

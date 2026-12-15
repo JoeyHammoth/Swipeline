@@ -146,7 +146,11 @@ live deck is also measured rather than only scanned: each layer behind the card
 sits one stack offset lower than the one in front, tapers in width, and the
 deepest stops at the room the stage reserves above the buttons at desktop width,
 and at both 390 and 320 CSS px every layer stays inside the card and above the
-buttons. The suite is 46 tests in the docs suite and none of them skip: `docs:archive` copies a
+buttons. The showcase theme is measured as well, at desktop and 320 CSS px: the
+frame's rounded gradient surface, the card and preview shadows, the resolved
+stack tokens and the pointer-transparent layers are all asserted, so a change
+that drops the styling or lets the stack drift out of the frame fails the suite.
+The suite is 48 tests in the docs suite and none of them skip: `docs:archive` copies a
 `/v0/` build into the site before it is served — from the newest `v0.*` tag, or
 from the last commit while there is no tag — and the archive specs check that the
 archived pages say they are frozen, name the branch they were built from, load the

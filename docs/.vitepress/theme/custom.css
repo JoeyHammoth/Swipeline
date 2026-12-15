@@ -163,6 +163,112 @@
   }
 }
 
+/* Live deck: the showcase frame and the stack inside the Web Component. The
+   frame uses the aurora hues from tokens.css; the parts give the card, preview
+   layers and controls depth without touching the deck's accessibility tree. */
+.live-deck {
+  margin: 1.75rem 0;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border: 1px solid color-mix(in srgb, var(--vp-c-divider) 62%, var(--swl-accent) 38%);
+  border-radius: var(--swl-radius-xl);
+  background:
+    radial-gradient(
+      120% 120% at 8% 0%,
+      color-mix(in srgb, var(--swl-accent) 20%, transparent) 0%,
+      transparent 56%
+    ),
+    radial-gradient(
+      110% 120% at 100% 100%,
+      color-mix(in srgb, var(--swl-accent-2) 18%, transparent) 0%,
+      transparent 58%
+    ),
+    linear-gradient(150deg, var(--vp-c-bg-soft) 0%, var(--vp-c-bg-alt) 100%);
+  box-shadow:
+    0 28px 70px -42px color-mix(in srgb, var(--swl-accent) 72%, transparent),
+    0 10px 28px -20px rgb(0 0 0 / 35%);
+  isolation: isolate;
+}
+
+.dark .live-deck {
+  border-color: color-mix(in srgb, var(--vp-c-divider) 55%, var(--swl-accent) 45%);
+  box-shadow:
+    0 30px 80px -40px color-mix(in srgb, var(--swl-accent) 80%, transparent),
+    0 16px 38px -24px rgb(0 0 0 / 70%);
+}
+
+.live-deck swipe-deck {
+  display: block;
+  max-width: 33rem;
+  margin: 0 auto;
+  --swl-radius-card: 20px;
+  --swl-radius-control: 999px;
+  --swl-stack-offset: 12px;
+  --swl-stack-scale: 0.045;
+}
+
+.live-deck swipe-deck::part(card) {
+  border-color: color-mix(in srgb, var(--swl-color-border, #8a8f9b) 55%, var(--swl-accent) 45%);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--swl-color-bg, #fff) 94%, var(--swl-accent) 6%),
+    var(--swl-color-bg, #fff)
+  );
+  box-shadow:
+    0 24px 48px -30px color-mix(in srgb, var(--swl-accent) 65%, transparent),
+    0 2px 0 color-mix(in srgb, var(--swl-accent) 30%, transparent);
+}
+
+.live-deck swipe-deck::part(preview) {
+  border-color: color-mix(in srgb, var(--swl-color-border, #8a8f9b) 68%, var(--swl-accent) 32%);
+  background: color-mix(in srgb, var(--swl-color-bg, #fff) 92%, var(--swl-accent) 8%);
+  box-shadow: 0 16px 32px -26px color-mix(in srgb, var(--swl-accent) 55%, transparent);
+}
+
+.live-deck swipe-deck::part(actions) {
+  justify-content: center;
+  padding-top: var(--swl-space-1, 4px);
+}
+
+.live-deck swipe-deck::part(button) {
+  border-color: color-mix(in srgb, var(--swl-color-border, #8a8f9b) 55%, var(--swl-accent) 45%);
+  box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--swl-accent) 70%, transparent);
+  transition:
+    transform var(--swl-dur-fast) var(--swl-ease-standard),
+    border-color var(--swl-dur-fast) var(--swl-ease-standard),
+    box-shadow var(--swl-dur-fast) var(--swl-ease-standard);
+}
+
+.live-deck swipe-deck::part(button):hover {
+  transform: translateY(-1px);
+  border-color: var(--swl-accent);
+  box-shadow: 0 12px 22px -14px color-mix(in srgb, var(--swl-accent) 85%, transparent);
+}
+
+/* The element's own defaults are the light palette. Left alone on this site it
+   would draw a white slab on the dark page, so the host takes the dark palette's
+   token values; everything inside the shadow root reads them. */
+html.dark .live-deck swipe-deck {
+  --swl-color-bg: #141625;
+  --swl-color-fg: #f8fafc;
+  --swl-color-muted: #cbd5e1;
+  --swl-color-border: #64748b;
+  /* The element prefers `--swl-accent`, which this site defines for its own
+     brand, and the light palette's accent is a dark blue: either fails contrast
+     on this surface. axe catches it in the dark scan. */
+  --swl-accent: #60a5fa;
+  --swl-color-accent: #60a5fa;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-deck swipe-deck::part(button) {
+    transition: none;
+  }
+
+  .live-deck swipe-deck::part(button):hover {
+    transform: none;
+  }
+}
+
 /* Screenshot pair: the site toggle decides which file shows, so a dark-mode
    reader never gets the light capture. The alt text lives on both images, and a
    single `display` swap keeps the layout stable. */

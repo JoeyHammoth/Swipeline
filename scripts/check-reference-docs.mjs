@@ -972,7 +972,11 @@ export function themingProblems(root) {
     }
   }
 
-  const table = section(page, '## Tokens', '## Worked example')
+  const tokenStart = page.indexOf('## Tokens')
+  const tokenRest = tokenStart === -1 ? undefined : page.slice(tokenStart + '## Tokens'.length)
+  const tokenEnd = tokenRest?.search(/\n## /) ?? -1
+  const table =
+    tokenRest === undefined ? undefined : tokenRest.slice(0, tokenEnd === -1 ? undefined : tokenEnd)
   if (!table) {
     problems.push(`${THEMING_DOC}: no "## Tokens" table to compare TOKEN_NAMES against`)
     return problems

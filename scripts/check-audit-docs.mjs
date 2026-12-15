@@ -359,6 +359,7 @@ function runStats(report) {
     expected: Number(stats.expected ?? 0),
     unexpected: Number(stats.unexpected ?? 0),
     skipped: Number(stats.skipped ?? 0),
+    flaky: Number(stats.flaky ?? 0),
   }
 }
 
@@ -905,9 +906,12 @@ export function checkAuditDocs(
         )
       }
     }
-    if (claimed !== undefined && stats.expected + stats.skipped !== claimed) {
+    // A retried test that passed is still part of the run; only an unexpected
+    // result is a failure, and that is checked separately above.
+    const executed = stats.expected + stats.flaky + stats.skipped
+    if (claimed !== undefined && executed !== claimed) {
       problems.push(
-        `${DOC} records ${claimed} tests in the docs suite; ${run} executed ${stats.expected + stats.skipped}`,
+        `${DOC} records ${claimed} tests in the docs suite; ${run} executed ${executed}`,
       )
     }
     return { problems }

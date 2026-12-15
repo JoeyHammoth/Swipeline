@@ -73,31 +73,154 @@ swipe-deck::part(preview) {
 The previews are decoration: they are `aria-hidden`, `inert` and
 pointer-transparent, so the depth is a depth cue, not a second interactive card.
 
-## Worked example
+## Production example: a stacked container
+
+This is a complete theme for a deck with three cards behind the current one.
+The `.deck-frame` token block is shared: pass it as the Web Component's class or
+as React's `className`, and the tokens inherit into either tree. The dark
+overrides follow the site's `data-theme` toggle, and reduced motion switches the
+transitions off.
 
 ```css
-.my-deck {
-  --swl-color-accent: #db2777;
-  --swl-radius-card: 4px;
-  --swl-radius-control: 8px;
+.deck-frame {
+  --swl-color-bg: #ffffff;
+  --swl-color-fg: #111827;
+  --swl-color-muted: #4b5563;
+  --swl-color-border: #8a8f9b;
+  --swl-color-accent: #5b46e5;
+  --swl-radius-card: 20px;
+  --swl-radius-control: 999px;
+  --swl-stack-offset: 12px;
+  --swl-stack-scale: 0.045;
+  --swl-space-4: 20px;
+  --swl-motion-fast: 160ms;
+  --swl-motion-slow: 280ms;
+  max-width: 36rem;
+  margin-inline: auto;
 }
 
-[data-theme='dark'] .my-deck {
-  --swl-color-accent: #f472b6;
-  --swl-color-bg: #0b1020;
-  --swl-color-fg: #f1f5f9;
+[data-theme='dark'] .deck-frame {
+  --swl-color-bg: #141625;
+  --swl-color-fg: #f8fafc;
+  --swl-color-muted: #cbd5e1;
+  --swl-color-border: #64748b;
+  --swl-color-accent: #a99dff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-frame {
+    --swl-motion-fast: 0ms;
+    --swl-motion-slow: 0ms;
+  }
+}
+```
+
+For the Web Component, style the exposed parts. The stage part carries the
+stack's shadow; the card and preview parts separate the top card from the
+layers behind it without adding anything to the accessibility tree.
+
+```css
+swipe-deck.deck-frame {
+  display: block;
+}
+
+swipe-deck.deck-frame::part(stage) {
+  filter: drop-shadow(0 24px 34px rgb(37 23 108 / 18%));
+}
+
+swipe-deck.deck-frame::part(card) {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--swl-color-bg) 94%, var(--swl-color-accent) 6%),
+    var(--swl-color-bg)
+  );
+  border-color: color-mix(in srgb, var(--swl-color-border) 55%, var(--swl-color-accent));
+  box-shadow:
+    0 24px 48px -30px color-mix(in srgb, var(--swl-color-accent) 65%, transparent),
+    0 2px 0 color-mix(in srgb, var(--swl-color-accent) 30%, transparent);
+}
+
+swipe-deck.deck-frame::part(preview) {
+  background: color-mix(in srgb, var(--swl-color-bg) 92%, var(--swl-color-accent) 8%);
+  border-color: color-mix(in srgb, var(--swl-color-border) 70%, var(--swl-color-accent));
+  box-shadow: 0 16px 32px -26px color-mix(in srgb, var(--swl-color-accent) 55%, transparent);
+}
+
+swipe-deck.deck-frame::part(actions) {
+  justify-content: center;
+}
+
+swipe-deck.deck-frame::part(button) {
+  border-color: color-mix(in srgb, var(--swl-color-border) 55%, var(--swl-color-accent) 45%);
+  box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--swl-color-accent) 70%, transparent);
 }
 ```
 
 ```html
-<div data-theme="dark">
-  <swipe-deck class="my-deck"></swipe-deck>
-</div>
+<script type="module">
+  import { defineSwipeDeck } from '@swipeline/element'
+  defineSwipeDeck()
+</script>
+
+<swipe-deck class="deck-frame" stack="3" label="Recommended for you"></swipe-deck>
 ```
 
-`::part(card)`, `::part(actions)` and `::part(button)` expose the element's
-internals for layout changes that tokens cannot express. React accepts a
-`className` on `SwipeDeck` for the same overrides.
+React uses its shipped stylesheet plus the `.swl-*` class counterparts. The
+`className` goes on the deck's root, so the same token block reaches the stage,
+card and previews.
+
+```css
+.deck-frame .swl-stage {
+  filter: drop-shadow(0 24px 34px rgb(37 23 108 / 18%));
+}
+
+.deck-frame .swl-card {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--swl-color-bg) 94%, var(--swl-color-accent) 6%),
+    var(--swl-color-bg)
+  );
+  border-color: color-mix(in srgb, var(--swl-color-border) 55%, var(--swl-color-accent));
+  box-shadow:
+    0 24px 48px -30px color-mix(in srgb, var(--swl-color-accent) 65%, transparent),
+    0 2px 0 color-mix(in srgb, var(--swl-color-accent) 30%, transparent);
+}
+
+.deck-frame .swl-preview {
+  background: color-mix(in srgb, var(--swl-color-bg) 92%, var(--swl-color-accent) 8%);
+  border-color: color-mix(in srgb, var(--swl-color-border) 70%, var(--swl-color-accent));
+  box-shadow: 0 16px 32px -26px color-mix(in srgb, var(--swl-color-accent) 55%, transparent);
+}
+
+.deck-frame .swl-actions {
+  justify-content: center;
+}
+
+.deck-frame .swl-actions button {
+  border-color: color-mix(in srgb, var(--swl-color-border) 55%, var(--swl-color-accent) 45%);
+  box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--swl-color-accent) 70%, transparent);
+}
+```
+
+```tsx
+import '@swipeline/react/styles.css'
+import './deck-theme.css'
+import { SwipeDeck } from '@swipeline/react'
+
+<SwipeDeck className="deck-frame" store={store} stack={3} label="Recommended for you" />
+```
+
+The previews stay `aria-hidden`, `inert` and pointer-transparent in both
+bindings; only their surface and shadow change. `renderCard` receives
+`{ depth, isCurrent }` if the layers need different markup. `::part(card)`,
+`::part(preview)`, `::part(actions)` and `::part(button)` expose the element's
+internals for changes tokens cannot express; React exposes the same hooks as
+`.swl-card`, `.swl-preview`, `.swl-actions` and `.swl-actions button`.
+
+Keep accent text on the bare card background rather than tinting the button
+surface: the Like control draws its label in `--swl-color-accent`, so a tinted
+background eats the contrast the light palette was chosen to keep at AA. Border,
+shadow and elevation carry the button state without changing that contrast.
 
 ## Motion
 

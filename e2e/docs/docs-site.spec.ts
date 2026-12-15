@@ -152,8 +152,15 @@ test('the stacked layers step down and stop at the stage edge', async ({ page })
     }
   })
 
-  // The element's documented default: `--swl-stack-offset` of 10px per depth.
-  const offset = 10
+  // The live-deck showcase theme sets `--swl-stack-offset`; the element's own
+  // default is 10px. Read the resolved token so the styling can change without
+  // making this geometry check stale.
+  const offset = await page.evaluate(() => {
+    const deck = document.querySelector<HTMLElement>('swipe-deck')
+    if (!deck) throw new Error('the deck is missing')
+    return Number.parseFloat(getComputedStyle(deck).getPropertyValue('--swl-stack-offset'))
+  })
+  expect(offset).toBeGreaterThan(0)
   const layers = [...geometry.previews].sort((a, b) => a.depth - b.depth)
   expect(layers.map((layer) => layer.depth)).toEqual([1, 2, 3])
 
@@ -175,6 +182,89 @@ test('the stacked layers step down and stop at the stage edge', async ({ page })
 
   expect(errors).toEqual([])
 })
+
+for (const width of [1280, 320]) {
+  test(`the live deck container and stack stay decorated at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 900 })
+    await page.goto('./live-deck')
+    await expect(page.locator('.swl-card').first()).toContainText('Dune')
+    await expect(page.locator('.swl-preview')).toHaveCount(3)
+
+    const look = await page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>('.live-deck')
+      const deck = document.querySelector<HTMLElement>('swipe-deck')
+      const root = deck?.shadowRoot
+      if (!panel || !deck || !root) throw new Error('the live deck is not mounted')
+      const card = root.querySelector<HTMLElement>('.swl-card')
+      const actions = root.querySelector<HTMLElement>('.swl-actions')
+      const previews = [...root.querySelectorAll<HTMLElement>('.swl-preview')]
+      if (!card || !actions || previews.length !== 3) {
+        throw new Error('the live deck is missing part of its stage')
+      }
+      const panelStyle = getComputedStyle(panel)
+      const deckStyle = getComputedStyle(deck)
+      const cardStyle = getComputedStyle(card)
+      const previewStyle = getComputedStyle(previews[0] as HTMLElement)
+      const cardBox = card.getBoundingClientRect()
+      const actionsBox = actions.getBoundingClientRect()
+      return {
+        panel: {
+          radius: Number.parseFloat(panelStyle.borderTopLeftRadius),
+          border: panelStyle.borderTopStyle,
+          background: panelStyle.backgroundImage,
+          shadow: panelStyle.boxShadow,
+        },
+        tokens: {
+          offset: Number.parseFloat(deckStyle.getPropertyValue('--swl-stack-offset')),
+          scale: Number.parseFloat(deckStyle.getPropertyValue('--swl-stack-scale')),
+        },
+        card: {
+          background: cardStyle.backgroundImage,
+          shadow: cardStyle.boxShadow,
+          width: cardBox.width,
+        },
+        preview: {
+          shadow: previewStyle.boxShadow,
+          pointerEvents: previewStyle.pointerEvents,
+        },
+        layers: previews.map((preview) => {
+          const box = preview.getBoundingClientRect()
+          return {
+            depth: Number(preview.dataset.depth),
+            top: box.top - cardBox.top,
+            width: box.width,
+            left: box.left - cardBox.left,
+            right: box.right - cardBox.right,
+            pastButtons: box.bottom - actionsBox.top,
+          }
+        }),
+        scrollsHorizontally:
+          document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      }
+    })
+
+    expect(look.panel.radius).toBeGreaterThanOrEqual(16)
+    expect(look.panel.border).toBe('solid')
+    expect(look.panel.background).toContain('gradient')
+    expect(look.panel.shadow).not.toBe('none')
+    expect(look.card.background).toContain('gradient')
+    expect(look.card.shadow).not.toBe('none')
+    expect(look.preview.shadow).not.toBe('none')
+    expect(look.preview.pointerEvents).toBe('none')
+    expect(look.tokens.offset).toBeGreaterThan(0)
+    expect(look.tokens.scale).toBeGreaterThan(0)
+    expect(look.scrollsHorizontally).toBe(false)
+
+    expect(look.layers.map((layer) => layer.depth).sort()).toEqual([1, 2, 3])
+    for (const layer of look.layers) {
+      expect(layer.top).toBeCloseTo(layer.depth * look.tokens.offset, 0)
+      expect(layer.width).toBeLessThan(look.card.width)
+      expect(layer.left).toBeGreaterThanOrEqual(-1)
+      expect(layer.right).toBeLessThanOrEqual(1)
+      expect(layer.pastButtons).toBeLessThanOrEqual(1)
+    }
+  })
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
