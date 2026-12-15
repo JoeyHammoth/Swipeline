@@ -155,4 +155,130 @@ describe('open brewery db adapter', () => {
     expect(page.items).toHaveLength(2)
     expect(sleep).toHaveBeenCalledWith(2000)
   })
+
+  it('rejects a cursor that is not a positive integer before fetching', async () => {
+    const fetch = vi.fn(async (_input: string | URL) => response(fixture))
+    const adapter = createOpenBreweryDbAdapter({
+      fetch: fetch as unknown as typeof globalThis.fetch,
+    })
+
+    for (const cursor of ['0', '-1', '1.5', 'next', '']) {
+      await expect(adapter.fetch({ cursor })).rejects.toThrow(
+        'Open Brewery DB cursor must be a positive page number',
+      )
+    }
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('clamps per_page into the API range, trims blank query and filters, and honours baseUrl', async () => {
+    const fetch = vi.fn(async (_input: string | URL) => response([]))
+    const make = (perPage: number) =>
+      createOpenBreweryDbAdapter({
+        fetch: fetch as unknown as typeof globalThis.fetch,
+        baseUrl: 'https://breweries.example/api',
+        perPage,
+      })
+
+    await make(999).fetch({ query: '   ', filters: { by_type: '   ', by_city: '' } })
+    const high = new URL(String(fetch.mock.calls[0]?.[0]))
+    expect(high.origin + high.pathname).toBe('https://breweries.example/v1/breweries')
+    expect(high.searchParams.get('per_page')).toBe('200')
+    expect(high.searchParams.has('query')).toBe(false)
+    expect(high.searchParams.has('by_type')).toBe(false)
+    expect(high.searchParams.has('by_city')).toBe(false)
+
+    await make(0).fetch({})
+    const low = new URL(String(fetch.mock.calls[1]?.[0]))
+    expect(low.searchParams.get('per_page')).toBe('1')
+  })
+
+  it('throws on a non-array payload and a non-retryable status', async () => {
+    const adapter = (fetch: typeof globalThis.fetch) => createOpenBreweryDbAdapter({ fetch })
+
+    await expect(
+      adapter(
+        vi.fn(async () => response({ breweries: [] })) as unknown as typeof globalThis.fetch,
+      ).fetch({}),
+    ).rejects.toThrow('Open Brewery DB returned no array')
+
+    const fetch = vi.fn(async () => response({}, 404))
+    await expect(adapter(fetch as unknown as typeof globalThis.fetch).fetch({})).rejects.toThrow(
+      'Open Brewery DB responded 404',
+    )
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries 5xx responses with exponential backoff and stops after maxRetries', async () => {
+    const sleep = vi.fn(async (_ms: number) => {})
+    const fetch = vi.fn(async () => response({}, 503))
+    const adapter = createOpenBreweryDbAdapter({
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      retry: { maxRetries: 2, sleep },
+    })
+
+    await expect(adapter.fetch({})).rejects.toThrow('Open Brewery DB responded 503')
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(sleep.mock.calls).toEqual([[300], [600]])
+  })
+
+  it('reads an HTTP-date Retry-After header', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-15T00:00:00.000Z'))
+    try {
+      const sleep = vi.fn(async (_ms: number) => {})
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          response({}, 429, { 'retry-after': 'Tue, 15 Dec 2026 00:00:05 GMT' }),
+        )
+        .mockResolvedValueOnce(response(fixture))
+      const adapter = createOpenBreweryDbAdapter({
+        fetch: fetch as unknown as typeof globalThis.fetch,
+        retry: { sleep },
+      })
+
+      const page = await adapter.fetch({})
+      expect(page.items).toHaveLength(2)
+      expect(sleep).toHaveBeenCalledWith(5000)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('honours a pre-aborted signal and skips the request', async () => {
+    const fetch = vi.fn(async (_input: string | URL) => response(fixture))
+    const adapter = createOpenBreweryDbAdapter({
+      fetch: fetch as unknown as typeof globalThis.fetch,
+    })
+    const controller = new AbortController()
+    controller.abort()
+
+    await expect(adapter.fetch({ signal: controller.signal })).rejects.toThrow(
+      'Open Brewery DB request aborted',
+    )
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('joins the full street address, keeps an http link and uses the injected clock', () => {
+    const adapter = createOpenBreweryDbAdapter({ now: () => Date.UTC(2026, 11, 15) })
+    const card = adapter.normalize({
+      id: '  padded-id  ',
+      name: '  Padded Brewing  ',
+      address_1: ' 4 River Road ',
+      city: 'Austin',
+      state_province: 'Texas',
+      postal_code: '73301',
+      country: 'United States',
+      website_url: 'http://padded.example/taproom',
+    })
+    expect(card?.id).toBe('openbrewerydb:padded-id')
+    expect(card?.title).toBe('Padded Brewing')
+    expect(card?.body).toBe('4 River Road, Austin, Texas, 73301')
+    expect(card?.url).toBe('http://padded.example/taproom')
+    expect(card?.fetchedAt).toBe('2026-12-15T00:00:00.000Z')
+    expect(card?.tags).toEqual(['united states', 'austin'])
+    expect(card?.facts).toEqual([{ label: 'Location', value: 'Austin, Texas, United States' }])
+
+    expect(adapter.normalize({ id: 'blank-name', name: '   ' })).toBeNull()
+  })
 })
