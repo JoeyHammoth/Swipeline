@@ -57,9 +57,6 @@ jobs:
       - name: Unit and property tests
         run: pnpm test
 
-      - name: Packages pass the publish dry run
-        run: pnpm publish:check
-
       # Nothing is on npm yet, and OIDC cannot bootstrap a package that does not
       # exist: npm only accepts a trusted publisher for a package that is already
       # there. The first publish needs a granular token with write access to the
@@ -75,6 +72,10 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # The dry run packs the built dist, so it has to run after the build.
+      - name: Packages pass the publish dry run
+        run: pnpm publish:check
 
       # One-time bootstrap: the first publish runs the manifest versions already
       # in the repository, without consuming pending changesets for the next
