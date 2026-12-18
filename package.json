@@ -73,7 +73,7 @@
     "docs:preview": "vitepress preview docs",
     "changeset": "changeset",
     "changeset:status": "changeset status --since=origin/main",
-    "release": "pnpm build && changeset publish",
+    "release": "pnpm build && node scripts/publish-release.mjs",
     "api:docs": "node scripts/api-reference.mjs",
     "api:docs:test": "node --test scripts/api-reference.test.mjs",
     "api:surface": "node scripts/check-api-surface.mjs",

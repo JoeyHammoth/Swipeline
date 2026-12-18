@@ -123,6 +123,9 @@ jobs:
       - name: Publish checker regression tests
         run: pnpm publish:check:test
 
+      - name: Publish retry wrapper regression tests
+        run: node --test scripts/publish-release.test.mjs
+
       - name: npm readiness checker regression tests
         run: pnpm npm:readiness:test
 
