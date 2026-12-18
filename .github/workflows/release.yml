@@ -3,6 +3,13 @@ name: Release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_current:
+        description: "Publish the current manifest versions without consuming changesets (bootstrap first release)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -41,6 +48,18 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Lint and format check
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit and property tests
+        run: pnpm test
+
+      - name: Packages pass the publish dry run
+        run: pnpm publish:check
+
       # Nothing is on npm yet, and OIDC cannot bootstrap a package that does not
       # exist: npm only accepts a trusted publisher for a package that is already
       # there. The first publish needs a granular token with write access to the
@@ -57,7 +76,25 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # One-time bootstrap: the first publish runs the manifest versions already
+      # in the repository, without consuming pending changesets for the next
+      # release. Future releases go through the changesets action below.
+      - name: Configure git identity for release tags
+        if: inputs.publish_current == true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Publish current manifest versions
+        if: inputs.publish_current == true
+        run: pnpm release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+
       - name: Create release PR or publish
+        if: github.event_name != 'workflow_dispatch' || inputs.publish_current != true
         id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
@@ -76,5 +113,12 @@ jobs:
       # some do not, and changesets reports success either way. This asks the
       # registry itself, so a skipped package fails the job instead.
       - name: Every published package version resolves on npm
-        if: steps.changesets.outputs.published == 'true'
+        if: steps.changesets.outputs.published == 'true' || inputs.publish_current == true
         run: pnpm publish:check:registry
+
+      # Post-publish proof: registry versions, the @swipeline scope, provenance
+      # attestations on both manifest shapes, and a clean install away from the
+      # workspace. A half-published or unsigned release fails here.
+      - name: Verify published packages
+        if: steps.changesets.outputs.published == 'true' || inputs.publish_current == true
+        run: pnpm verify:publish
