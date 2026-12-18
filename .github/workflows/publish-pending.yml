@@ -1,0 +1,103 @@
+name: Publish pending packages
+
+# The first publish hit npm's new-package daily quota after 24 of 34 packages.
+# This retries only while at least one manifest version is still missing, so
+# after the quota resets the remaining packages publish with provenance and
+# later scheduled runs skip the publish job.
+on:
+  schedule:
+    - cron: "10 0 19 12 *"
+    - cron: "40 12 19 12 *"
+    - cron: "10 0 20 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-pending
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check whether any manifest version is still missing
+    runs-on: ubuntu-latest
+    outputs:
+      missing: ${{ steps.registry.outputs.missing }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Ask npm for every manifest version
+        id: registry
+        run: |
+          if node scripts/check-publish.mjs --registry; then
+            echo "missing=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    name: Finish the pending publish
+    needs: check
+    if: needs.check.outputs.missing == 'true'
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Ensure a recent npm
+        run: npm install --global npm@latest && npm --version
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: A missing publish token stops here
+        run: pnpm publish:preflight
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Lint and format check
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit and property tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Packages pass the publish dry run
+        run: pnpm publish:check
+
+      - name: Publish missing manifest versions
+        run: pnpm release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # pnpm 12 reads PNPM_CONFIG_PROVENANCE; npm reads NPM_CONFIG_PROVENANCE.
+          PNPM_CONFIG_PROVENANCE: "true"
+          NPM_CONFIG_PROVENANCE: "true"
+
+      - name: Every published package version resolves on npm
+        run: pnpm publish:check:registry

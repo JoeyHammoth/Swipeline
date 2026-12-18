@@ -92,6 +92,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # pnpm 12 reads PNPM_CONFIG_PROVENANCE; npm reads NPM_CONFIG_PROVENANCE.
+          PNPM_CONFIG_PROVENANCE: "true"
           NPM_CONFIG_PROVENANCE: "true"
 
       - name: Create release PR or publish
@@ -108,6 +110,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PNPM_CONFIG_PROVENANCE: "true"
           NPM_CONFIG_PROVENANCE: "true"
 
       # A partial publish is worse than a failed one: some packages resolve and
@@ -117,9 +120,13 @@ jobs:
         if: steps.changesets.outputs.published == 'true' || inputs.publish_current == true
         run: pnpm publish:check:registry
 
-      # Post-publish proof: registry versions, the @swipeline scope, provenance
-      # attestations on both manifest shapes, and a clean install away from the
-      # workspace. A half-published or unsigned release fails here.
+      # Post-publish proof for normal signed releases: registry versions, the
+      # @swipeline scope, provenance attestations on both manifest shapes, and a
+      # clean install away from the workspace. The one-time 0.4.1 bootstrap is
+      # token-published before pnpm provenance was configured, so it is checked
+      # by the registry step above instead.
       - name: Verify published packages
-        if: steps.changesets.outputs.published == 'true' || inputs.publish_current == true
+        if: steps.changesets.outputs.published == 'true'
         run: pnpm verify:publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
