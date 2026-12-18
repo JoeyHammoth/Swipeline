@@ -118,6 +118,9 @@ export function checkPublishReadiness(root, { publish = publishDryRun } = {}) {
 
     const packed = publish(dir)
     if (packed.error) {
+      // A version already on the registry cannot be packed again, but it is
+      // already live: a retried partial release must still pass readiness.
+      if (/cannot publish over the previously published versions/i.test(packed.error)) continue
       problems.push(`${pkg.name}: npm publish --dry-run rejected the manifest: ${packed.error}`)
       continue
     }

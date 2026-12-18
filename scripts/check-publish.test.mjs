@@ -144,6 +144,21 @@ test('fails when npm rejects the manifest', () => {
   })
 })
 
+test('accepts a version npm already has when retrying a partial release', () => {
+  withFixture((root) => {
+    addPackage(root, 'a', { name: '@swipeline/a' })
+
+    const { packagesChecked, problems } = checkPublishReadiness(root, {
+      publish: () => ({
+        error: 'npm error You cannot publish over the previously published versions: 1.0.0.',
+      }),
+    })
+
+    assert.equal(packagesChecked, 1)
+    assert.deepEqual(problems, [])
+  })
+})
+
 test('fails when the dry run reports a different package id', () => {
   withFixture((root) => {
     addPackage(root, 'a', { name: '@swipeline/a' })
